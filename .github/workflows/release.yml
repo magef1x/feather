@@ -1,11 +1,36 @@
+# Runs on every push to main. A new version in package.json is built, signed and published; anything else stops after the check.
 name: Release
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: write
+concurrency: release
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      new: ${{ steps.version.outputs.new }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: version
+        run: |
+          TAG="v$(node -p "require('./package.json').version")"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          if gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[].tag_name' > tags.txt; then
+            grep -qxF "$TAG" tags.txt && echo "new=false" >> "$GITHUB_OUTPUT" || echo "new=true" >> "$GITHUB_OUTPUT"
+          else
+            exit 1
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
   release:
+    needs: check
+    if: needs.check.outputs.new == 'true'
     runs-on: windows-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,8 +47,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
       - run: node scripts/release.mjs src-tauri/target/release/bundle/nsis
       - shell: bash
-        run: |
-          TAG="v$(node -p "require('./package.json').version")"
-          gh release create "$TAG" dist/* --target "$GITHUB_SHA" --title "Feather $TAG" --notes-file notes.md
+        run: gh release create "$TAG" dist/* --target "$GITHUB_SHA" --title "Feather $TAG" --notes-file notes.md
         env:
+          TAG: ${{ needs.check.outputs.tag }}
           GH_TOKEN: ${{ github.token }}

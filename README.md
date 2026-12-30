@@ -89,10 +89,9 @@ The page cannot reach the internet by itself. It asks the native side, which onl
 
 ### Releasing
 
-1. Change `version` in `package.json` and `src-tauri/Cargo.toml`, and add a section to `CHANGELOG.md`.
-2. On GitHub open **Actions → Release → Run workflow**.
+Change `version` in `package.json` and `src-tauri/Cargo.toml`, add a section to `CHANGELOG.md`, and push to `main`. GitHub then builds, signs and publishes the release. Pushes that keep the same version publish nothing.
 
-The workflow signs updates with the `TAURI_SIGNING_PRIVATE_KEY` repository secret.
+Updates are signed with the `TAURI_SIGNING_PRIVATE_KEY` repository secret.
 
 ## Legal
 
