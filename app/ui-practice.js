@@ -55,7 +55,7 @@ function suggest(me, opp) {
       const foes = opp.reduce((a, e) => a - shrink(pdata.base.get(e)?.enemy[l]?.get(r.id)), 0),
         team = me.reduce((a, e) => a + shrink(pdata.team.get(e)?.[l]?.get(r.id)), 0),
         fills = gaps.filter(k => ({ front: isTank, engage: hasEngage, ap: isAP, ad: id => !isAP(id) })[k](r.id)),
-        sc = r.wr - pdata.tier[l].avg + foes + team + fills.length * 1.5;
+        sc = r.wr - pdata.tier[l].avg + foes + team + fills.length * 1.5 + proPoints(pdata.pro, l, r.id);
       if (!(best.get(r.id)?.sc >= sc)) best.set(r.id, { id: r.id, lane: l, sc, foes, team, fills });
     }
   }
@@ -69,6 +69,7 @@ async function pracLoad(my, paint) {
   if (pdata.key != filters) Object.assign(pdata, { key: filters, tier: {}, base: new Map(), team: new Map() });
   await Promise.all(
     [
+      proPicks().then(P => ((pdata.pro = P), step())),
       ...LS.filter(l => !pdata.tier[l]).map(l => api('tierlist', { lane: l }).then(r => ((pdata.tier[l] = r.data), step()))),
       ...ids
         .filter(id => !pdata.base.has(id))
@@ -178,11 +179,9 @@ async function practiceView(my) {
           })
           .join('');
     $('#pu').innerHTML =
-      `${p.used.length ? `<div class="foe bans" style="margin-top:10px;min-height:0"><span class="m">${X('Used earlier', 'Önceden kullanılan')}</span>${p.used.map(id => face(id, 30)).join('')}</div>` : ''}<p class="m" style="font-size:13px;margin-top:14px">${X('Scores add lane strength, matchups, synergy and filling a gap. Frontline and engage come from champion roles, so treat them as a hint.', 'Puan; koridor gücü, eşleşme, takım uyumu ve eksik kapatmanın toplamı. Ön hat ve savaş başlatma şampiyon rollerine göre, ipucu olarak bak.')}</p>`;
+      `${p.used.length ? `<div class="foe bans" style="margin-top:10px;min-height:0"><span class="m">${X('Used earlier', 'Önceden kullanılan')}</span>${p.used.map(id => face(id, 30)).join('')}</div>` : ''}<p class="m" style="font-size:13px;margin-top:14px">${X('Scores add lane strength, matchups, synergy, filling a gap and how often pros pick it. Frontline and engage come from champion roles, so treat them as a hint.', 'Puan; koridor gücü, eşleşme, takım uyumu, eksik kapatma ve proların seçme sıklığının toplamı. Ön hat ve savaş başlatma şampiyon rollerine göre, ipucu olarak bak.')}</p>`;
   };
   paint();
-  const last = p.steps.filter(x => x > 0).at(-1);
-  ambc(last || 103);
   $('#pq').disabled = !now;
   if (now && !document.activeElement.dataset.pname) $('#pq').focus();
   await pracLoad(my, paint);

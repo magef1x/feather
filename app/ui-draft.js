@@ -127,6 +127,7 @@ async function draftView(my) {
     if (my == seq) $('#pk').innerHTML = fail(e);
     return;
   }
+  const P = comp ? await proPicks() : null;
   if (my != seq || !$('#pk')) return;
   const rate = (s, i, cid) => {
     let v = 0,
@@ -160,9 +161,10 @@ async function draftView(my) {
         // In Solo Q the lane opponent gets extra weight (Settings), scaled by how sure we are of their lane
         const se = v.reduce((q, x, i) => q + (x ? x.d * (comp ? 1 : 1 + (S.weight - 1) * en.P[i][lane]) : 0), 0),
           sa = a.reduce((q, x) => q + (x ? x.d : 0), 0);
-        return { ...r, v, a, se, sa, sc: r.wr + se + sa };
+        const pr = proPoints(P, lane, r.id);
+        return { ...r, v, a, se, sa, pr, pn: proCount(P, lane, r.id), sc: r.wr + se + sa + pr };
       });
-    L.sort((a, b) => (any ? b.sc - a.sc : a.rank - b.rank));
+    L.sort((a, b) => (any ? b.sc - a.sc : P ? b.pn - a.pn || a.rank - b.rank : a.rank - b.rank));
     L = L.slice(0, 19);
     const oi = en.ids
         .map((e, i) => i)
@@ -175,23 +177,36 @@ async function draftView(my) {
           ...(comp && en.ids.length ? [X('Enemies:', 'Rakipler:')] : []),
           ...li(en.ids, r.v),
           ...(al.ids.length ? [X('Team:', 'Takım:'), ...li(al.ids, r.a)] : []),
+          ...(P ? [X(`Pro: ${r.pn} of ${P.n} games, ${sg(r.pr)}`, `Pro: ${P.n} maçın ${r.pn} tanesi, ${sg(r.pr)}`)] : []),
+          ...(fx && fx(r) ? ['Flex'] : []),
         ].join('\n');
-    const big = r => (any ? sg(r.sc - t.data.avg) : pc(r.sc)),
+    const big = r => (any ? sg(r.sc - t.data.avg) : P ? pc((r.pn / P.n) * 100, 0) : pc(r.sc)),
       fx = comp && r_flex;
+    const parts = r =>
+      [en.ids.length ? [X('enemies', 'rakip'), r.se] : 0, al.ids.length ? [X('team', 'takım'), r.sa] : 0, P ? ['pro', r.pr] : 0].filter(
+        Boolean,
+      );
+    // The card shows the biggest reason only, the tooltip has all of them
+    const why = r => {
+      const [k, v] = parts(r).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0] || [];
+      return k ? k + ' ' + sg(v) : '';
+    };
     const note = r =>
-      !any
-        ? `<span>${X('win rate', X('win rate', 'kazanma'))}${fx && fx(r) ? ', flex' : ''}</span>`
-        : comp
-          ? `<span>${[en.ids.length ? X('enemies ', 'rakip ') + sg(r.se) : '', al.ids.length ? X('team ', 'takım ') + sg(r.sa) : '', fx(r) ? 'flex' : ''].filter(Boolean).join(', ')}</span>`
-          : oi != null && r.v[oi]
-            ? `<span class="${cl(r.v[oi].d)}">${X('vs ', '') + esc(nm(en.ids[oi])) + X('', ' karşısında')} ${sg(r.v[oi].d)}</span>`
-            : `<span>${pc(r.wr)} ${X('win rate overall', 'genel kazanma')}</span>`;
+      !any && P
+        ? `<span>${r.pn ? X('of pro games', 'pro maçta') : X('no pro games', 'pro maçta yok')}</span>`
+        : !any
+          ? `<span>${X('win rate', X('win rate', 'kazanma'))}${fx && fx(r) ? ', flex' : ''}</span>`
+          : comp
+            ? `<span>${why(r)}</span>`
+            : oi != null && r.v[oi]
+              ? `<span class="${cl(r.v[oi].d)}">${X('vs ', '') + esc(nm(en.ids[oi])) + X('', ' karşısında')} ${sg(r.v[oi].d)}</span>`
+              : `<span>${pc(r.wr)} ${X('win rate overall', 'genel kazanma')}</span>`;
     const html =
       (L.length
         ? `<div class="cards">${L.slice(0, 5)
             .map(
               r =>
-                `<button class="card ${r == cur ? 'on' : ''}" data-sel="${r.id}" title="${esc(tip(r))}">${art(r.id, 'loading')}${badge(TN[r.tier] || '?')}<div><b>${esc(nm(r.id))}</b><i>${big(r)}</i>${note(r)}</div></button>`,
+                `<button class="card ${r == cur ? 'on' : ''}" data-sel="${r.id}" title="${esc(tip(r))}">${face(r.id, 46)}<div><b>${esc(nm(r.id))}</b>${note(r)}</div><i>${big(r)}</i></button>`,
             )
             .join('')}</div><div class="strip" id="qb"></div><div id="gl"></div><div class="rest">${L.slice(5)
             .map(
@@ -203,14 +218,13 @@ async function draftView(my) {
       (bad.length
         ? `<p class="b" style="margin-top:20px">${X('Could not load:', 'Verisi alınamadı:')} ${bad.map(nm).map(esc).join(', ')}</p>`
         : '') +
-      `<p class="m" style="margin-top:28px;font-size:13px">${!any ? X('Numbers are win rates, ordered by tier.', 'Sayılar kazanma oranı, sıra tier’a göre.') : comp ? X('The big number adds up overall strength, matchups and team synergy. It comes from high-rank solo queue, not pro play.', 'Büyük sayı: genel güç, rakiplere karşı fark ve takım uyumunun toplamı. Veri yüksek lig solo Q’dan gelir, profesyonel maç verisi değildir.') : X('The big number is your estimated edge over an average pick.', 'Büyük sayı, ortalama bir picke göre tahmini avantajın.') + (S.weight > 1 ? X(` Your lane opponent counts ${S.weight}×.`, ` Koridor rakibin ${f(S.weight, S.weight % 1 ? 1 : 0)} kat sayılır.`) : '')} ${X('Press 1–5 to choose a card.', '1–5 tuşlarıyla kart seçebilirsin.')}</p>` +
+      `<p class="m" style="margin-top:28px;font-size:13px">${!any ? (P ? X('Ordered by how often pros pick them in this lane.', 'Proların bu koridorda ne sıklıkla seçtiğine göre dizili.') : X('Numbers are win rates, ordered by tier.', 'Sayılar kazanma oranı, sıra tier’a göre.')) : comp ? X('The number adds up strength, matchups and synergy from high-rank solo queue, plus up to 3 points for how often pros pick it.', 'Sayı; yüksek lig solo Q’daki güç, eşleşme ve uyumun toplamı, artı proların seçme sıklığına göre en fazla 3 puan.') : X('The number is your estimated edge over an average pick.', 'Sayı, ortalama bir picke göre tahmini avantajın.') + (S.weight > 1 ? X(` Your lane opponent counts ${S.weight}×.`, ` Koridor rakibin ${f(S.weight, S.weight % 1 ? 1 : 0)} kat sayılır.`) : '')} ${X('Press 1–5 to choose a card.', '1–5 tuşlarıyla kart seçebilirsin.')}</p>` +
       sorry(t);
     if (html != last) {
       const q = $('#qb')?.innerHTML;
       $('#pk').innerHTML = last = html;
       if (q && $('#qb') && qid == cur?.id + lane + S.mode) $('#qb').innerHTML = q;
     }
-    if (cur) ambc(cur.id);
     if (cur) {
       const time = s => s.base.map(b => b?.data?.time).filter(Boolean);
       api('champion/' + M.champs[cur.id].s, { lane }).then(
@@ -363,8 +377,8 @@ const modeHelp = k =>
       'Kendi dereceli maçın için. Koridorunu seç, rakipler kilitledikçe yaz. En iyi cevaplar öne gelir.',
     ),
     comp: X(
-      'For a five-stack: Flex, Clash or scrims. Type both teams and the bans. It also counts how the pick fits your team.',
-      'Beş kişilik takım için: Flex, Clash ya da scrim. İki takımı ve banları yaz. Pickin takımına uyumunu da sayar.',
+      'For a five-stack: Flex, Clash or scrims. Type both teams and the bans. It also counts your team, and what pros really pick.',
+      'Beş kişilik takım için: Flex, Clash ya da scrim. İki takımı ve banları yaz. Takımına uyumu ve proların gerçekten ne seçtiğini de sayar.',
     ),
     prac: X(
       'For preparing, not for a live game. Play out all 20 picks and bans for both teams and see what each side is missing.',

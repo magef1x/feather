@@ -7,6 +7,8 @@ async function render() {
   else if (a[0] == 'comp') play('comp');
   if (a[0] == 'c') curLane = q.get('lane') || '';
   document.body.classList.toggle('onart', a[0] == 'c' || (['aram', 'mayhem', 'arena'].includes(a[0]) && !!a[1]));
+  // Drafting is read in seconds: no color wash and no snow behind it
+  document.body.classList.toggle('calm', isDraft() || a[0] == 'prac');
   $('#drop').innerHTML = '';
   chrome();
   document.title = 'Feather';

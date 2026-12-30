@@ -43,7 +43,7 @@ The big number is an estimated edge over an average pick, in percentage points:
 
 - the champion's win rate in that lane, compared with the average
 - plus how much better or worse than expected it does against each enemy
-- plus, in Competitive, how well it does with each teammate
+- plus, in Competitive, how well it does with each teammate and how often pros pick it
 
 | | Solo Q | Competitive |
 |---|---|---|
@@ -53,7 +53,7 @@ The big number is an estimated edge over an average pick, in percentage points:
 | Team damage split | Not shown | Shown, with a warning if it is one-sided |
 | Default data | Emerald+, current patch | Master+, last 30 days |
 
-Matchups with few games are pulled toward zero. The parts are simply added together, so use the number to rank picks and not as a predicted win rate. Competitive mode uses high-rank solo queue data, not pro play.
+Matchups with few games are pulled toward zero. The parts are simply added together, so use the number to rank picks and not as a predicted win rate. In Competitive, up to 3 points come from how often professional teams picked the champion in that lane in recent games, and a champion no team picked loses 3. The rest is high-rank solo queue data.
 
 ![Practice draft with both teams](docs/practice.jpg)
 

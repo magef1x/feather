@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.8.0
+
+- Calmer draft screen: small cards, no large pictures, no changing colors and no snow
+- Competitive and practice drafts count what professional teams really pick in each lane, so solo queue favorites no longer lead
+
 ## 2.7.0
 
 - Professional players show their name and team on the leaderboard, on profiles and in live games
