@@ -11,13 +11,23 @@ const mostly = (list, span, sign) =>
 
 /**
  * cur, mine, foes and options are { id, time, damage }: the selected pick, teammates, enemies and the other top picks.
+ * rare is the pick rate of a rarely played pick, otherwise false.
  * versus is how the selected pick does against each enemy: { id, d }.
  */
-function coachNotes({ cur, mine, foes, options, versus }) {
+function coachNotes({ rare, cur, mine, foes, options, versus }) {
   const out = [],
-    note = (head, text) => out.push({ head, text }),
+    note = (head, text, warn) => out.push({ head, text, warn }),
     ours = teamLength([cur, ...mine].map(x => x.time)),
     theirs = foes.length >= 2 ? teamLength(foes.map(x => x.time)) : null;
+  if (rare)
+    note(
+      X('Rare pick', 'Nadir pick'),
+      X(
+        `${pc(rare, 2)} of games in this lane, mostly by people who play little else. Expect less than the number says`,
+        `Bu koridordaki maçların ${pc(rare, 2)} kadarı, çoğunlukla onu ana şampiyonu yapanlar. Sayının altında kalabilirsin`,
+      ),
+      true,
+    );
   if (ours && theirs) {
     const edge = ours.map((v, i) => v - theirs[i]),
       d = edge[2] - edge[0];
@@ -86,9 +96,9 @@ function coachNotes({ cur, mine, foes, options, versus }) {
       X('Hardest opponent', 'En zor rakip'),
       X(`${nm(hard.id)}, ${sg(hard.d)} for ${nm(cur.id)}`, `${nm(hard.id)}, ${nm(cur.id)} için ${sg(hard.d)}`),
     );
-  return out.slice(0, 4);
+  return out.slice(0, rare ? 5 : 4);
 }
 const coachPanel = N =>
   N.length
-    ? `<div class="coach" title="${X('From win rates by game length, matchups and damage. Averages, not a promise.', 'Maç süresine göre kazanma oranı, eşleşme ve hasar verisinden. Ortalamadır, garanti değil.')}">${N.map(n => `<p><b>${esc(n.head)}</b> ${esc(n.text)}</p>`).join('')}</div>`
+    ? `<div class="coach" title="${X('From win rates by game length, matchups and damage. Averages, not a promise.', 'Maç süresine göre kazanma oranı, eşleşme ve hasar verisinden. Ortalamadır, garanti değil.')}">${N.map(n => `<p><b class="${n.warn ? 'warn' : ''}">${esc(n.head)}</b> ${esc(n.text)}</p>`).join('')}</div>`
     : '';

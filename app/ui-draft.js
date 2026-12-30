@@ -41,9 +41,14 @@ function guess(ids, shares, locks, lanes) {
   if (tot) P.forEach(p => LS.forEach(l => (p[l] /= tot)));
   return P;
 }
-// Rare picks are played by a few people who play little else, which lifts their win rate well above what anyone else gets.
-// Under one game in 200 a champion is only suggested when it is in your pool or professionals pick it there.
-const played = (r, l, P) => r.pr >= 0.5 || S.pool.includes(r.id) || proCount(P, l, r.id) > 0;
+// Rare picks are played by a few people who play little else, which lifts their win rate above what most would get.
+// Under one game in 200 a suggestion carries a warning, unless it is in your pool or professionals pick it there.
+const isRare = (r, l, P) => r.pr < 0.5 && !S.pool.includes(r.id) && !proCount(P, l, r.id);
+const rareTip = pr =>
+  X(
+    `Rare pick: ${pc(pr, 2)} of games in this lane. Mostly played by people who play little else, so expect less than the number says`,
+    `Nadir pick: bu koridordaki maçların ${pc(pr, 2)} kadarı. Çoğunlukla onu ana şampiyonu yapanlar oynuyor, sayının altında kalabilirsin`,
+  );
 const taken = () => [...S.enemies, ...S.allies, ...S.bans, ...S.used];
 function add(k, id) {
   if (!taken().includes(id) && S[k].length < MAX[k]) S[k].push(id);
@@ -190,10 +195,10 @@ async function draftView(my) {
       if (en.P.reduce((a, p) => a + p[l], 0) > 0.6) continue;
       const foe = al.base.map(b => new Map((b?.data?.enemy[l] || []).filter(x => x[5] >= 50).map(x => [x[0], x])));
       for (const r of tiers[l].rows) {
-        if (r.share < 5 || !played(r, l, P) || out.includes(r.id) || !M.champs[r.id]) continue;
+        if (r.share < 5 || out.includes(r.id) || !M.champs[r.id]) continue;
         const vs = foe.reduce((a, m) => a - shrink(m.get(r.id)), 0),
           sc = r.wr - tiers[l].avg + vs + proPoints(P, l, r.id);
-        if (!(best.get(r.id)?.sc >= sc)) best.set(r.id, { id: r.id, l, sc, vs });
+        if (!(best.get(r.id)?.sc >= sc)) best.set(r.id, { id: r.id, l, sc, vs, rare: isRare(r, l, P) && r.pr });
       }
     }
     const top = [...best.values()].sort((a, b) => b.sc - a.sc).slice(0, 5);
@@ -202,7 +207,7 @@ async function draftView(my) {
       top
         .map(
           x =>
-            `<button data-ban="${x.id}" title="${esc(`${LN[x.l]}, ${sg(x.sc)}${al.ids.length ? X(`, against your team ${sg(x.vs)}`, `, takımına karşı ${sg(x.vs)}`) : ''}. ${X('Click when it is banned', 'Banlanınca tıkla')}`)}">${face(x.id, 26)}${esc(nm(x.id))}</button>`,
+            `<button data-ban="${x.id}" class="${x.rare ? 'rare' : ''}" title="${esc(`${x.rare ? rareTip(x.rare) + '. ' : ''}${LN[x.l]}, ${sg(x.sc)}${al.ids.length ? X(`, against your team ${sg(x.vs)}`, `, takımına karşı ${sg(x.vs)}`) : ''}. ${X('Click when it is banned', 'Banlanınca tıkla')}`)}">${face(x.id, 26)}${esc(nm(x.id))}</button>`,
         )
         .join('');
   };
@@ -212,7 +217,7 @@ async function draftView(my) {
     const bad = sides.flatMap(s => s.ids.filter((_, i) => s.base[i]?.error || s.miss?.[i])),
       out = taken();
     let L = t.data.rows
-      .filter(r => r.share >= 5 && played(r, lane, P) && !out.includes(r.id) && (!S.poolOnly || S.pool.includes(r.id)))
+      .filter(r => r.share >= 5 && !out.includes(r.id) && (!S.poolOnly || S.pool.includes(r.id)))
       .map(r => {
         const v = en.ids.map((_, i) => rate(en, i, r.id)),
           a = al.ids.map((_, i) => rate(al, i, r.id));
@@ -220,7 +225,7 @@ async function draftView(my) {
         const se = v.reduce((q, x, i) => q + (x ? x.d * (comp ? 1 : 1 + (S.weight - 1) * en.P[i][lane]) : 0), 0),
           sa = a.reduce((q, x) => q + (x ? x.d : 0), 0);
         const pr = proPoints(P, lane, r.id);
-        return { ...r, v, a, se, sa, pr, pn: proCount(P, lane, r.id), sc: r.wr + se + sa + pr };
+        return { ...r, rare: isRare(r, lane, P) && r.pr, v, a, se, sa, pr, pn: proCount(P, lane, r.id), sc: r.wr + se + sa + pr };
       });
     L.sort((a, b) => (any ? b.sc - a.sc : P ? b.pn - a.pn || a.rank - b.rank : a.rank - b.rank));
     L = L.slice(0, 19);
@@ -237,6 +242,7 @@ async function draftView(my) {
           ...(al.ids.length ? [X('Team:', 'Takım:'), ...li(al.ids, r.a)] : []),
           ...(P ? [X(`Pro: ${r.pn} of ${P.n} games, ${sg(r.pr)}`, `Pro: ${P.n} maçın ${r.pn} tanesi, ${sg(r.pr)}`)] : []),
           ...(fx && fx(r) ? ['Flex'] : []),
+          ...(r.rare ? [rareTip(r.rare)] : []),
         ].join('\n');
     const big = r => (any ? sg(r.sc - t.data.avg) : P ? pc((r.pn / P.n) * 100, 0) : pc(r.sc)),
       fx = comp && r_flex;
@@ -266,12 +272,12 @@ async function draftView(my) {
         ? `${comp ? `<b class="pickt">${X('Good picks', 'İyi pickler')}</b>` : ''}<div class="cards">${L.slice(0, 5)
             .map(
               r =>
-                `<button class="card ${r == cur ? 'on' : ''}" data-sel="${r.id}" title="${esc(tip(r))}">${face(r.id, 46)}<div><b>${esc(nm(r.id))}</b>${note(r)}</div><i>${big(r)}</i></button>`,
+                `<button class="card ${r == cur ? 'on' : ''}" data-sel="${r.id}" title="${esc(tip(r))}">${r.rare ? `<em>${X('Rare pick', 'Nadir pick')}</em>` : ''}${face(r.id, 46)}<div><b>${esc(nm(r.id))}</b>${note(r)}</div><i>${big(r)}</i></button>`,
             )
             .join('')}</div><div class="strip" id="qb"></div><div id="gl"></div><div class="rest">${L.slice(5)
             .map(
               r =>
-                `<button class="mini ${r == cur ? 'on' : ''}" data-sel="${r.id}" title="${esc(nm(r.id) + '\n' + tip(r))}">${face(r.id, 46)}${big(r)}</button>`,
+                `<button class="mini ${r == cur ? 'on' : ''} ${r.rare ? 'rare' : ''}" data-sel="${r.id}" title="${esc(nm(r.id) + '\n' + tip(r))}">${face(r.id, 46)}${big(r)}</button>`,
             )
             .join('')}</div>`
         : `<p class="m" style="margin-top:30px">${S.poolOnly ? X('Nobody in your pool fits this lane. Add champions with the ☆ next to their build.', 'Bu koridorda havuzunda uygun kimse yok. Bir şampiyonun yanındaki ☆ ile ekle.') : X('No champions match these settings.', 'Bu ayarlarla şampiyon yok.')}</p>`) +
@@ -304,7 +310,11 @@ async function draftView(my) {
         const versus = en.ids.map((id, i) => ({ id, d: cur.v[i]?.d ?? 0 }));
         $('#gl').innerHTML =
           lengthRow([me.time, ...time(al)], time(en), cur.id) +
-          (settled ? coachPanel(coachNotes({ cur: me, mine: facts(al), foes: facts(en), options: options.filter(Boolean), versus })) : '');
+          (settled
+            ? coachPanel(
+                coachNotes({ rare: cur.rare, cur: me, mine: facts(al), foes: facts(en), options: options.filter(Boolean), versus }),
+              )
+            : '');
       });
     }
     if (cur)

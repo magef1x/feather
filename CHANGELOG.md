@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.11.1
+
+- Rarely played champions are suggested again, now with a warning that shows how rare they are in that lane
+
 ## 2.11.0
 
 - Champions almost nobody plays in a lane are no longer suggested, unless they are in your pool or pros pick them

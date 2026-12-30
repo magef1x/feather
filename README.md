@@ -59,7 +59,7 @@ The big number is an estimated edge over an average pick, in percentage points:
 
 Matchups with few games are pulled toward zero. The parts are simply added together, so use the number to rank picks and not as a predicted win rate. In Competitive, up to 3 points come from how often professional teams picked the champion in that lane in recent games, and a champion no team picked loses 3. The rest is high-rank solo queue data.
 
-Champions in fewer than one game in 200 are left out, because a handful of dedicated players lift their win rate. Your own pool and professional picks are always kept.
+Champions in fewer than one game in 200 carry a warning, because a handful of dedicated players lift their win rate. Your own pool and professional picks do not get one.
 
 ### How the build is mixed
 

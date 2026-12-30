@@ -51,12 +51,12 @@ function suggest(me, opp) {
     const open = 1 - mine.reduce((a, p) => a + p[l], 0);
     if (open < 0.5 || !pdata.tier[l]) continue;
     for (const r of pdata.tier[l].rows) {
-      if (r.share < 5 || !played(r, l, pdata.pro) || out.has(r.id) || !M.champs[r.id]) continue;
+      if (r.share < 5 || out.has(r.id) || !M.champs[r.id]) continue;
       const foes = opp.reduce((a, e) => a - shrink(pdata.base.get(e)?.enemy[l]?.get(r.id)), 0),
         team = me.reduce((a, e) => a + shrink(pdata.team.get(e)?.[l]?.get(r.id)), 0),
         fills = gaps.filter(k => ({ front: isTank, engage: hasEngage, ap: isAP, ad: id => !isAP(id) })[k](r.id)),
         sc = r.wr - pdata.tier[l].avg + foes + team + fills.length * 1.5 + proPoints(pdata.pro, l, r.id);
-      if (!(best.get(r.id)?.sc >= sc)) best.set(r.id, { id: r.id, lane: l, sc, foes, team, fills });
+      if (!(best.get(r.id)?.sc >= sc)) best.set(r.id, { id: r.id, lane: l, sc, foes, team, fills, rare: isRare(r, l, pdata.pro) && r.pr });
     }
   }
   return [...best.values()].sort((a, b) => b.sc - a.sc);
@@ -167,7 +167,7 @@ async function practiceView(my) {
         )
           .map(
             x =>
-              `<button class="pl ps" data-padd="${x.id}">${face(x.id, 40)}<span class="nm">${esc(nm(x.id))}<small>${LN[x.lane]}${why(x) ? ', ' + why(x) : ''}</small></span><b class="${cl(x.sc)}">${sg(x.sc)}</b></button>`,
+              `<button class="pl ps" data-padd="${x.id}" ${x.rare ? `title="${esc(rareTip(x.rare))}"` : ''}>${face(x.id, 40)}<span class="nm">${esc(nm(x.id))}<small>${LN[x.lane]}${why(x) ? ', ' + why(x) : ''}${x.rare ? `, <span class="warn">${X('rare pick', 'nadir pick')}</span>` : ''}</small></span><b class="${cl(x.sc)}">${sg(x.sc)}</b></button>`,
           )
           .join(
             '',
