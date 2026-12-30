@@ -216,6 +216,9 @@ const proTag = x =>
   x
     ? `<em class="pro" title="${esc([x.nick, x.full, LN[POS[x.pos]]].filter(Boolean).join(', '))}">${x.logo ? `<img src="${esc(x.logo)}" width="16" height="16" alt="">` : ''}${x.team ? esc(x.team) + ' ' : ''}${esc(x.nick)}</em>`
     : '';
+/** Shown in place of a name the player chose to hide */
+const anonTag = () =>
+  `<em class="pro anon" title="${X('This player hides their name', 'Bu oyuncu adını gizliyor')}"><svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M3 3l14 14M8.2 4.6A8 8 0 0 1 18 10a9 9 0 0 1-2 2.900M12 15.200A8 8 0 0 1 2 10a9 9 0 0 1 3-3.700M8.500 8.500a2.200 2.200 0 0 0 3 3"/></svg>${X('Streamer mode', 'Yayıncı modu')}</em>`;
 const pros = new Map();
 const proSlot = u => {
   const k = pk(u);

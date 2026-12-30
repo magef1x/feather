@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.12.2
+
+- Streamer mode in a live game is a tag, like the one for professional players
+
 ## 2.12.1
 
 - Live game says Streamer mode for players who hide their name

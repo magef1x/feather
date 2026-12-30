@@ -3642,3 +3642,19 @@ header .sb {
   line-height: 15px;
   text-shadow: 0 0 3px #000;
 }
+
+/* A hidden name in a live game */
+.pro.anon {
+  margin-left: 0;
+  color: #c9a6ff;
+  background: #c9a6ff21;
+}
+.pro.anon svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
