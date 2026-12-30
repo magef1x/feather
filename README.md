@@ -1,6 +1,4 @@
-<img src="icon.svg" width="72" alt="">
-
-# Feather
+# <img src="app/icon.svg" width="36" align="top" alt=""> Feather
 
 A lightweight League of Legends draft helper. Type the enemy picks, see who to play, and get the build on the same screen before the timer runs out.
 
