@@ -1,7 +1,11 @@
 // Everything Feather reads from the outside: Lolalytics, OP.GG, Leaguepedia, the LoL Wiki, the running game and Riot's Data Dragon.
 // The page itself never touches the network. native.http() does, and it only accepts these services.
+import * as riot from './riot.js';
 const native = { http: null, live: null, version: '0' };
-export const useNative = n => Object.assign(native, n);
+export const useNative = n => {
+  Object.assign(native, n);
+  riot.useHttp((...a) => native.http(...a));
+};
 const GAP = 250; // minimum spacing between requests to Lolalytics (ms)
 
 export const LANES = ['top', 'jungle', 'middle', 'bottom', 'support'];
@@ -247,7 +251,27 @@ export function addHistory(s, L) {
     s.updated_at = last.created_at;
   }
 }
+/** OP.GG's profile, completed with Riot's newest games and rank when there is a key. light is for lists of players */
 export async function player(region, game_name, tag_line, light) {
+  let base = null,
+    failed;
+  try {
+    base = await opggPlayer(region, game_name, tag_line, light);
+  } catch (e) {
+    failed = e;
+  }
+  if (light || !riot.hasKey()) {
+    if (failed) throw failed;
+    return base;
+  }
+  try {
+    return await riot.addTo(base, region.toLowerCase(), game_name, tag_line);
+  } catch (e) {
+    if (failed) throw failed;
+    return { ...base, riot: e.message };
+  }
+}
+async function opggPlayer(region, game_name, tag_line, light) {
   const who = { region, game_name, tag_line },
     S = 'data.summoner.',
     G = 'data.game_history[].';
@@ -288,6 +312,8 @@ export async function player(region, game_name, tag_line, light) {
   return { ...p.summoner, games: m?.game_history || [], gamesFailed: !m };
 }
 export const game = (region, game_id, created_at) =>
+  riot.isRiotId(game_id) ? riot.detail(region.toLowerCase(), game_id) : opggGame(region, game_id, created_at);
+const opggGame = (region, game_id, created_at) =>
   opgg('lol_get_summoner_game_detail', { region, game_id, created_at }, [
     'data.game_detail.teams[].{key}',
     'data.game_detail.teams[].game_stat.{is_win,champion_kill,dragon_kill,baron_kill,tower_kill}',
@@ -510,6 +536,49 @@ export async function live() {
     }))
     .map(p => ({ ...p, me: !!me.name && p.name === me.name && p.tag === me.tag }));
   return { on: true, mode: d.gameData?.gameMode || '', time: d.gameData?.gameTime || 0, players: list };
+}
+
+/** One of your own games, from the last thing the game said before it closed. Null for practice and games against bots. */
+export function playedGame(text, at) {
+  let d;
+  try {
+    d = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  const A = d?.activePlayer,
+    P = d?.allPlayers || [],
+    name = A?.riotIdGameName || (A?.riotId || '').split('#')[0],
+    tag = A?.riotIdTagLine || (A?.riotId || '').split('#')[1],
+    p =
+      name &&
+      P.find(
+        x => (x.riotIdGameName || (x.riotId || '').split('#')[0]) === name && (x.riotIdTagLine || (x.riotId || '').split('#')[1]) === tag,
+      ),
+    mode = d?.gameData?.gameMode || '',
+    time = d?.gameData?.gameTime || 0;
+  if (!p || time < 60 || /PRACTICE|TUTORIAL/.test(mode) || P.some(x => x.isBot)) return null;
+  const result = (d.events?.Events || []).findLast(e => e.EventName === 'GameEnd')?.Result,
+    s = p.scores || {},
+    spell = x => /SummonerSpell_(\w+?)_DisplayName/.exec(x?.rawDisplayName || '')?.[1] || '';
+  return {
+    name,
+    tag,
+    champ: (p.rawChampionName || '').split('_').pop() || p.championName,
+    mode,
+    time: Math.round(time),
+    start: Math.round(at - time * 1000),
+    end: at,
+    result: result === 'Win' ? 'WIN' : result === 'Lose' ? 'LOSE' : '',
+    k: s.kills || 0,
+    d: s.deaths || 0,
+    a: s.assists || 0,
+    cs: s.creepScore || 0,
+    team: P.filter(x => x.team === p.team).reduce((a, x) => a + (x.scores?.kills || 0), 0),
+    items: (p.items || []).sort((a, b) => a.slot - b.slot).map(x => x.itemID),
+    spells: [spell(p.summonerSpells?.summonerSpellOne), spell(p.summonerSpells?.summonerSpellTwo)],
+    runes: [p.runes?.keystone?.id || 0, p.runes?.secondaryRuneTree?.id || 0],
+  };
 }
 
 // ---------- Leaguepedia: professional drafts ----------

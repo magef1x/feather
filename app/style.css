@@ -3739,3 +3739,32 @@ header .sb {
 .star.on {
   color: var(--mix);
 }
+
+/* A game noted before OP.GG has it */
+.new {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: #7fe3bd26;
+  color: var(--good);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 17px;
+}
+div.game {
+  cursor: default;
+}
+
+/* Riot API key in Settings */
+.rk {
+  display: flex;
+  gap: 8px;
+}
+.rk input {
+  width: 190px;
+  padding: 7px 11px;
+  border: 1px solid var(--ln);
+  border-radius: 9px;
+}

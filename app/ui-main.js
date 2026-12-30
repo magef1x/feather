@@ -267,7 +267,9 @@ async function start() {
   omni($('#q'), $('#drop'));
   if (!location.hash && S.start != 'home') history.replaceState(null, '', '#/' + S.start);
   markStep(history.state?.i || 0);
+  backend.riotKey(riotKey.read());
   render();
+  startNotes();
   if (S.auto)
     checkUpd().then(
       () => {

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decode, parseReply, pageLists, parseLadder, addHistory, pro } from '../app/sources.js';
+import { decode, parseReply, pageLists, parseLadder, addHistory, pro, playedGame } from '../app/sources.js';
 
 test('decode follows base-36 references, shared objects and cycles', () => {
   const objs = [{ row: '1', cid: '2', self: '0' }, { wr: '3', tags: '4' }, 103, 52.9, ['5', '5'], 'S+'];
@@ -71,4 +71,53 @@ test('pro names a player, with or without a team', () => {
   });
   assert.equal(pro({ nickname: 'X', current_pro_team: { pro_team: { acronym: null, name: 'Progamer', image_url: 'c' } } }).logo, '');
   assert.equal(pro(null), null);
+});
+
+test('playedGame notes your own game, and nothing from practice or bots', () => {
+  const one = (n, team, k, more) => ({
+    riotIdGameName: n,
+    riotIdTagLine: 'EUW',
+    rawChampionName: 'game_character_displayname_Ahri',
+    team,
+    scores: { kills: k, deaths: 2, assists: 3, creepScore: 180 },
+    items: [
+      { slot: 1, itemID: 3020 },
+      { slot: 0, itemID: 3118 },
+    ],
+    ...more,
+  });
+  const data = {
+    activePlayer: { riotIdGameName: 'Me', riotIdTagLine: 'EUW' },
+    allPlayers: [
+      one('Me', 'ORDER', 7, {
+        summonerSpells: {
+          summonerSpellOne: { rawDisplayName: 'GeneratedTip_SummonerSpell_SummonerFlash_DisplayName' },
+          summonerSpellTwo: { rawDisplayName: 'GeneratedTip_SummonerSpell_SummonerDot_DisplayName' },
+        },
+        runes: { keystone: { id: 8112 }, secondaryRuneTree: { id: 8200 } },
+      }),
+      one('Friend', 'ORDER', 5),
+      one('Foe', 'CHAOS', 9),
+    ],
+    events: { Events: [{ EventName: 'GameStart' }, { EventName: 'GameEnd', Result: 'Win' }] },
+    gameData: { gameMode: 'CLASSIC', gameTime: 1800.4 },
+  };
+  const g = playedGame(JSON.stringify(data), 1e12);
+  assert.deepEqual(
+    [g.name, g.champ, g.result, g.k, g.d, g.a, g.cs, g.team, g.time, g.end - g.start],
+    ['Me', 'Ahri', 'WIN', 7, 2, 3, 180, 12, 1800, 1800400],
+  );
+  assert.deepEqual(
+    [g.items, g.spells, g.runes],
+    [
+      [3118, 3020],
+      ['SummonerFlash', 'SummonerDot'],
+      [8112, 8200],
+    ],
+  );
+  assert.ok(!JSON.stringify(g).includes('Foe') && !JSON.stringify(g).includes('Friend'));
+  assert.equal(playedGame(JSON.stringify({ ...data, events: {} }), 1).result, '');
+  assert.equal(playedGame(JSON.stringify({ ...data, gameData: { gameMode: 'PRACTICETOOL', gameTime: 900 } }), 1), null);
+  assert.equal(playedGame(JSON.stringify({ ...data, allPlayers: [...data.allPlayers, one('Bot', 'CHAOS', 0, { isBot: true })] }), 1), null);
+  assert.equal(playedGame('not json', 1), null);
 });

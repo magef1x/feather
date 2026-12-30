@@ -181,7 +181,7 @@ const champCards = C =>
 const miniGame = (g, lp) => {
   const s = g.p.stats,
     r = s.result == 'WIN' ? 'w' : s.result == 'LOSE' ? 'l' : '';
-  return `<a class="mg ${r}" href="${esc(plink(S.main))}">${face(g.p.champion_id, 40)}<span><b>${s.kill}/<i>${s.death}</i>/${s.assist}</b><small>${f(kda(s))} KDA</small></span><span>${lpTag(lp) || `<b>${r == 'w' ? X('Win', 'Galibiyet') : r ? X('Loss', 'Mağlubiyet') : 'Remake'}</b>`}<small>${Q(g.game_type).replace('/Duo', '')}, ${ago(g.created_at)}</small></span>${ring(s)}</a>`;
+  return `<a class="mg ${r}" href="${esc(plink(S.main))}">${face(g.p.champion_id, 40)}<span><b>${s.kill}/<i>${s.death}</i>/${s.assist}</b><small>${f(kda(s))} KDA</small></span><span>${lpTag(lp) || `<b>${g.noted ? newTag() : ''}${r == 'w' ? X('Win', 'Galibiyet') : r ? X('Loss', 'Mağlubiyet') : g.noted ? X('Finished', 'Bitti') : 'Remake'}</b>`}<small>${Q(g.game_type).replace('/Duo', '')}, ${ago(g.created_at)}</small></span>${ring(s)}</a>`;
 };
 
 // ---------- home with an account ----------
@@ -191,8 +191,9 @@ function dashboard(me, D) {
     lp = lpByGame(me, D, G),
     C = (D.most_champions?.champion_stats || []).filter(c => M.champs[c.id]),
     solo = (D.league_stats || []).find(x => /SOLO/.test(x.game_type)),
+    noted = justPlayed(me, G),
     today = G.filter(g => dayKey(g.created_at) == dayKey(Date.now())),
-    a = gameSum(today),
+    a = gameSum([...today, ...noted.filter(g => dayKey(g.created_at) == dayKey(Date.now()))]),
     d = lpDay(lp, today),
     h = Math.floor(a.sec / 3600),
     mi = Math.round((a.sec % 3600) / 60),
@@ -204,7 +205,7 @@ function dashboard(me, D) {
  ${P.length > 1 ? `<div class="panel lpp">${lpSpans(P)}${lpChart(P)}</div>` : ''}
  <div class="two"><div class="panel" id="lbx"></div><div class="panel">${C.length ? `<h2>${X('Your champions', 'Şampiyonların')}</h2>${champCards(C)}` : ''}${roles(G)}</div></div>
  </div><div>${solo ? rankCard(solo, D) : ''}
- <div class="mgs">${G.slice(0, 10)
+ <div class="mgs">${noted.map(g => miniGame(g)).join('')}${G.slice(0, Math.max(5, 10 - noted.length))
    .map(g => miniGame(g, lp.get(g.id)))
    .join('')}<a class="btn" href="${esc(plink(me))}">${X('All games', 'Tüm maçlar')}</a></div>
  ${others.length ? `<div class="panel"><h2>${X('Players', 'Oyuncular')}</h2>${others.map(p => `<a class="pr-l" href="${esc(plink(p))}">${icon(p.icon, 30)}<span class="nm">${esc(p.name)}</span>${S.favs.some(y => pk(y) == pk(p)) ? '<span class="m">★</span>' : ''}<span class="m">${p.region.toUpperCase()}</span></a>`).join('')}</div>` : ''}</div></div>`;

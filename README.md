@@ -80,7 +80,8 @@ Champions in fewer than one game in 200 carry a warning, because a handful of de
 - Names and images come from Riot's Data Dragon. ARAM: Mayhem, Arena augments, the leaderboard and TFT comps come from OP.GG.
 - The LP chart joins the few points OP.GG keeps with the ones Feather notes on your computer, so it gets more detailed as you use it.
 - Player profiles come from [OP.GG](https://op.gg) through its public MCP endpoint. They are kept in memory only and never saved to disk, apart from your own LP.
-- The Live game page reads Riot's [Live Client Data API](https://developer.riotgames.com/docs/lol), which the running game serves on your own computer. Feather only asks while that page is open, never reads game memory, and keeps hidden players hidden. It does not connect to the League client, and it never clicks, picks, bans or accepts for you.
+- The Live game page reads Riot's [Live Client Data API](https://developer.riotgames.com/docs/lol), which the running game serves on your own computer. Feather asks while that page is open, and, if you turn on Note my games in Settings, every few seconds in the background to note how your own games end. It never reads game memory, saves only your own numbers on your computer, and keeps hidden players hidden. It does not connect to the League client, and it never clicks, picks, bans or accepts for you.
+- With your own [Riot API](https://developer.riotgames.com) key in Settings, profiles get the newest games and rank from Riot. The key is stored unencrypted on your computer and is only ever sent to Riot.
 - Your drafts, pool and recent searches stay on your computer.
 - Feather asks GitHub for the latest version when it opens. You can turn this off in Settings.
 - Feather reads Lolalytics pages directly, so a change to their site can break it.

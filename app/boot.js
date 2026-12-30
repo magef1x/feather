@@ -7,8 +7,10 @@ if (tauri) {
   const call = (cmd, args) => tauri.invoke(cmd, args);
   native = {
     version: await call('version'),
-    http: (url, body) => call('http', { url, body }),
+    http: (url, body, key) => call('http', { url, body, key }),
     live: () => call('live'),
+    watch: on => call('watch', { on }),
+    played: () => call('played'),
     checkUpdate: () => call('check_update'),
     installUpdate: () => call('install_update'),
     onTop: on => call('on_top', { on }),
@@ -28,8 +30,10 @@ if (tauri) {
   };
   native = {
     version: await post('/native/version'),
-    http: (url, body) => post('/native/http', { url, body }),
+    http: (url, body, key) => post('/native/http', { url, body, key }),
     live: () => post('/native/live'),
+    watch: on => post('/native/watch', on),
+    played: () => post('/native/played'),
     checkUpdate: async () => {
       throw 'Updates work in the installed app';
     },

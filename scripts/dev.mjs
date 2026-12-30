@@ -18,16 +18,42 @@ const HOSTS = [
   'wiki.leagueoflegends.com',
 ];
 
+// The same as watch_games in main.rs
+let watching = false,
+  last = null,
+  missed = 0;
+const ended = [];
+async function watchGames() {
+  const text = watching ? await native.live() : null;
+  if (!watching) last = null;
+  else if (text) {
+    last = { text, at: Date.now() };
+    missed = 0;
+  } else if (last && ++missed >= 2) {
+    ended.push(last);
+    last = null;
+  }
+  setTimeout(watchGames, last ? 3000 : 10000).unref();
+}
+
 export const native = {
+  watch: on => {
+    watching = !!on;
+    return null;
+  },
+  played: () => ended.splice(0),
   version: () => version,
-  async http({ url, body }) {
-    const u = new URL(url);
-    if (u.protocol !== 'https:' || u.port || !HOSTS.includes(u.hostname)) throw 'This address is not allowed';
-    const opt = body && {
-      method: 'POST',
-      body,
-      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
-    };
+  async http({ url, body, key }) {
+    const u = new URL(url),
+      riot = /^[a-z]+\d?\.api\.riotgames\.com$/.test(u.hostname);
+    if (u.protocol !== 'https:' || u.port || !!key !== riot || !(riot || HOSTS.includes(u.hostname))) throw 'This address is not allowed';
+    const opt = key
+      ? { headers: { 'x-riot-token': key }, redirect: 'manual' }
+      : body && {
+          method: 'POST',
+          body,
+          headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+        };
     const r = await fetch(url, { ...opt, signal: AbortSignal.timeout(20000) }).catch(() => {
       throw 'offline';
     });
@@ -73,4 +99,5 @@ const server = http.createServer(async (req, res) => {
     (await fs.readFile(new URL('app/' + file, ROOT)).catch(() => null));
   data ? send(200, TYPES[file.split('.').pop()], data) : send(404, 'text/plain', 'Not found');
 });
+if (!process.env.NO_SERVER) watchGames();
 if (!process.env.NO_SERVER) server.listen(PORT, '127.0.0.1', () => console.log(`Running at http://localhost:${PORT}`));

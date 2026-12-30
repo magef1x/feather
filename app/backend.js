@@ -10,6 +10,7 @@ import {
   player,
   game,
   live,
+  playedGame,
   meta,
   esports,
   wiki,
@@ -20,6 +21,7 @@ import {
   tft,
   ladder,
 } from './sources.js';
+import * as riot from './riot.js';
 
 const HOUR = 3600e3;
 const TTL = 3 * HOUR; // how long stats stay cached
@@ -106,7 +108,13 @@ async function route(path, p) {
     if (what === 'game') return cached(`g:${region}:${g('id')}`, 24 * HOUR, () => game(region, g('id'), g('at')), false);
     if (!g('name') || !g('tag')) throw new Error('Player not found');
     const key = `p${p.light ? 'l' : ''}:${region}:${g('name')}#${g('tag')}`.toLowerCase();
-    return cached(key, p.fresh ? 30e3 : HOUR / 6, () => player(region, g('name'), g('tag'), p.light), false);
+    // With a Riot key an answer is worth asking for again after two minutes
+    return cached(
+      key,
+      p.fresh ? 30e3 : riot.hasKey() && !p.light ? 12e4 : HOUR / 6,
+      () => player(region, g('name'), g('tag'), p.light),
+      false,
+    );
   }
   if (what === 'ladder' && REGIONS.slice(1).includes(slug) && /^([1-9]|10)$/.test(vs))
     return cached(`ladder:${slug}:${vs}`, HOUR / 4, () => ladder(slug, +vs), false);
@@ -121,7 +129,9 @@ async function route(path, p) {
   if (what === 'tft') return cached('tft:' + lang, TTL, () => tft(lang));
   if (what === 'patch' && /^\d\d\.\d\d$/.test(slug)) return cached('patch:' + slug, 6 * HOUR, () => wiki('V' + slug));
   if (what === 'history' && /^[\w'. &]{2,30}$/.test(slug)) return cached('history:' + slug, 24 * HOUR, () => wiki(slug + '/Patch history'));
+  if (what === 'riottest') return { data: await riot.test() };
   if (what === 'live') return { data: await live() };
+  if (what === 'played') return { data: (await native.played()).map(x => playedGame(x.text, x.at)).filter(Boolean) };
   if (what === 'update') return { data: await native.checkUpdate() };
   if (what === 'install') return { data: await native.installUpdate() };
   if (what === 'clear') return { data: await clear() };
@@ -154,6 +164,13 @@ export function connect(n) {
     onTop: on => n.onTop(!!on),
     hotkey: key => n.hotkey(key),
     zoom: scale => n.zoom(scale),
+    watch: on => n.watch(!!on),
+    /** Riot API key, kept apart from the other settings. Profiles are asked for again after a change */
+    riotKey(k) {
+      riot.setKey(k);
+      for (const id of mem.keys()) if (id.startsWith('p:')) mem.delete(id);
+    },
+    hasRiotKey: riot.hasKey,
     async ask(path, params = {}) {
       try {
         return await route(path, params);

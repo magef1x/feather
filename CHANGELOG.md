@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.14.0
+
+- Riot API key in Settings: with one, every profile shows the newest games, rank and LP straight from Riot, and Refresh really refreshes. Without one, Feather works as before
+- Your own page looks for new games every two minutes when there is a key
+- Note my games, off by default: your own games show up the moment they end, read from the running game, without a key
+
 ## 2.13.0
 
 - A back button next to the logo. The side button of the mouse and Alt with the left arrow work too

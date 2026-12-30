@@ -42,6 +42,8 @@ function settingsView() {
      [3, '3×'],
    ]),
  )}
+ ${riotRow()}
+ ${line('rec', X('Note my games', 'Maçlarımı not et'), X('Shows a game the moment it ends, before OP.GG has it. Feather has to be open while you play', 'Maç biter bitmez gösterir, OP.GG’yi beklemez. Oynarken Feather açık olmalı'), `<input type="checkbox" id="s-rec" data-s="rec" ${S.rec ? 'checked' : ''}>`)}
  ${line('own', X('My champions in suggestions', 'Önerilerde benim şampiyonlarım'), X('Marks your pool and shows your own win rate. Never changes the order', 'Havuzunu işaretler, kendi kazanma oranını gösterir. Sıralamayı değiştirmez'), `<input type="checkbox" id="s-own" data-s="own" ${S.own ? 'checked' : ''}>`)}
  ${line(
    'size',
@@ -116,6 +118,7 @@ app.addEventListener('change', async e => {
   winter();
   backend.onTop(S.top);
   backend.zoom(S.size);
+  backend.watch(S.rec);
   if (k == 'key') {
     keyError = '';
     await backend.hotkey(S.key).catch(e => (keyError = String(e)));

@@ -126,6 +126,8 @@ const S = Object.assign(
     mode: 'pick',
     mix: 1,
     own: false,
+    rec: false,
+    log: [],
   },
   (() => {
     try {
