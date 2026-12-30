@@ -1,4 +1,7 @@
-cache/
 node_modules/
-.DS_Store
+src-tauri/target/
+src-tauri/gen/
 dist/
+*.key
+.DS_Store
+notes.md

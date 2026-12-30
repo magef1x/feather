@@ -1,0 +1,321 @@
+// Shared helpers: settings, language, data loading and small HTML pieces
+const $ = s => document.querySelector(s),
+  app = $('#app'),
+  esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';');
+const LS = ['top', 'jungle', 'middle', 'bottom', 'support'];
+const TN = ['?', 'S+', 'S', 'S-', 'A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'D-'];
+// UI text: X(english, turkish). setLang() rebuilds the label tables when the language changes.
+let LN,
+  TIER,
+  REG,
+  MODE,
+  MOD,
+  PH,
+  TR = false;
+const X = (en, tr) => (TR ? tr : en);
+function setLang() {
+  document.body.classList.toggle('lite', S.lite);
+  TR = S.lang == 'tr_TR';
+  document.documentElement.lang = TR ? 'tr' : 'en';
+  LN = TR
+    ? { top: 'Üst', jungle: 'Orman', middle: 'Orta', bottom: 'Alt', support: 'Destek' }
+    : { top: 'Top', jungle: 'Jungle', middle: 'Mid', bottom: 'Bot', support: 'Support' };
+  TIER = {
+    all: X('All ranks', 'Tüm ligler'),
+    iron: 'Iron',
+    bronze: 'Bronze',
+    silver: 'Silver',
+    gold: 'Gold',
+    gold_plus: 'Gold+',
+    platinum: 'Platinum',
+    platinum_plus: 'Platinum+',
+    emerald: 'Emerald',
+    emerald_plus: 'Emerald+',
+    diamond: 'Diamond',
+    diamond_plus: 'Diamond+',
+    master_plus: 'Master+',
+    grandmaster_plus: 'Grandmaster+',
+    challenger: 'Challenger',
+  };
+  REG = { all: X('All regions', 'Tüm bölgeler'), tr: 'TR', euw: 'EUW', eune: 'EUNE', na: 'NA', kr: 'KR', br: 'BR', vn: 'VN' };
+  MODE = { pick: X('Popular', 'Popüler'), win: X('Best win rate', 'Kazandıran') };
+  MOD = {
+    5008: ['AdaptiveForce', X('Adaptive force', 'Uyarlanabilir güç')],
+    5005: ['AttackSpeed', X('Attack speed', 'Saldırı hızı')],
+    5007: ['CDRScaling', X('Ability haste', 'Yetenek hızı')],
+    5010: ['MovementSpeed', X('Move speed', 'Hareket hızı')],
+    5001: ['HealthScaling', X('Scaling health', 'Seviyeyle artan can')],
+    5011: ['HealthPlus', X('Health', 'Can')],
+    5013: ['Tenacity', X('Tenacity and slow resist', 'Sıkılık')],
+  };
+  PH = {
+    enemies: [X('Type enemies: yas lee jinx', 'Rakipleri yaz: yas lee jinx'), X('Enemies', 'Rakipler')],
+    allies: [X('Type your team: ahri leona', 'Takımını yaz: ahri leona'), X('Your team', 'Takımın')],
+    bans: [X('Bans and used picks', 'Banlar ve kullanılanlar'), X('Unavailable', 'Kapalı')],
+  };
+  $('#q').placeholder = X('Search player#tag or champion', 'Oyuncu#etiket veya şampiyon ara');
+  $('#q').setAttribute('aria-label', $('#q').placeholder);
+  $('#sum').title = X('Rank, patch, region', 'Lig, yama, bölge');
+}
+// Turkish versions of server messages
+const ERR = {
+  'No data for these filters': 'Bu filtrelerle veri yok',
+  'Not enough games for these filters': 'Bu filtrelerle yeterli maç yok',
+  'Lolalytics has too few games for this matchup': 'Lolalytics bu eşleşme için yeterli maç bulamadı',
+  'Could not reach Lolalytics or Riot': 'Lolalytics veya Riot sunucusuna ulaşılamadı',
+  'No data found on the page. Lolalytics may have changed its layout':
+    'Sayfada veri bulunamadı. Lolalytics sayfa yapısını değiştirmiş olabilir',
+  'No synergy data': 'Takım uyumu verisi yok',
+  'Player not found': 'Oyuncu bulunamadı',
+  'Could not reach OP.GG': 'OP.GG’ye ulaşılamadı',
+  'OP.GG could not answer. Try again in a moment': 'OP.GG yanıt veremedi. Biraz sonra yeniden dene',
+  'OP.GG sent an unexpected reply': 'OP.GG beklenmedik bir yanıt gönderdi',
+  'Could not check for updates. Try again later': 'Güncellemeler kontrol edilemedi. Biraz sonra yeniden dene',
+  'Could not reach the LoL Wiki': 'LoL Wiki’ye ulaşılamadı',
+  'The wiki has no page for this yet': 'Wiki’de bunun için henüz sayfa yok',
+  'Could not reach Leaguepedia': 'Leaguepedia’ya ulaşılamadı',
+  'Leaguepedia is busy. Try again in a moment': 'Leaguepedia yoğun. Biraz sonra yeniden dene',
+  'This key cannot be used': 'Bu tuş kullanılamıyor',
+  'Another app already uses this key': 'Bu tuşu başka bir uygulama kullanıyor',
+  'Updates work in the installed app': 'Güncelleme, kurulu uygulamada çalışır',
+  'The update file is not valid': 'Güncelleme dosyası geçerli değil',
+  'An update is already running': 'Güncelleme zaten sürüyor',
+  'This copy is a git clone. Run git pull instead': 'Bu kopya git ile indirilmiş. git pull komutunu kullan',
+  'Feather is already up to date': 'Feather zaten güncel',
+};
+const err = m => (TR && ERR[m]) || m;
+const S = Object.assign(
+  {
+    tier: 'emerald_plus',
+    patch: '',
+    region: 'all',
+    lane: 'middle',
+    lang: 'en_US',
+    pool: [],
+    poolOnly: false,
+    play: 'solo',
+    start: 'home',
+    preg: 'euw',
+    recent: [],
+    favs: [],
+    weight: 2,
+    auto: true,
+    lite: false,
+    top: false,
+    key: 'F9',
+    main: null,
+    lp: {},
+    winter: 'auto',
+    prac: null,
+    es: 'all',
+    saved: {},
+    allies: [],
+    bans: [],
+    enemies: [],
+    locks: {},
+    alocks: {},
+    mode: 'pick',
+  },
+  (() => {
+    try {
+      return JSON.parse(localStorage.feather);
+    } catch {}
+  })(),
+);
+if (!S.ui) {
+  S.ui = 2;
+  S.start = 'home';
+}
+const save = () => {
+  try {
+    localStorage.feather = JSON.stringify(S);
+  } catch {}
+};
+let M,
+  bySlug = {},
+  seq = 0,
+  sel = 0;
+const f = (x, k = 1) => Number(x || 0).toLocaleString(TR ? 'tr-TR' : 'en-US', { minimumFractionDigits: k, maximumFractionDigits: k });
+const pc = (x, k = 1) => (TR ? '%' + f(x, k) : f(x, k) + '%');
+const kn = n =>
+  n >= 1e6 ? f(n / 1e6) + X('M', ' Mn') : n >= 1e4 ? f(n / 1e3, 0) + X('K', ' B') : Number(n || 0).toLocaleString(TR ? 'tr-TR' : 'en-US');
+const sg = (x, k = 1) => (x >= 0 ? '+' : '−') + f(Math.abs(x), k),
+  cl = x => (x > 0.3 ? 'g' : x < -0.3 ? 'b' : 'm');
+const dd = () => `https://ddragon.leagueoflegends.com/cdn/${M.v}/img/`,
+  CI = 'https://ddragon.leagueoflegends.com/cdn/img/';
+const im = (src, n, s, c = '') =>
+  `<img src="${esc(src)}" width="${s}" height="${s}" alt="${esc(n)}" title="${esc(n)}" class="${c}" loading="lazy">`;
+const nm = id => M.champs[id]?.n || '?';
+const champ = (id, s) => im(dd() + 'champion/' + (M.champs[id]?.i || 'Ahri') + '.png', nm(id), s);
+const item = (id, s = 40) => im(dd() + 'item/' + id + '.png', M.items[id] || id, s);
+const link = (id, lane, vs) => `#/c/${M.champs[id]?.s}${vs ? '/vs/' + M.champs[vs]?.s : ''}${lane ? '?lane=' + lane : ''}`;
+// Asks backend.js for data and translates its error messages
+const ask = (path, params) =>
+  backend.ask(path, params).catch(e => {
+    throw Object.assign(Error(err(e.message)), { raw: e.message });
+  });
+const jc = new Map();
+async function api(p, o = {}) {
+  const q = new URLSearchParams({ tier: S.tier, region: S.region });
+  if (S.patch) q.set('patch', S.patch);
+  for (const k in o) if (o[k]) q.set(k, o[k]);
+  const u = p + '?' + q;
+  const h = jc.get(u);
+  if (h && Date.now() - h.t < 6e5) return h.p;
+  const pr = ask(p, Object.fromEntries(q));
+  jc.set(u, { t: Date.now(), p: pr });
+  pr.catch(() => jc.delete(u));
+  return pr;
+}
+const norm = s =>
+  s
+    .toLocaleLowerCase('tr')
+    .normalize('NFD')
+    .replace(/ı/g, 'i')
+    .replace(/[^a-z0-9]/g, '');
+function match(q) {
+  q = norm(q);
+  if (!q) return [];
+  return Object.keys(M.champs)
+    .map(id => {
+      const n = norm(M.champs[id].n),
+        w = M.champs[id].n.split(/[ '.]+/).map(norm);
+      return [id, n.startsWith(q) ? 0 : w.some(x => x.startsWith(q)) ? 1 : n.includes(q) ? 2 : 9];
+    })
+    .filter(x => x[1] < 9)
+    .sort((a, b) => a[1] - b[1] || nm(a[0]).localeCompare(nm(b[0])))
+    .slice(0, 6)
+    .map(x => +x[0]);
+}
+function finder(inp, drop, go, fast) {
+  let l = [],
+    i = 0;
+  const close = () => {
+      l = [];
+      drop.innerHTML = '';
+    },
+    draw = () =>
+      (drop.innerHTML = l
+        .map((id, k) => `<button data-k="${k}" class="${k == i ? 'on' : ''}" tabindex="-1">${champ(id, 28)}${esc(nm(id))}</button>`)
+        .join(''));
+  inp.oninput = () => {
+    l = match(inp.value);
+    i = 0;
+    draw();
+  };
+  inp.onkeydown = e => {
+    if (fast && e.key == ' ') {
+      e.preventDefault();
+      const v = norm(inp.value);
+      if (v.length < 2) return;
+      if (fast.rest(v)) {
+        inp.value = '';
+        close();
+        return;
+      }
+      if (l.length) {
+        const id = l[i];
+        inp.value = '';
+        close();
+        go(id);
+      }
+      return;
+    }
+    if (fast && e.key == 'Backspace' && !inp.value) return fast.undo();
+    if (e.key == 'ArrowDown' || e.key == 'ArrowUp') {
+      e.preventDefault();
+      i = (i + (e.key == 'ArrowDown' ? 1 : l.length - 1)) % (l.length || 1);
+      draw();
+    } else if (e.key == 'Enter' && l.length) {
+      const id = l[i];
+      inp.value = '';
+      close();
+      go(id);
+    } else if (e.key == 'Escape') {
+      inp.value = '';
+      close();
+    }
+  };
+  drop.onmousedown = e => {
+    const b = e.target.closest('button');
+    if (b) {
+      e.preventDefault();
+      const id = l[b.dataset.k];
+      inp.value = '';
+      close();
+      go(id);
+    }
+  };
+  inp.onblur = close;
+}
+
+const art = (id, k) =>
+  `<img src="${CI}champion/${k}/${esc(M.champs[id]?.i)}_0.jpg" alt="" data-fb="${dd()}champion/${esc(M.champs[id]?.i)}.png">`;
+const face = (id, s) => im(dd() + 'champion/' + (M.champs[id]?.i || '') + '.png', nm(id), s, 'face');
+const fail = e => `<p>${esc(e.message)}. <button data-retry><u>${X('Try again', 'Yeniden dene')}</u></button></p>`;
+const tabs = (o, on, at) =>
+  `<div class="tabs">${Object.entries(o)
+    .map(([k, v]) => `<button data-${at}="${k}" class="${k == on ? 'on' : ''}">${v}</button>`)
+    .join('')}</div>`;
+const sorry = r =>
+  r.stale
+    ? `<p class="m" style="margin-top:30px">${X('Lolalytics did not respond. Showing the last saved data.', 'Lolalytics yanıt vermedi, kayıtlı son veri gösteriliyor.')}</p>`
+    : '';
+const isDraft = () => ['solo', 'comp'].includes(route().a[0]);
+const TC = { S: '#ffcf70', A: '#c9a6ff', B: '#86b8ff', C: '#8fd6b4', D: '#a5a1b3' };
+const badge = t => `<em class="tg" style="--c:${TC[t[0]] || TC.D}">${esc(t)}</em>`;
+const amb = src => {
+  const i = $('#amb img');
+  if (src && i.dataset.s != src) {
+    i.dataset.s = src;
+    i.src = src;
+    i.hidden = false;
+  }
+};
+const ambc = id => amb(dd() + 'champion/' + M.champs[id]?.i + '.png');
+const route = () => {
+  const [p, q] = (location.hash.slice(2) || '').split('?');
+  return { a: p.split('/'), q: new URLSearchParams(q) };
+};
+
+function chrome() {
+  const { a } = route(),
+    p = a[0] || '',
+    dr = isDraft() || p == 'prac',
+    ch = p == 'c';
+  $('#sub').hidden = !(dr || ch || p == 'tier');
+  $('#sb').style.visibility = p ? '' : 'hidden';
+  $('#modes').innerHTML = dr
+    ? `<div class="tabs"><a href="#/solo" class="${p == 'solo' ? 'on' : ''}">Solo Q</a><a href="#/comp" class="${p == 'comp' ? 'on' : ''}">Competitive</a><a href="#/prac" class="${p == 'prac' ? 'on' : ''}">${X('Practice', 'Prac draft')}</a></div>`
+    : '';
+  if (!dr) $('#fx').innerHTML = '';
+  $('#lanes').innerHTML = p == 'prac' ? '' : tabs(LN, ch ? curLane : S.lane, 'lane');
+  $('#nav').innerHTML =
+    `<a class="${dr ? 'on' : ''}" href="#/${S.play}">Draft</a><a class="${p == 'tier' ? 'on' : ''}" href="#/tier">Tier list</a><a class="${p == 'esports' ? 'on' : ''}" href="#/esports">${X('Esports', 'Espor')}</a><a class="${p == 'patch' ? 'on' : ''}" href="#/patch">${X('Patch notes', 'Yama notları')}</a><a class="${p == 'live' ? 'on' : ''}" href="#/live">${X('Live game', 'Canlı maç')}</a>${upd?.available ? `<a class="upd" href="#/settings">${X('Update ready', 'Güncelleme var')}</a>` : ''}`;
+  const cur = M.v.split('.').slice(0, 2),
+    pa = [
+      ['', X('Current', 'Güncel')],
+      ['7', X('Last 7 days', 'Son 7 gün')],
+      ['14', X('Last 14 days', 'Son 14 gün')],
+      ['30', X('Last 30 days', 'Son 30 gün')],
+    ];
+  if (cur[1] > 1) pa.push([cur[0] + '.' + (cur[1] - 1), cur[0] + '.' + (cur[1] - 1)]);
+  if (!pa.some(x => x[0] == S.patch)) S.patch = '';
+  const sl = (k, o, l) =>
+      `<label>${l}<select data-f="${k}">${o.map(([v, t]) => `<option value="${v}" ${v == S[k] ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`,
+    E = Object.entries;
+  $('#pop').innerHTML =
+    sl('tier', E(TIER), X('Rank', 'Lig')) + sl('patch', pa, X('Patch', 'Yama')) + sl('region', E(REG), X('Region', 'Bölge'));
+  $('#sum').textContent = TIER[S.tier];
+  $('#gear').className = p == 'settings' ? 'on' : '';
+  $('#gear').title = X('Settings', 'Ayarlar');
+  $('#me').innerHTML = S.main
+    ? `<a href="${esc(plink(S.main))}" title="${esc(S.main.name)}" aria-label="${X('My account', 'Hesabım')}">${icon(S.main.icon, 36)}</a>`
+    : '';
+}
+$('#pop').onchange = e => {
+  S[e.target.dataset.f] = e.target.value;
+  save();
+  render();
+};
+let curLane = '';

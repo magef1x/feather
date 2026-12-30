@@ -15,26 +15,21 @@ A lightweight League of Legends draft helper. Type the enemy picks, see who to p
 - **Two modes.** Solo Q and Competitive keep separate drafts and filters.
 - **Player profiles.** Search any `name#tag` for rank, champion pool and recent games, and open a game to see all ten players.
 - **Live game.** Once a match starts, see everyone's rank and how they do on their champion.
+- **Your day.** Mark your account and the home page shows today's wins, LP, KDA and champions.
+- **Practice draft.** Run both teams in tournament order, with what each side is missing and what to pick or ban next. Works for fearless series.
+- **Esports drafts.** Recent professional games with picks and bans. Open any of them in practice.
+- **Patch notes** with buffs and nerfs marked, and a change history on every champion page.
 - **Your pool.** Star the champions you play and limit suggestions to them.
 - **Builds, matchups and tier lists**, filtered by rank, patch and region.
-- **Updates itself.** Open Settings, press one button, and Feather installs the new version and restarts.
-- **Light.** No dependencies, no ads, and a Reduce effects setting for slower graphics cards. English and Turkish.
+- **One key away.** Press F9 to show or hide Feather, even while League is open.
+- **Updates itself.** Press one button in Settings. Only versions signed by the developer install.
+- **Light.** A small app with no ads, built with [Tauri](https://tauri.app). English and Turkish.
 
-## Run it
+## Install
 
-You need [Node.js](https://nodejs.org) 18 or newer.
+Download `Feather-setup.exe` from the [latest release](https://github.com/magef1x/feather/releases/latest) and run it. Windows 10 or 11.
 
-**Windows:** download `Feather.zip` from the [latest release](https://github.com/magef1x/feather/releases/latest), extract it and double-click `Feather.bat`.
-
-**Any system:**
-
-```
-git clone https://github.com/magef1x/feather
-cd feather
-node server.mjs
-```
-
-Feather opens at `http://localhost:5123`. Set the `PORT` environment variable to use another port.
+The installer is not signed with a paid Windows certificate, so Windows may show a SmartScreen warning the first time. Choose **More info**, then **Run anyway**.
 
 ## How picks are scored
 
@@ -54,41 +49,52 @@ The big number is an estimated edge over an average pick, in percentage points:
 
 Matchups with few games are pulled toward zero. The parts are simply added together, so use the number to rank picks and not as a predicted win rate. Competitive mode uses high-rank solo queue data, not pro play.
 
-![Competitive draft with teammates, enemies and bans](docs/competitive.jpg)
+![Practice draft with both teams](docs/practice.jpg)
+
+![Professional drafts](docs/esports.jpg)
 
 ## Data and privacy
 
-- Statistics come from [Lolalytics](https://lolalytics.com). Pages are cached for three hours and requests are spaced out. Please keep it that way, and support them by visiting the site.
+- Statistics come from [Lolalytics](https://lolalytics.com). Data is cached for three hours and requests are spaced out. Please keep it that way, and support them by visiting the site.
+- Professional drafts come from [Leaguepedia](https://lol.fandom.com) (CC BY-SA 3.0). Patch notes come from the [League of Legends Wiki](https://wiki.leagueoflegends.com) (CC BY-SA 4.0).
 - Names and images come from Riot's Data Dragon.
+- LP changes are worked out on your computer from what Feather saw earlier, so they start with the first day you use it.
 - Player profiles come from [OP.GG](https://op.gg) through its public MCP endpoint. They are kept in memory only and never saved to disk.
-- The Live game page reads Riot's [Live Client Data API](https://developer.riotgames.com/docs/lol), which the running game serves on your own computer. Feather only asks while that page is open, never reads game memory, and keeps hidden players hidden. It does not connect to the League client.
-- Your drafts, pool and recent searches stay in your browser.
+- The Live game page reads Riot's [Live Client Data API](https://developer.riotgames.com/docs/lol), which the running game serves on your own computer. Feather only asks while that page is open, never reads game memory, and keeps hidden players hidden. It does not connect to the League client, and it never clicks, picks, bans or accepts for you.
+- Your drafts, pool and recent searches stay on your computer.
 - Feather asks GitHub for the latest version when it opens. You can turn this off in Settings.
 - Feather reads Lolalytics pages directly, so a change to their site can break it.
 
-## Code
+## Development
 
-There is no build step. Edit a file and reload.
+You need [Node.js](https://nodejs.org) 22 or newer. For the app itself you also need the [Tauri prerequisites](https://tauri.app/start/prerequisites/).
 
-| File | What it does |
+```
+npm run dev     # the interface in your browser at http://localhost:5123
+npm install
+npm run app     # the real app
+npm test
+```
+
+| Path | What it does |
 |---|---|
-| `server.mjs` | Local server, cache and routes |
-| `sources.mjs` | Reads Lolalytics, OP.GG, the running game and Data Dragon |
-| `update.mjs` | Checks for and installs new versions |
-| `ui-*.js` | One file per page. Plain scripts loaded in order by `index.html` |
-| `test/` | `npm test` runs offline. `npm run check-sources` asks the real services |
+| `app/sources.js` | Reads every outside service Feather uses |
+| `app/backend.js` | Checks requests and caches answers |
+| `app/ui-*.js` | One file per page. Plain scripts loaded in order by `index.html` |
+| `src-tauri/src/main.rs` | The window, the hotkey, updates, and the only code that can use the network |
+| `scripts/dev.mjs` | Stands in for the native side in a browser |
 
-GitHub runs the tests on every push, and once a day checks that the outside services still answer in the expected format.
+The page cannot reach the internet by itself. It asks the native side, which only connects to the services listed above. GitHub runs the tests on every push, and once a day checks that those services still answer in the expected format.
 
-## Releasing
+### Releasing
 
-1. Change `version` in `package.json` and add a section for it to `CHANGELOG.md`.
-2. On GitHub open **Actions → Release → Run workflow**, or push a matching tag such as `v1.2.0`.
+1. Change `version` in `package.json` and `src-tauri/Cargo.toml`, and add a section to `CHANGELOG.md`.
+2. On GitHub open **Actions → Release → Run workflow**.
 
-GitHub Actions then builds `Feather.zip` and `update.json`, the file that installed copies use to update.
+The workflow signs updates with the `TAURI_SIGNING_PRIVATE_KEY` repository secret.
 
 ## Legal
 
-The code is under the [MIT License](LICENSE). It does not cover Lolalytics or OP.GG data or Riot Games artwork, including the artwork in the screenshots.
+The code is under the [MIT License](LICENSE). It does not cover data from Lolalytics, OP.GG, Leaguepedia or the wiki, or Riot Games artwork, including the artwork in the screenshots.
 
-Feather is not affiliated with or endorsed by Lolalytics, OP.GG or Riot Games. League of Legends and Riot Games are trademarks or registered trademarks of Riot Games, Inc.
+Feather is not affiliated with or endorsed by Lolalytics, OP.GG, Leaguepedia or Riot Games. League of Legends and Riot Games are trademarks or registered trademarks of Riot Games, Inc.

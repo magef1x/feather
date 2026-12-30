@@ -1,0 +1,113 @@
+// Settings page and updates
+let keyError = '',
+  upd = null,
+  ver = '',
+  ustate = '';
+async function checkUpd() {
+  upd = (await ask('update')).data;
+  return upd;
+}
+function settingsView() {
+  const o = (k, list) =>
+      `<select data-s="${k}" id="s-${k}">${list.map(([v, t]) => `<option value="${v}" ${v == S[k] ? 'selected' : ''}>${t}</option>`).join('')}</select>`,
+    line = (k, t, d, c) => `<div class="opt-row"><label for="s-${k}">${t}${d ? `<span class="m">${d}</span>` : ''}</label>${c}</div>`;
+  app.innerHTML = `<div class="settings"><h1>${X('Settings', 'Ayarlar')}</h1>
+ ${line(
+   'lang',
+   X('Language', 'Dil'),
+   '',
+   o('lang', [
+     ['en_US', 'English'],
+     ['tr_TR', 'Türkçe'],
+   ]),
+ )}
+ ${line(
+   'start',
+   X('Open in', 'Açılış modu'),
+   '',
+   o('start', [
+     ['home', X('Home', 'Ana sayfa')],
+     ['solo', 'Solo Q'],
+     ['comp', 'Competitive'],
+   ]),
+ )}
+ ${line(
+   'weight',
+   X('Lane opponent weight', 'Koridor rakibinin ağırlığı'),
+   X('How much your own matchup matters in Solo Q', 'Solo Q’da kendi eşleşmen ne kadar önemli olsun'),
+   o('weight', [
+     [1, X('Same as others', 'Diğerleriyle eşit')],
+     [1.5, TR ? '1,5×' : '1.5×'],
+     [2, '2×'],
+     [3, '3×'],
+   ]),
+ )}
+ ${line(
+   'winter',
+   X('Winter look', 'Kış modu'),
+   X('Snow and cold colors. Automatic means December to February', 'Kar ve soğuk renkler. Otomatik, aralık–şubat demek'),
+   o('winter', [
+     ['auto', X('Automatic', 'Otomatik')],
+     ['on', X('Always', 'Her zaman')],
+     ['off', X('Off', 'Kapalı')],
+   ]),
+ )}
+ ${line('lite', X('Reduce effects', 'Efektleri azalt'), X('Turns off the blurred background. Easier on the graphics card while you play', 'Bulanık arka planı kapatır, oyun oynarken ekran kartını rahatlatır'), `<input type="checkbox" id="s-lite" data-s="lite" ${S.lite ? 'checked' : ''}>`)}
+ ${line(
+   'key',
+   X('Show or hide with a key', 'Tuşla aç, kapat'),
+   keyError
+     ? `<span class="b">${esc(err(keyError))}</span>`
+     : X('Works while League is open. Use borderless mode in game', 'LoL açıkken de çalışır. Oyunda kenarlıksız modu kullan'),
+   o('key', [['', X('Off', 'Kapalı')], ...['F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'Insert', 'Home'].map(k => [k, k])]),
+ )}
+ ${line('top', X('Keep on top', 'Hep üstte tut'), X('Feather stays above the League client during champion select', 'Şampiyon seçiminde Feather istemcinin üstünde kalır'), `<input type="checkbox" id="s-top" data-s="top" ${S.top ? 'checked' : ''}>`)}
+ ${line('clear', X('Saved statistics', 'Kayıtlı istatistikler'), X('Refreshed every 3 hours on their own', '3 saatte bir kendiliğinden yenilenir'), `<button class="btn" id="s-clear" data-refresh>${X('Refresh now', 'Şimdi yenile')}</button>`)}
+ <h2>${X('Updates', 'Güncellemeler')}</h2>
+ ${line('auto', X('Check when Feather opens', 'Feather açılınca kontrol et'), X('Asks GitHub for the latest version', 'Son sürümü GitHub’a sorar'), `<input type="checkbox" id="s-auto" data-s="auto" ${S.auto ? 'checked' : ''}>`)}
+ <div class="opt-row"><div>${X('Version', 'Sürüm')} ${esc(ver)}<span class="m" role="status">${esc(ustate || (upd ? (upd.available ? X(`Version ${upd.latest} is available`, `${upd.latest} sürümü çıktı`) : X('You have the latest version', 'En güncel sürümü kullanıyorsun')) : ''))}</span>${upd?.available && upd.notes ? `<p class="m notes">${esc(upd.notes)}</p>` : ''}</div>${upd?.available ? `<button class="btn main" data-update>${X('Update and restart', 'Güncelle ve yeniden başlat')}</button>` : `<button class="btn" data-check>${X('Check for updates', 'Güncellemeleri kontrol et')}</button>`}</div></div>`;
+}
+async function doCheck() {
+  ustate = X('Checking…', 'Kontrol ediliyor…');
+  settingsView();
+  try {
+    await checkUpd();
+    ustate = '';
+  } catch (e) {
+    ustate = e.message;
+  }
+  if (route().a[0] == 'settings') {
+    chrome();
+    settingsView();
+  }
+}
+async function doUpdate() {
+  const b = $('[data-update]');
+  b.disabled = true;
+  ustate = X('Installing… Feather will reopen on its own', 'Kuruluyor… Feather kendiliğinden yeniden açılacak');
+  $('.settings [role=status]').textContent = ustate;
+  try {
+    await ask('install');
+  } catch (e) {
+    ustate = e.message;
+    settingsView();
+  }
+}
+app.addEventListener('change', async e => {
+  const k = e.target.dataset.s;
+  if (!k) return;
+  S[k] = e.target.type == 'checkbox' ? e.target.checked : k == 'weight' ? +e.target.value : e.target.value;
+  save();
+  document.body.classList.toggle('lite', S.lite);
+  winter();
+  backend.onTop(S.top);
+  if (k == 'key') {
+    keyError = '';
+    await backend.hotkey(S.key).catch(e => (keyError = String(e)));
+    settingsView();
+  }
+  if (k == 'lang') {
+    await loadMeta();
+    render();
+  }
+});

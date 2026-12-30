@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Feather</title>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <div id="bar" data-tauri-drag-region hidden>
+      <button id="w-min" aria-label="Minimize">
+        <svg viewBox="0 0 10 10"><path d="M0 5h10" /></svg>
+      </button>
+      <button id="w-max" aria-label="Maximize">
+        <svg viewBox="0 0 10 10"><path d="M.5.5h9v9h-9z" /></svg>
+      </button>
+      <button id="w-close" aria-label="Close">
+        <svg viewBox="0 0 10 10"><path d="m0 0 10 10M10 0 0 10" /></svg>
+      </button>
+    </div>
+    <div id="amb"><img alt="" hidden /></div>
+    <header data-tauri-drag-region>
+      <a class="logo" href="#/"><img src="/icon.svg" alt="" />Feather</a>
+      <nav id="nav"></nav>
+      <div class="find sb" id="sb">
+        <input id="q" autocomplete="off" spellcheck="false" />
+        <div class="drop" id="drop"></div>
+      </div>
+
+      <details class="set">
+        <summary id="sum">Settings</summary>
+        <div class="pop" id="pop"></div>
+      </details>
+      <a id="gear" href="#/settings" aria-label="Settings"
+        ><svg viewBox="0 0 20 20">
+          <path d="M3 6h8M15 6h2M3 14h2M9 14h8" />
+          <circle cx="13" cy="6" r="2" />
+          <circle cx="7" cy="14" r="2" /></svg
+      ></a>
+      <div id="me"></div>
+    </header>
+    <div id="sub">
+      <div id="modes"></div>
+      <div id="lanes"></div>
+      <div id="fx"></div>
+    </div>
+    <main id="app"></main>
+    <!-- Plain scripts sharing one scope, in this order -->
+    <script src="/ui-core.js"></script>
+    <script src="/ui-draft.js"></script>
+    <script src="/ui-tierlist.js"></script>
+    <script src="/ui-players.js"></script>
+    <script src="/ui-live.js"></script>
+    <script src="/ui-esports.js"></script>
+    <script src="/ui-practice.js"></script>
+    <script src="/ui-patch.js"></script>
+    <script src="/ui-winter.js"></script>
+    <script src="/ui-settings.js"></script>
+    <script src="/ui-champion.js"></script>
+    <script src="/ui-main.js"></script>
+    <script type="module" src="/boot.js"></script>
+  </body>
+</html>

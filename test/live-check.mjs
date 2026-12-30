@@ -1,5 +1,9 @@
 // Asks the real services whether they still answer in the format Feather expects. Runs once a day on GitHub.
-import { tierlist, champion, team, player, meta } from '../sources.mjs';
+import { useNative, tierlist, champion, team, player, meta, esports, wiki } from '../app/sources.js';
+
+process.env.NO_SERVER = '1';
+const { native } = await import('../scripts/dev.mjs');
+useNative({ version: native.version(), http: (url, body) => native.http({ url, body }) });
 
 const checks = {
   'Lolalytics tier list': async () => (await tierlist({ tier: 'emerald_plus' })).rows.length > 100,
@@ -12,6 +16,8 @@ const checks = {
     return (await team('ahri', { lane: 'middle', tier: 'emerald_plus', patch: header.patch })).team.jungle.length > 20;
   },
   'OP.GG profile': async () => !!(await player('KR', 'Hide on bush', 'KR1', true)).game_name,
+  Leaguepedia: async () => (await esports())[0].games[0].ap.length === 5,
+  'LoL Wiki': async () => /Current version/.test(await wiki('Ahri/Patch history')),
   'Riot Data Dragon': async () => Object.keys((await meta('en_US')).champs).length > 150,
 };
 
@@ -20,7 +26,7 @@ for (const [name, run] of Object.entries(checks)) {
   try {
     result = (await run()) ? 'ok' : 'unexpected data';
   } catch (e) {
-    result = e.message;
+    result = e.message ?? e;
   }
   console.log(`${name}: ${result}`);
   if (result !== 'ok') process.exitCode = 1;

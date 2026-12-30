@@ -1,22 +1,29 @@
 name: Release
 on:
   workflow_dispatch:
-  push:
-    tags: ['v*']
 permissions:
   contents: write
 jobs:
   release:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm install --no-audit --no-fund
       - run: npm test
-      - run: echo "TAG=v$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
-      - if: github.ref_type == 'tag'
-        run: node scripts/build.mjs "$GITHUB_REF_NAME"
-      - if: github.ref_type != 'tag'
-        run: node scripts/build.mjs "$TAG"
-      - run: cd dist && zip -r Feather.zip Feather
-      - run: gh release create "$TAG" dist/Feather.zip dist/update.json --target "$GITHUB_SHA" --title "Feather $TAG" --notes-file dist/notes.md
+      - run: npx tauri build
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
+      - run: node scripts/release.mjs src-tauri/target/release/bundle/nsis
+      - shell: bash
+        run: |
+          TAG="v$(node -p "require('./package.json').version")"
+          gh release create "$TAG" dist/* --target "$GITHUB_SHA" --title "Feather $TAG" --notes-file notes.md
         env:
           GH_TOKEN: ${{ github.token }}
