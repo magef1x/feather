@@ -60,6 +60,16 @@ async function tooFew(my, id, vid, lane, H) {
     id,
   );
 }
+/** Opponents in this lane, the most common first. rows are [id, , , difference, , games] */
+const vsOptions = (vid, rows) => {
+  const list = (rows || []).filter(x => M.champs[x[0]] && (x[5] >= 100 || x[0] == vid)).sort((a, b) => b[5] - a[5]);
+  if (vid && !list.some(x => x[0] == vid)) list.unshift([vid]);
+  return `<option value="">${vid ? X('General build', 'Genel build') : X('Choose an opponent', 'Rakip seç')}</option>${list
+    .map(x => `<option value="${x[0]}" data-d="${x[3] ?? ''}" ${x[0] == vid ? 'selected' : ''}>${esc(nm(x[0]))}</option>`)
+    .join('')}`;
+};
+const vsSelect = (id, vid, lane, rows) =>
+  `<span class="vs">${vid ? X('vs', '') + face(vid, 30) : ''}<select data-vs="${id}:${lane}" aria-label="${X('Opponent', 'Rakip')}">${vsOptions(vid, rows)}</select>${vid ? X('', ' karşısında') : ''}</span>`;
 async function champView(my, slug, vs, lane) {
   const id = bySlug[slug],
     vid = vs && bySlug[vs];
@@ -75,6 +85,16 @@ async function champView(my, slug, vs, lane) {
   const D = r.data,
     H = D.header,
     L = H.lane;
+  // A matchup page only knows its own opponent, so the list comes from the general page. That page also has more games of
+  // the matchup, measured the same way as in the draft, so its numbers are the ones shown
+  const all = vid
+      ? await api('champion/' + slug, { lane: L }).then(
+          G => G.data.enemy[L],
+          () => null,
+        )
+      : D.enemy[L],
+    row = vid && all?.find(x => x[0] == vid);
+  if (my != seq) return;
   curLane = L;
   chrome();
   ambc(id);
@@ -84,8 +104,18 @@ async function champView(my, slug, vs, lane) {
     one = x => `<figure>${item(x.id, 42)}${f(x.wr)}</figure>`,
     g = (t, b) => (b ? `<div><p class="lab">${t}</p><div class="ic">${b}</div></div>` : '');
   const num = (v, t, c = '') => `<div><b class="${c}">${v}</b><span class="m">${t}</span></div>`;
-  app.innerHTML = `<div class="hero"><div class="art">${art(id, 'splash')}</div><div class="row wrap" style="align-items:end"><div><h1>${esc(nm(id))}</h1><p style="margin-top:10px;font-size:17px">${vid ? `${X('vs ', '') + esc(nm(vid)) + X('', ' karşısında')}. <a class="lnk" href="${link(id, L)}"><u>${X('General build', 'Genel build')}</u></a>` : H.tier != '?' ? `${badge(H.tier)} ${LN[L]}` : LN[L]} ${star(id)}</p></div>
- <div class="nums">${num(pc(H.wr), X('win rate', 'kazanma'), cl(H.wr - H.avgWr))}${vid ? num(sg(H.delta2), X('vs expected', 'beklenene göre'), cl(H.delta2)) : num(pc(H.pr), X('pick rate', 'seçilme')) + num(pc(H.br), X('ban rate', 'ban'))}${num(kn(H.n), X('games', 'maç'))}</div></div></div>
+  app.innerHTML = `<div class="hero"><div class="art">${art(id, 'splash')}</div><div class="row wrap" style="align-items:end"><div><h1>${esc(nm(id))}</h1><p style="margin-top:10px;font-size:17px">${vid ? '' : H.tier != '?' ? `${badge(H.tier)} ${LN[L]} ` : LN[L] + ' '}${vsSelect(id, vid, L, all)}${vid ? ` <a class="lnk" href="${link(id, L)}"><u>${X('General build', 'Genel build')}</u></a>` : ''} ${star(id)}</p></div>
+ <div class="nums">${
+   row
+     ? num(pc(row[1]), X('win rate', 'kazanma'), cl(row[1] - H.avgWr)) +
+       num(sg(row[3]), X('vs expected', 'beklenene göre'), cl(row[3])) +
+       num(kn(row[5]), X('games', 'maç'))
+     : num(pc(H.wr), X('win rate', 'kazanma'), cl(H.wr - H.avgWr)) +
+       (vid
+         ? num(sg(H.delta2), X('vs expected', 'beklenene göre'), cl(H.delta2))
+         : num(pc(H.pr), X('pick rate', 'seçilme')) + num(pc(H.br), X('ban rate', 'ban'))) +
+       num(kn(H.n), X('games', 'maç'))
+ }</div></div></div>
  <div class="row wrap" style="gap:10px">${vid ? '' : modeTabs(id, '')}${tabs(MODE, S.mode, 'mode')}</div>
  <div class="body">${runeTree(B.runes.set)}<div class="col"><div class="it">${g(X('Spells', 'Büyüler'), B.sums.ids.map(x => spell(x)).join(''))}${g(X('Start', 'Başlangıç'), I.start.set.map(x => item(x, 38)).join(''))}${g(
    X('Core items', 'Ana eşyalar'),
@@ -157,3 +187,8 @@ async function champView(my, slug, vs, lane) {
   $('#gr').innerHTML = h;
   $('#hd')?.addEventListener('toggle', () => champHistory(id), { once: true });
 }
+app.addEventListener('change', e => {
+  if (!('vs' in e.target.dataset)) return;
+  const [id, lane] = e.target.dataset.vs.split(':');
+  location.hash = link(+id, lane, +e.target.value || 0);
+});

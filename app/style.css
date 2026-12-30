@@ -3658,3 +3658,84 @@ header .sb {
   stroke-width: 1.8;
   stroke-linecap: round;
 }
+
+/* Back */
+#back {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: 0 -14px 0 -10px;
+  border-radius: 10px;
+  color: var(--t);
+  background: var(--s);
+}
+#back:hover {
+  background: var(--s2);
+}
+#back:disabled {
+  opacity: 0.3;
+  background: none;
+  cursor: default;
+}
+#back svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (max-width: 1250px) {
+  #back {
+    margin: 0 -6px;
+  }
+}
+
+/* Opponent on a champion page */
+.vs select {
+  field-sizing: content;
+  margin: 0 2px;
+  padding: 3px 26px 3px 10px;
+  border-radius: 9px;
+  background-color: #15141ab8;
+  font-weight: 600;
+}
+.vs select:hover {
+  background-color: #2b2a34;
+}
+#menu small.g {
+  color: var(--good);
+}
+#menu small.b {
+  color: var(--bad);
+}
+#menu .face {
+  border-radius: 50%;
+}
+
+.vs {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  vertical-align: middle;
+}
+.vs .face {
+  border-radius: 50%;
+}
+.star {
+  padding: 4px 9px;
+  border-radius: 9px;
+  color: var(--m);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.star:hover {
+  color: var(--t);
+  background: var(--s2);
+}
+.star.on {
+  color: var(--mix);
+}

@@ -176,10 +176,54 @@ document.addEventListener(
 );
 const onScroll = () => document.body.classList.toggle('scrolled', scrollY > 4);
 addEventListener('scroll', onScroll, { passive: true });
-addEventListener('hashchange', () => {
+// Back returns to the same spot, with the same games open. Each step has a number in the browser history,
+// and a step without one is new.
+history.scrollRestoration = 'manual';
+const places = new Map();
+let step = 0,
+  moves = 0;
+function markStep(i) {
+  step = i;
+  if (history.state?.i != i) history.replaceState({ i }, '');
+  $('#back').disabled = !i;
+}
+addEventListener('hashchange', async () => {
+  moves++;
   if (!M) return; // still starting
-  render();
+  places.set(step, {
+    y: scrollY,
+    lane: laneF,
+    open: [...document.querySelectorAll('[data-gid][aria-expanded=true]')].map(b => b.dataset.gid),
+  });
+  const known = history.state?.i,
+    was = known == null ? null : places.get(known),
+    move = moves;
+  markStep(known ?? step + 1);
+  if (was) laneF = was.lane;
   scrollTo(0, 0);
+  await render();
+  if (!was || move != moves) return;
+  const games = [...document.querySelectorAll('[data-gid]')].filter(b => was.open.includes(b.dataset.gid));
+  await Promise.all(games.map(gameView));
+  if (move == moves) scrollTo(0, was.y);
+});
+/** The window may go back on its own for a mouse button or Alt and an arrow. Only step in if it did not */
+function go(by) {
+  if (by < 0 && !step) return;
+  const before = moves;
+  setTimeout(() => moves == before && history.go(by), 60);
+}
+$('#back').onclick = () => step && history.back();
+for (const type of ['mousedown', 'mouseup', 'auxclick'])
+  addEventListener(type, e => {
+    if (e.button != 3 && e.button != 4) return;
+    e.preventDefault();
+    if (type == 'mouseup') go(e.button == 3 ? -1 : 1);
+  });
+addEventListener('keydown', e => {
+  if (!e.altKey || e.ctrlKey || e.shiftKey || (e.key != 'ArrowLeft' && e.key != 'ArrowRight')) return;
+  e.preventDefault();
+  go(e.key == 'ArrowLeft' ? -1 : 1);
 });
 addEventListener('keydown', e => {
   if (/^[1-5]$/.test(e.key) && isDraft() && !['q', 'hq'].includes(document.activeElement.id)) {
@@ -222,6 +266,7 @@ async function start() {
   }
   omni($('#q'), $('#drop'));
   if (!location.hash && S.start != 'home') history.replaceState(null, '', '#/' + S.start);
+  markStep(history.state?.i || 0);
   render();
   if (S.auto)
     checkUpd().then(

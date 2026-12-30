@@ -1,7 +1,55 @@
 // Live game page
 let lkey = '';
-const liveHead = () =>
-  `<div class="row wrap" style="margin:14px 0"><h1 style="font-size:34px">${X('Live game', 'Canlı maç')}</h1><label class="row m end">${X('Your region', 'Bölgen')} ${regSelect()}</label></div>`;
+/** The region is only asked for when it could not be found out */
+const liveHead = (r, ask) =>
+  `<div class="row wrap" style="margin:14px 0"><h1 style="font-size:34px">${X('Live game', 'Canlı maç')}</h1>${
+    ask
+      ? `<label class="row m end">${X('Your region', 'Bölgen')} ${regSelect()}</label>`
+      : r
+        ? `<span class="row m end" style="gap:8px">${flag(r, 22)}${r.toUpperCase()}</span>`
+        : ''
+  }</div>`;
+/**
+ * The game does not say which server it runs on, but it does say who is playing. Look that player up,
+ * the likeliest regions first: your own account, the last region used, the one the tag points to, then the rest.
+ */
+let liveAt = { who: '', region: '' };
+async function liveRegion(me) {
+  if (!me?.name || !me.tag) return '';
+  const who = (me.name + '#' + me.tag).toLowerCase();
+  if (liveAt.who == who) return liveAt.region;
+  const same = S.main && (S.main.name + '#' + S.main.tag).toLowerCase() == who && S.main.region,
+    hint = Object.keys(TAG).find(k => TAG[k] == me.tag.toUpperCase() || k.toUpperCase() == me.tag.toUpperCase()),
+    order = [...new Set([same, S.main?.region, S.preg, hint, ...Object.keys(TAG)].filter(Boolean))];
+  // The same Riot ID can exist on several servers, mostly as empty accounts. Take the one with ranked games,
+  // and without any, the one with the highest level
+  const seen = [];
+  let broken = false;
+  for (let i = 0; !same && i < order.length && !seen.some(x => x.games); i += 3)
+    await Promise.all(
+      order.slice(i, i + 3).map(r =>
+        ask('player', { region: r, name: me.name, tag: me.tag, light: 1 }).then(
+          j =>
+            seen.push({
+              r,
+              games: (j.data.league_stats || []).reduce((a, x) => a + (x.win || 0) + (x.lose || 0), 0),
+              level: j.data.level || 0,
+            }),
+          e => {
+            if (e.raw != 'Player not found') broken = true;
+          },
+        ),
+      ),
+    );
+  const region = same || seen.sort((a, b) => b.games - a.games || b.level - a.level)[0]?.r || '';
+  // Remember a clear answer only, so a dropped connection is tried again
+  if (region || !broken) liveAt = { who, region };
+  if (region && region != S.preg) {
+    S.preg = region;
+    save();
+  }
+  return region;
+}
 const waiting = () =>
   (app.innerHTML =
     liveHead() +
@@ -22,6 +70,8 @@ async function liveView(my) {
     if (!$('#lw')) waiting();
     return;
   }
+  const found = await liveRegion(d.players.find(p => p.me));
+  if (my != seq) return;
   const key = S.preg + S.lang + d.players.map(p => p.name + p.tag + p.champ).join();
   if (key == lkey && $('.lt')) return;
   lkey = key;
@@ -39,7 +89,7 @@ async function liveView(my) {
     return `<${ok ? `a href="${esc(plink(u))}"` : 'div'} class="lp ${p.me ? 'me' : ''}">${p.c ? face(p.c, 50) : '<span></span>'}<span class="nm">${p.bot || p.name ? `<b>${esc(p.bot ? nm(p.c) + ' bot' : p.name)}</b>` : anonTag()}<span id="pr${p.i}"></span><small>${p.c ? esc(nm(p.c)) : ''}${p.pos ? ', ' + LN[p.pos] : ''}</small></span><span class="lr" id="lr${p.i}">${ok ? '<small>…</small>' : ''}</span></${ok ? 'a' : 'div'}>`;
   };
   app.innerHTML =
-    liveHead() +
+    liveHead(found, !found) +
     `<div class="lt">${[mine, mine == 'ORDER' ? 'CHAOS' : 'ORDER']
       .map(
         (t, k) =>
@@ -52,7 +102,7 @@ async function liveView(my) {
       )
       .join(
         '',
-      )}</div>${me?.c ? `<p style="margin-top:14px"><a class="btn" style="display:inline-block" href="${link(me.c, me.pos, opp?.c)}">${opp?.c ? X(`Your build vs ${esc(nm(opp.c))}`, `${esc(nm(opp.c))} karşısında build’in`) : X('Your build', 'Build’in')}</a></p>` : ''}<p class="m" style="font-size:13px;margin-top:14px">${X('If nobody is found, check your region above.', 'Kimse bulunamıyorsa üstteki bölgeni kontrol et.')}</p>`;
+      )}</div>${me?.c ? `<p style="margin-top:14px"><a class="btn" style="display:inline-block" href="${link(me.c, me.pos, opp?.c)}">${opp?.c ? X(`Your build vs ${esc(nm(opp.c))}`, `${esc(nm(opp.c))} karşısında build’in`) : X('Your build', 'Build’in')}</a></p>` : ''}${found ? '' : `<p class="m" style="font-size:13px;margin-top:14px">${X('Your region could not be found out. Choose it above.', 'Bölgen bulunamadı. Yukarıdan seç.')}</p>`}`;
   const q = P.filter(p => p.name && p.tag && !p.bot).sort((a, b) => (a.pos == me?.pos ? 0 : 1) - (b.pos == me?.pos ? 0 : 1));
   const work = async () => {
     for (let p; (p = q.shift());) {

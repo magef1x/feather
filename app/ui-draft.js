@@ -448,8 +448,11 @@ async function draftView(my) {
 const r_flex = r => r.share >= 15 && r.share <= 70;
 let qid = '',
   want = 0; // the pick whose build should be on screen; slower answers for earlier ones are dropped
-const star = id =>
-  `<button class="lnk" data-star="${id}" aria-label="${X('My pool', 'Havuz')}" title="${S.pool.includes(id) ? X('Remove from my pool', 'Havuzundan çıkar') : X('Add to my pool', 'Havuzuna ekle')}">${S.pool.includes(id) ? '★' : '☆'}</button>`;
+/** Puts a champion in your pool. The My pool button then shows only those */
+const star = id => {
+  const on = S.pool.includes(id);
+  return `<button class="star ${on ? 'on' : ''}" data-star="${id}" aria-pressed="${on}" title="${X('My pool is your own list of champions. The My pool button in a draft shows only those', 'Havuzum, senin şampiyon listen. Drafttaki Havuzum butonu sadece onları gösterir')}">${on ? '★ ' + X('In my pool', 'Havuzumda') : '☆ ' + X('Add to my pool', 'Havuzuma ekle')}</button>`;
+};
 const spell = (x, s = 38) => tipped(im(dd() + 'spell/' + M.spells[x]?.i + '.png', M.spells[x]?.n, s), 's', x);
 const coreOf = I => (I.core ? I.core.set : [I.item1, I.item2, I.item3].filter(Boolean).map(x => x.id));
 const letters = B => String(B.skillorder?.id || '').replace(/./g, c => 'QWER'[c - 1] || '');

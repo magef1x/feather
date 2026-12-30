@@ -46,10 +46,16 @@ const store = async (mode, fn) => {
 
 const mem = new Map(),
   inflight = new Map();
+// Only the latest answers stay in memory; the rest are read from disk when needed again
+function remember(key, v) {
+  mem.delete(key);
+  mem.set(key, v);
+  if (mem.size > 60) mem.delete(mem.keys().next().value);
+}
 export async function cached(key, ttl, load, keep = true) {
   const hit = mem.get(key) ?? (keep ? await store('readonly', s => s.get(key)) : undefined);
   if (hit && Date.now() - hit.at < ttl) {
-    mem.set(key, hit);
+    remember(key, hit);
     return hit;
   }
   if (!inflight.has(key))
@@ -57,8 +63,7 @@ export async function cached(key, ttl, load, keep = true) {
       key,
       (async () => {
         const fresh = { at: Date.now(), data: await load() };
-        mem.set(key, fresh);
-        if (mem.size > 60) mem.delete(mem.keys().next().value);
+        remember(key, fresh);
         if (keep) store('readwrite', s => s.put(fresh, key));
         return fresh;
       })().finally(() => inflight.delete(key)),

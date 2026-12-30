@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.13.0
+
+- A back button next to the logo. The side button of the mouse and Alt with the left arrow work too
+- Going back returns to where you were on the page, with the same games open
+- Choose the opponent right on a champion page, from a list that shows how each matchup goes
+- The star next to a champion now says what it does: Add to my pool
+- Uses less memory in long sessions
+- Live game finds your region on its own and only asks when it cannot
+
 ## 2.12.2
 
 - Streamer mode in a live game is a tag, like the one for professional players

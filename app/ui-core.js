@@ -182,7 +182,9 @@ async function api(p, o = {}) {
   const h = jc.get(u);
   if (h && Date.now() - h.t < 6e5) return h.p;
   const pr = ask(p, Object.fromEntries(q));
+  jc.delete(u);
   jc.set(u, { t: Date.now(), p: pr });
+  if (jc.size > 60) jc.delete(jc.keys().next().value);
   pr.catch(() => jc.delete(u));
   return pr;
 }
@@ -341,6 +343,8 @@ function chrome() {
   $('#sum').innerHTML = `${S.tier == 'all' ? '' : emblem(S.tier, 24)}${TIER[S.tier]}`;
   $('#gear').className = p == 'settings' ? 'on' : '';
   $('#gear').title = X('Settings', 'Ayarlar');
+  $('#back').title = X('Back (Alt and left arrow)', 'Geri (Alt ve sol ok)');
+  $('#back').setAttribute('aria-label', X('Back', 'Geri'));
   $('#me').innerHTML = S.main
     ? `<a href="${esc(plink(S.main))}" title="${esc(S.main.name)}" aria-label="${X('My account', 'Hesabım')}">${icon(S.main.icon, 36)}</a>`
     : '';

@@ -60,11 +60,11 @@ function openMenu(s) {
   menu.innerHTML = [...s.options]
     .map(
       (o, i) =>
-        `<button role="option" tabindex="-1" data-mi="${i}" aria-selected="${o.selected}">${s.dataset.f == 'tier' ? emblem(o.value, 30) : s.dataset.lock ? laneIcon(o.value) : ''}${names ? `${flag(o.value)}<span>${names[o.value] ?? o.text}</span>${o.value == 'all' ? '' : `<small>${o.value.toUpperCase()}</small>`}` : `<span>${esc(o.text)}</span>`}</button>`,
+        `<button role="option" tabindex="-1" data-mi="${i}" aria-selected="${o.selected}">${s.dataset.f == 'tier' ? emblem(o.value, 30) : s.dataset.lock ? laneIcon(o.value) : s.dataset.vs && o.value ? face(+o.value, 28) : ''}${names ? `${flag(o.value)}<span>${names[o.value] ?? o.text}</span>${o.value == 'all' ? '' : `<small>${o.value.toUpperCase()}</small>`}` : `<span>${esc(o.text)}</span>${o.dataset.d ? `<small class="${cl(+o.dataset.d)}">${sg(+o.dataset.d)}</small>` : ''}`}</button>`,
     )
     .join('');
   menu.hidden = false;
-  menu.style.minWidth = Math.max(s.offsetWidth, names ? 290 : s.dataset.f == 'tier' ? 200 : 130) + 'px';
+  menu.style.minWidth = Math.max(s.offsetWidth, names ? 290 : s.dataset.vs ? 240 : s.dataset.f == 'tier' ? 200 : 130) + 'px';
   const r = s.getBoundingClientRect(),
     down = innerHeight - r.bottom - 14,
     up = r.top - 14,
