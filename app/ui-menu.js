@@ -78,7 +78,8 @@ function openMenu(s) {
 function chooseMenu(i) {
   const s = menuFor;
   closeMenu();
-  if (!s || s.selectedIndex == i) return;
+  // Choosing the lane that was only a guess confirms it
+  if (!s || (s.selectedIndex == i && !(s.dataset.lock && !s.classList.contains('lk')))) return;
   s.selectedIndex = i;
   s.dispatchEvent(new Event('change', { bubbles: true }));
 }

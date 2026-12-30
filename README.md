@@ -49,7 +49,8 @@ The big number is an estimated edge over an average pick, in percentage points:
 |---|---|---|
 | Lane opponent | Counts double (change it in Settings) | Counts like any other enemy |
 | Team synergy | Not used | Used |
-| Bans and used picks | Not used | Excluded from suggestions |
+| Bans | Not used | Own field, excluded, and bans are suggested too |
+| Fearless, champions from earlier games | Not used | Own field, excluded |
 | Team damage split | Not shown | Shown, with a warning if it is one-sided |
 | Default data | Emerald+, current patch | Master+, last 30 days |
 

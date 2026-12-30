@@ -1,6 +1,6 @@
 // Draft page: lane guessing, scoring and suggestions
 // Solo Q and Competitive each keep their own draft and rank/patch/region settings.
-const KEEP = ['tier', 'patch', 'region', 'enemies', 'allies', 'bans', 'locks', 'alocks'];
+const KEEP = ['tier', 'patch', 'region', 'enemies', 'allies', 'bans', 'used', 'locks', 'alocks'];
 function play(m) {
   if (m == S.play) return;
   S.saved[S.play] = Object.fromEntries(KEEP.map(k => [k, S[k]]));
@@ -8,6 +8,7 @@ function play(m) {
     enemies: [],
     allies: [],
     bans: [],
+    used: [],
     locks: {},
     alocks: {},
     ...(m == 'comp' ? { tier: 'master_plus', patch: '30', region: 'all' } : { tier: 'emerald_plus', patch: '', region: 'all' }),
@@ -17,7 +18,7 @@ function play(m) {
   sel = 0;
   save();
 }
-const MAX = { enemies: 5, allies: 4, bans: 40 },
+const MAX = { enemies: 5, allies: 4, bans: 10, used: 40 },
   LK = { enemies: 'locks', allies: 'alocks' };
 // Who is in which lane? Weighs every possible assignment by how often each champion is played there.
 function guess(ids, shares, locks, lanes) {
@@ -40,7 +41,7 @@ function guess(ids, shares, locks, lanes) {
   if (tot) P.forEach(p => LS.forEach(l => (p[l] /= tot)));
   return P;
 }
-const taken = () => [...S.enemies, ...S.allies, ...S.bans];
+const taken = () => [...S.enemies, ...S.allies, ...S.bans, ...S.used];
 function add(k, id) {
   if (!taken().includes(id) && S[k].length < MAX[k]) S[k].push(id);
   sel = 0;
@@ -57,9 +58,9 @@ function drop(k, id) {
 async function draftView(my) {
   const comp = S.play == 'comp',
     lane = S.lane,
-    keys = comp ? ['allies', 'enemies', 'bans'] : ['enemies'];
+    keys = comp ? ['allies', 'enemies', 'bans', 'used'] : ['enemies'];
   if ($('#dv')?.dataset.p != S.play) {
-    app.innerHTML = `<div id="dv" data-p="${S.play}" class="${comp ? 'comp' : ''}">${keys.map(k => `<div class="foe ${k}"><span class="m" id="l-${k}" style="padding-top:16px">${PH[k][1]}</span><div id="s-${k}" style="display:contents"></div><div class="find"><input id="i-${k}" autocomplete="off" aria-label="${PH[k][1]}, ${X('add', 'ekle')}"><div class="drop" id="d-${k}"></div></div></div>`).join('')}</div><p class="how" id="how"></p><div id="pk"></div>`;
+    app.innerHTML = `<div id="dv" data-p="${S.play}" class="${comp ? 'comp' : ''}">${keys.map(k => `<div class="foe ${k == 'used' ? 'bans' : k}"><span class="m" id="l-${k}" style="padding-top:16px">${PH[k][1]}</span><div id="s-${k}" style="display:contents"></div><div class="find"><input id="i-${k}" autocomplete="off" aria-label="${PH[k][1]}, ${X('add', 'ekle')}"><div class="drop" id="d-${k}"></div></div></div>`).join('')}</div><p class="how" id="how"></p>${comp ? '<div class="banrow" id="bn"></div>' : ''}<div id="pk"></div>`;
     for (const k of keys)
       finder($('#i-' + k), $('#d-' + k), id => add(k, id), {
         undo() {
@@ -92,18 +93,18 @@ async function draftView(my) {
   $('#how').textContent = keys.some(k => S[k].length) ? '' : modeHelp(S.play);
   let t;
   for (const k of keys) {
-    $('#l-' + k).hidden = k == 'bans' && !S[k].length;
     const i = $('#i-' + k);
-    i.placeholder = S[k].length ? (k == 'bans' ? X('Add', 'Ekle') : X('Next', 'Sıradaki')) : PH[k][0];
+    i.placeholder = S[k].length ? (k == 'bans' || k == 'used' ? X('Add', 'Ekle') : X('Next', 'Sıradaki')) : PH[k][0];
     i.parentNode.hidden = S[k].length >= MAX[k];
   }
   if (comp)
-    $('#s-bans').innerHTML = S.bans
-      .map(
-        id =>
-          `<div class="e"><button data-rm="bans:${id}" title="${esc(nm(id))}${X(', remove', ', çıkar')}" aria-label="${esc(nm(id))} ${X('remove', 'çıkar')}">${face(id, 30)}</button></div>`,
-      )
-      .join('');
+    for (const k of ['bans', 'used'])
+      $('#s-' + k).innerHTML = S[k]
+        .map(
+          id =>
+            `<div class="e"><button data-rm="${k}:${id}" title="${esc(nm(id))}${X(', remove', ', çıkar')}" aria-label="${esc(nm(id))} ${X('remove', 'çıkar')}">${face(id, 30)}</button></div>`,
+        )
+        .join('');
   const slots = s => {
     const box = $('#s-' + s.k);
     if (!box || (box.contains(document.activeElement) && document.activeElement.tagName == 'SELECT')) return;
@@ -114,7 +115,7 @@ async function draftView(my) {
             p = s.P[i],
             b = LS.reduce((a, l) => (p[l] > p[a] ? l : a), s.lanes[0]),
             ok = s.base[i]?.data;
-          return `<div class="e"><button data-rm="${s.k}:${id}" title="${esc(nm(id))}${X(', remove', ', çıkar')}" aria-label="${esc(nm(id))} ${X('remove', 'çıkar')}">${face(id, 54)}</button><select data-lock="${s.k}:${id}" class="${lk ? 'lk' : ''}" aria-label="${esc(nm(id))} ${X('lane', 'koridoru')}" title="${X('Lane guess', 'Koridor tahmini')}${ok ? `: ${pc(p[b] * 100, 0)}` : ''}${X('. Click to change', '. Değiştirmek için tıkla')}"><option value="">${ok ? LN[b] + (p[b] < 0.75 ? ' ?' : '') : '…'}</option>${s.lanes.map(l => `<option value="${l}" ${lk == l ? 'selected' : ''}>${LN[l]}</option>`).join('')}</select></div>`;
+          return `<div class="e"><button data-rm="${s.k}:${id}" title="${esc(nm(id))}${X(', remove', ', çıkar')}" aria-label="${esc(nm(id))} ${X('remove', 'çıkar')}">${face(id, 54)}</button><select data-lock="${s.k}:${id}" class="${lk ? 'lk' : ''}" aria-label="${esc(nm(id))} ${X('lane', 'koridoru')}" title="${X('Lane guess', 'Koridor tahmini')}${ok ? `: ${pc(p[b] * 100, 0)}` : ''}${X('. Click to change', '. Değiştirmek için tıkla')}">${ok || lk ? '' : '<option value="">…</option>'}${s.lanes.map(l => `<option value="${l}" ${(lk || (ok && b)) == l ? 'selected' : ''}>${LN[l]}${!lk && ok && b == l && p[b] < 0.75 ? ' ?' : ''}</option>`).join('')}${lk ? `<option value="">${X('Guess', 'Tahmin et')}</option>` : ''}</select></div>`;
         })
         .join('') + '<div class="slot"></div>'.repeat(MAX[s.k] - s.ids.length);
   };
@@ -148,6 +149,34 @@ async function draftView(my) {
     return w ? { d: (s == en ? -v : v) / w, x: x0 } : null;
   };
   let last = '';
+  const tiers = {};
+  /** What to ban: strong in a lane the enemy still has open, and good against the teammates already picked */
+  const paintBans = () => {
+    const box = $('#bn');
+    if (my != seq || !box) return;
+    box.hidden = en.ids.length >= MAX.enemies || S.bans.length >= MAX.bans;
+    const out = taken(),
+      best = new Map();
+    for (const l in tiers) {
+      if (en.P.reduce((a, p) => a + p[l], 0) > 0.6) continue;
+      const foe = al.base.map(b => new Map((b?.data?.enemy[l] || []).filter(x => x[5] >= 50).map(x => [x[0], x])));
+      for (const r of tiers[l].rows) {
+        if (r.share < 5 || out.includes(r.id) || !M.champs[r.id]) continue;
+        const vs = foe.reduce((a, m) => a - shrink(m.get(r.id)), 0),
+          sc = r.wr - tiers[l].avg + vs + proPoints(P, l, r.id);
+        if (!(best.get(r.id)?.sc >= sc)) best.set(r.id, { id: r.id, l, sc, vs });
+      }
+    }
+    const top = [...best.values()].sort((a, b) => b.sc - a.sc).slice(0, 5);
+    box.innerHTML =
+      `<b>${X('Ban these', 'Bunları banla')}</b>` +
+      top
+        .map(
+          x =>
+            `<button data-ban="${x.id}" title="${esc(`${LN[x.l]}, ${sg(x.sc)}${al.ids.length ? X(`, against your team ${sg(x.vs)}`, `, takımına karşı ${sg(x.vs)}`) : ''}. ${X('Click when it is banned', 'Banlanınca tıkla')}`)}">${face(x.id, 26)}${esc(nm(x.id))}</button>`,
+        )
+        .join('');
+  };
   const any = en.ids.length + al.ids.length;
   const paint = () => {
     if (my != seq || !$('#pk')) return;
@@ -203,7 +232,7 @@ async function draftView(my) {
               : `<span>${pc(r.wr)} ${X('win rate overall', 'genel kazanma')}</span>`;
     const html =
       (L.length
-        ? `<div class="cards">${L.slice(0, 5)
+        ? `${comp ? `<b class="pickt">${X('Pick one of these', 'Bunlardan birini pickle')}</b>` : ''}<div class="cards">${L.slice(0, 5)
             .map(
               r =>
                 `<button class="card ${r == cur ? 'on' : ''}" data-sel="${r.id}" title="${esc(tip(r))}">${face(r.id, 46)}<div><b>${esc(nm(r.id))}</b>${note(r)}</div><i>${big(r)}</i></button>`,
@@ -249,7 +278,18 @@ async function draftView(my) {
     );
     if (my == seq) slots(s);
     paint();
+    if (comp && Object.keys(tiers).length) paintBans();
   };
+  if (comp) {
+    paintBans();
+    Promise.all(
+      LS.map(l =>
+        api('tierlist', { lane: l })
+          .then(r => (tiers[l] = r.data))
+          .catch(() => {}),
+      ),
+    ).then(paintBans);
+  }
   paint();
   await Promise.all(
     sides.flatMap(s =>

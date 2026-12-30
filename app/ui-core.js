@@ -51,7 +51,8 @@ function setLang() {
   PH = {
     enemies: [X('Type enemies: yas lee jinx', 'Rakipleri yaz: yas lee jinx'), X('Enemies', 'Rakipler')],
     allies: [X('Type your team: ahri leona', 'Takımını yaz: ahri leona'), X('Your team', 'Takımın')],
-    bans: [X('Bans and used picks', 'Banlar ve kullanılanlar'), X('Unavailable', 'Kapalı')],
+    bans: [X('Type bans', 'Banları yaz'), X('Bans', 'Banlar')],
+    used: [X('Champions from earlier games', 'Önceki maçlarda oynananlar'), X('Fearless', 'Fearless')],
   };
   $('#q').placeholder = X('Search', 'Ara');
   $('#q').setAttribute('aria-label', X('Search player#tag or champion', 'Oyuncu#etiket veya şampiyon ara'));
@@ -115,6 +116,7 @@ const S = Object.assign(
     saved: {},
     allies: [],
     bans: [],
+    used: [],
     enemies: [],
     locks: {},
     alocks: {},

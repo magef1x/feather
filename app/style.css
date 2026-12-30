@@ -3356,3 +3356,45 @@ button[data-rl].on {
 #how:not(:empty) {
   margin-bottom: 8px;
 }
+
+/* Bans, Fearless and the two suggestion rows */
+.comp .bans {
+  grid-column: auto;
+}
+.pickt {
+  display: block;
+  margin-top: 14px;
+  font-size: 14px;
+}
+.banrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  margin-top: 10px;
+}
+.banrow[hidden] {
+  display: none;
+}
+.banrow b {
+  margin-right: 8px;
+  font-size: 14px;
+}
+.banrow button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px 0 5px;
+  border-radius: 10px;
+  background: #ffffff0d;
+  font-size: 13px;
+  font-weight: 600;
+}
+.banrow button:hover {
+  background: var(--s2);
+}
+.banrow img {
+  border-radius: 50%;
+}

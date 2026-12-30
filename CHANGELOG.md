@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.8.1
+
+- Competitive draft: separate fields for bans and for Fearless champions from earlier games
+- Competitive draft suggests bans as well as picks, for the lanes the enemy still has open
+- The lane list under a champion no longer shows the guessed lane twice
+
 ## 2.8.0
 
 - Calmer draft screen: small cards, no large pictures, no changing colors and no snow

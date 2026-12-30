@@ -103,11 +103,12 @@ document.addEventListener('click', e => {
   } else if (d.sel) {
     sel = +d.sel;
     draftView(++seq);
-  } else if (d.rm) {
+  } else if (d.ban) add('bans', +d.ban);
+  else if (d.rm) {
     const [k, i] = d.rm.split(':');
     drop(k, +i);
   } else if ('clear' in d) {
-    Object.assign(S, { enemies: [], allies: [], bans: [], locks: {}, alocks: {} });
+    Object.assign(S, { enemies: [], allies: [], bans: [], used: [], locks: {}, alocks: {} });
     sel = 0;
     save();
     draftView(++seq);
