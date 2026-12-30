@@ -24,10 +24,12 @@ const modeHead = (id, mode, H) =>
   ]
     .map(([a, b]) => `<div><b>${a}</b><span class="m">${b}</span></div>`)
     .join('')}</div></div></div>`;
+// Riot does not allow win rates for Arena items or augments, so these only show what is bought most
 const figs = (L, n, min = 30) =>
   L.filter(x => M.items[x[0]] && x[3] >= min)
+    .sort((a, b) => b[3] - a[3])
     .slice(0, n)
-    .map(x => `<figure title="${esc(M.items[x[0]])}, ${kn(x[3])} ${X('games', 'maç')}">${item(x[0], 48)}${f(x[1])}</figure>`)
+    .map(x => `<figure title="${esc(M.items[x[0]])}, ${kn(x[3])} ${X('games', 'maç')}">${item(x[0], 48)}</figure>`)
     .join('');
 async function modeBuildView(my, mode, slug) {
   const id = bySlug[slug];
@@ -41,7 +43,7 @@ async function modeBuildView(my, mode, slug) {
  <section><h2>${X('Prismatic items', 'Prizmatik eşyalar')}</h2><div class="it" style="margin-top:16px">${figs(D.prismatic, 14)}</div></section>
  <section><h2>${X('Items', 'Eşyalar')}</h2><div class="it" style="margin-top:16px">${figs(D.items, 16, 200)}</div></section>
  <section><h2>${X('Best partners', 'En iyi ortaklar')}</h2><div class="rest">${D.team.map(x => `<a class="mini" href="#/arena/${M.champs[x[0]]?.s}" title="${esc(nm(x[0]))}\n${kn(x[5])} ${X('games', 'maç')}">${face(x[0], 56)}${f(x[1])}</a>`).join('')}</div></section>
- <p class="note">${X('Items are sorted by how often they are bought. The number is the win rate with them.', 'Eşyalar alınma sıklığına göre. Sayı, o eşyayla kazanma oranı.')}</p>`;
+ <p class="note">${X('Items are sorted by how often they are bought.', 'Eşyalar alınma sıklığına göre dizili.')}</p>`;
     return;
   }
   const B = D.summary[S.mode] || D.summary.pick,
@@ -61,7 +63,7 @@ async function modeBuildView(my, mode, slug) {
     const A = (await ask('augments/' + id, { lang: S.lang })).data;
     if (my != seq) return;
     $('#au').innerHTML = A.length
-      ? `<div class="aug">${A.map(x => `<div title="${esc(x.desc)}"><b>${esc(x.name)}</b><b class="g">${f(x.score, 0)}</b></div>`).join('')}</div><p class="note">${X('OP.GG performance score on this champion. Higher is better.', 'OP.GG’nin bu şampiyondaki performans puanı. Yüksek olan daha iyi.')}</p>`
+      ? `<div class="aug">${A.map(x => `<div title="${esc(x.desc)}"><b>${esc(x.name)}</b></div>`).join('')}</div><p class="note">${X('Best first, by OP.GG performance on this champion. Hover one to read what it does.', 'OP.GG’de bu şampiyondaki performansa göre, en iyisi başta. Ne yaptığını görmek için üzerine gel.')}</p>`
       : `<p class="m" style="margin-top:12px">${X('No augment data for this champion.', 'Bu şampiyon için güçlendirme verisi yok.')}</p>`;
   } catch (e) {
     if (my == seq) $('#au').innerHTML = `<p class="m">${esc(e.message)}</p>`;
