@@ -188,11 +188,6 @@ const lpPoints = (who, D) => {
       .sort((a, b) => a.t - b.t);
   return all.filter((x, i) => !i || i == all.length - 1 || x.v != all[i - 1].v);
 };
-function lpToday(P) {
-  const today = dayKey(Date.now()),
-    before = P.filter(x => dayKey(x.t) != today).at(-1);
-  return before && P.length > 1 ? P.at(-1).v - before.v : null;
-}
 const lpName = v => {
   if (v >= 2800) return `Master+ ${v - 2800} LP`;
   const i = Math.floor(v / 400),
@@ -328,25 +323,31 @@ async function playerView(my, region, name, tag, fresh) {
      ? `<div class="panel"><p class="lab">${X('Most played this season', 'Bu sezon en çok oynadıkları')}</p>${C.slice(0, 8)
          .map(
            c =>
-             `<a class="pl" href="${link(c.id)}">${face(c.id, 38)}<span class="nm">${esc(nm(c.id))}<small>${f(kda(c), 2)} KDA</small></span><span><span class="${cl(wp(c.win, c.play) - 50)}">${pc(wp(c.win, c.play), 0)}</span><small>${c.play} ${X('games', 'maç')}</small></span></a>`,
+             `<a class="pl" href="${link(c.id)}">${face(c.id, 38)}<span class="nm">${esc(nm(c.id))}<small>${f(kda(c), 2)} KDA</small></span><span><span class="${cl(wp(c.win, c.play) - 50)}">${pc(wp(c.win, c.play), 0)}</span><small>${c.play} ${X(c.play == 1 ? 'game' : 'games', 'maç')}</small></span></a>`,
          )
          .join(
            '',
          )}<button class="btn" style="width:100%;margin-top:12px" data-usepool="${C.slice(0, 8).map(c => c.id)}">${X('Use these as my pool', 'Bunları havuzuma ekle')}</button></div>`
      : ''
  }</div>
- <div>${staleLP(me, D, G)}<div class="panel lpp">${lpChart(lpPoints(me, D))}</div>${done.length ? `<div class="panel"><div class="row wrap" style="gap:10px 34px"><h2>${X(done.length == 1 ? 'Last game' : `Last ${done.length} games`, `Son ${done.length} maç`)}</h2><span><b class="${cl(wp(w, done.length) - 50)}">${pc(wp(w, done.length), 0)}</b> <span class="m">${w} ${X('W', 'G')} ${done.length - w} ${X('L', 'M')}</span></span><span><b>${f(kda(sum), 2)}</b> <span class="m">KDA</span></span></div>${statTiles(G)}${done.length > 5 ? `<p class="note">${tilesNote()}</p>` : ''}</div>` : ''}
+ <div>${staleLP(me, D, G)}<div class="panel lpp">${lpSpans(lpPoints(me, D))}${lpChart(lpPoints(me, D))}</div>${done.length ? `<div class="panel"><div class="row wrap" style="gap:10px 34px"><h2>${X(done.length == 1 ? 'Last game' : `Last ${done.length} games`, `Son ${done.length} maç`)}</h2><span><b class="${cl(wp(w, done.length) - 50)}">${pc(wp(w, done.length), 0)}</b> <span class="m">${w} ${X('W', 'G')} ${done.length - w} ${X('L', 'M')}</span></span><span><b>${f(kda(sum), 2)}</b> <span class="m">KDA</span></span></div>${statTiles(G)}${done.length > 5 ? `<p class="note">${tilesNote()}</p>` : ''}</div>` : ''}
  ${
    G.map((g, i) => {
      const newDay = !i || dayKey(G[i - 1].created_at) != dayKey(g.created_at),
        a = newDay && gameSum(G.filter(x => dayKey(x.created_at) == dayKey(g.created_at)));
+     const dl = newDay
+       ? lpDay(
+           lpg,
+           G.filter(x => dayKey(x.created_at) == dayKey(g.created_at)),
+         )
+       : null;
      const s = g.p.stats,
        win = s.result == 'WIN',
        los = s.result == 'LOSE',
        mn = g.game_length_second / 60,
        cs = (s.minion_kill || 0) + (s.neutral_minion_kill || 0),
        it = (g.p.items || []).filter(x => x && M.items[x]).slice(0, 7);
-     return `${newDay ? `<p class="dayh"><b>${dayName(g.created_at)}</b> <span class="m">${a.w} ${X('W', 'G')} ${a.n - a.w} ${X('L', 'M')}, ${f(kda(a), 2)} KDA</span></p>` : ''}<button class="game ${win ? 'w' : los ? 'l' : ''}" style="--c:var(--${win ? 'good' : los ? 'bad' : 'm'})" data-gid="${esc(g.id)}" data-at="${esc(g.created_at)}" aria-expanded="false"><span>${lpTag(lpg.get(g.id))}${Q(g.game_type)}<small>${ago(g.created_at)}</small></span>${face(g.p.champion_id, 48)}<span><b>${s.kill}/${s.death}/${s.assist}</b><small>${f(kda(s), 2)} KDA</small></span><span class="cs">${teamKills(g) ? pc(((s.kill + s.assist) / teamKills(g)) * 100, 0) : '–'}<small>KP</small></span><span class="cs">${f(cs / mn)}<small>${X('CS per min', 'CS/dk')}</small></span><span class="its">${it.map(x => item(x, 30)).join('')}${'<i></i>'.repeat(Math.max(0, 6 - it.length))}</span>${ring(s)}<span style="text-align:right"><span class="${win ? 'g' : los ? 'b' : 'm'}">${win ? X('Win', 'Galibiyet') : los ? X('Loss', 'Mağlubiyet') : X('Remake', 'Remake')}</span><small>${Math.floor(mn)}:${String(Math.round(g.game_length_second % 60)).padStart(2, '0')}</small></span></button>`;
+     return `${newDay ? `<p class="dayh"><b>${dayName(g.created_at)}</b> <span class="m">${a.w} ${X('W', 'G')} ${a.n - a.w} ${X('L', 'M')}, ${f(kda(a), 2)} KDA</span>${dl == null ? '' : ` <b class="${cl(dl)}">${sg(dl, 0)} LP</b>`}</p>` : ''}${lpGroup(lpg.get(g.id))}<button class="game ${win ? 'w' : los ? 'l' : ''}" style="--c:var(--${win ? 'good' : los ? 'bad' : 'm'})" data-gid="${esc(g.id)}" data-at="${esc(g.created_at)}" aria-expanded="false"><span>${lpTag(lpg.get(g.id))}${Q(g.game_type)}<small>${ago(g.created_at)}</small></span>${face(g.p.champion_id, 48)}${kit(g.p)}<span><b>${s.kill}/${s.death}/${s.assist}</b><small>${f(kda(s), 2)} KDA</small></span><span class="cs">${f(cs / mn)} ${X('CS/min', 'CS/dk')}<small>${teamKills(g) ? pc(((s.kill + s.assist) / teamKills(g)) * 100, 0) : '–'} KP</small></span><span class="its">${it.map(x => item(x, 30)).join('')}${'<i></i>'.repeat(Math.max(0, 6 - it.length))}</span>${ring(s)}<span style="text-align:right"><span class="${win ? 'g' : los ? 'b' : 'm'}">${win ? X('Win', 'Galibiyet') : los ? X('Loss', 'Mağlubiyet') : X('Remake', 'Remake')}</span><small>${Math.floor(mn)}:${String(Math.round(g.game_length_second % 60)).padStart(2, '0')}</small></span></button>`;
    }).join('') ||
    `<div class="panel m">${D.gamesFailed ? X('Match history could not be loaded. Press Refresh.', 'Maç geçmişi alınamadı. Yenile’ye bas.') : X('No recent games.', 'Yakın zamanda maç yok.')}</div>`
  }

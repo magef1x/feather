@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decode, parseReply, pageLists, parseLadder } from '../app/sources.js';
+import { decode, parseReply, pageLists, parseLadder, addHistory } from '../app/sources.js';
 
 test('decode follows base-36 references, shared objects and cycles', () => {
   const objs = [{ row: '1', cid: '2', self: '0' }, { wr: '3', tags: '4' }, 103, 52.9, ['5', '5'], 'S+'];
@@ -45,4 +45,17 @@ test('parseLadder reads one player', () => {
   assert.deepEqual(parseLadder(row), [
     { rank: 1, name: 'Two Words', tag: 'Tür', icon: 77, pro: false, tier: 'CHALLENGER', lp: 1234, champs: ["Kai'Sa"], win: 60, lose: 40 },
   ]);
+});
+
+test('addHistory uses a rank that is newer than the profile', () => {
+  const s = {
+    updated_at: '2026-01-01',
+    league_stats: [{ game_type: 'SOLORANKED', win: 5, tier_info: { tier: 'EMERALD', division: 2, lp: 11 } }],
+  };
+  addHistory(s, [
+    { created_at: '2026-01-02', tier_info: { tier: 'DIAMOND', division: 4, lp: 30 } },
+    { created_at: '2025-12-30', tier_info: { tier: 'GOLD', division: 2, lp: 1 } },
+  ]);
+  assert.equal(s.league_stats[0].tier_info.tier, 'DIAMOND');
+  assert.equal(s.updated_at, '2026-01-02');
 });

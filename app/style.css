@@ -999,7 +999,7 @@ input[type='checkbox'] {
 }
 .game {
   display: grid;
-  grid-template-columns: 104px 50px 104px 58px 84px 1fr 44px 74px;
+  grid-template-columns: 100px 48px 48px 96px 92px 1fr 46px 72px;
   gap: 14px;
   align-items: center;
   width: 100%;
@@ -1110,7 +1110,7 @@ a.lp:hover,
     grid-template-columns: 1fr;
   }
   .game {
-    grid-template-columns: 84px 48px 1fr 44px auto;
+    grid-template-columns: 84px 48px 48px 1fr 46px auto;
   }
   .game .its,
   .game .cs {
@@ -2087,7 +2087,7 @@ select.btn {
 }
 .mg {
   display: grid;
-  grid-template-columns: 40px 82px minmax(0, 1fr) 42px;
+  grid-template-columns: 40px 82px minmax(0, 1fr) 46px;
   gap: 12px;
   align-items: center;
   padding: 8px 12px;
@@ -2130,8 +2130,8 @@ select.btn {
   font-weight: 500;
 }
 .ring {
-  width: 42px;
-  height: 42px;
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -2616,4 +2616,41 @@ small[class^='r-'] {
 }
 .ag small {
   margin: 0;
+}
+
+.kit {
+  display: grid;
+  grid-template-columns: 22px 22px;
+  gap: 3px;
+}
+.kit img,
+.kit i {
+  border-radius: 6px;
+}
+.ring b {
+  line-height: 1.05;
+  text-align: center;
+}
+.ring small,
+.game .ring small,
+.mg .ring small {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--m);
+}
+.lps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+  margin-bottom: 12px;
+}
+.lps > b {
+  font-size: 16px;
+}
+
+.lpg {
+  margin: 4px 4px 0;
+  font-size: 14px;
+  color: var(--m);
 }

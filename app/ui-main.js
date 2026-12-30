@@ -171,6 +171,7 @@ document.addEventListener(
   true,
 );
 addEventListener('hashchange', () => {
+  if (!M) return; // still starting
   render();
   scrollTo(0, 0);
 });

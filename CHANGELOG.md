@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.0
+
+- The LP chart has many more points from the start, and shows your gain over the last 7 and 30 days
+- Your rank updates sooner after a game
+- Games show spells, runes and your place among the ten players, and each day shows its total LP
+
 ## 2.2.0
 
 - New home page for your account: trends for KDA, kill participation, CS, damage, gold and deaths, your rank, latest games with a score, champions and lanes

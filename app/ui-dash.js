@@ -11,7 +11,7 @@ const POS = {
 };
 const isSolo = g => /SOLO/.test(g.game_type),
   counted = G => G.filter(g => /WIN|LOSE/.test(g.p.stats.result)),
-  endOf = g => +new Date(g.created_at) + g.game_length_second * 1000,
+  endOf = g => +new Date(g.created_at), // OP.GG dates a game by its end
   avg = L => L.reduce((a, b) => a + b, 0) / (L.length || 1);
 const teamKills = g => g.teams?.find(t => t.key == g.p.team_key)?.game_stat?.champion_kill || 0;
 
@@ -34,13 +34,42 @@ function lpByGame(who, D, G) {
         .sort((x, y) => endOf(y) - endOf(x)),
       d = b[1] - a[1];
     if (!L.length || (L.length == 1 && d * (L[0].p.stats.result == 'WIN' ? 1 : -1) < 0)) continue;
-    out.set(L[0].id, { d, n: L.length });
+    out.set(L[0].id, { d, n: L.length, ids: L.map(g => g.id) });
   }
   return out;
 }
-const lpTag = x =>
-  x
-    ? `<b class="lpd ${cl(x.d)}" ${x.n > 1 ? `title="${X(`Together over ${x.n} games`, `${x.n} maçın toplamı`)}"` : ''}>${sg(x.d, 0)} LP${x.n > 1 ? `<small>${x.n} ${X('games', 'maç')}</small>` : ''}</b>`
+/** LP over one day, only when every ranked game of that day is counted */
+const lpDay = (lp, G) => {
+  const ids = counted(G)
+      .filter(isSolo)
+      .map(g => g.id),
+    L = [...lp.values()].filter(x => x.ids.every(i => ids.includes(i)));
+  return ids.length && L.reduce((a, x) => a + x.n, 0) == ids.length ? L.reduce((a, x) => a + x.d, 0) : null;
+};
+/** Spells and runes of one game, as a small square */
+const kit = p => {
+  const rune = M.runes.flatMap(t => t.slots.flat()).find(r => r.id == p.rune?.primary_rune_id),
+    tree = M.runes.find(t => t.id == p.rune?.secondary_page_id),
+    sp = (p.spells || []).filter(x => M.spells[x]);
+  return `<span class="kit">${sp[0] ? spell(sp[0], 22) : '<i></i>'}${rune ? tipped(im(CI + rune.i, rune.n, 22), 'r', rune.id) : '<i></i>'}${sp[1] ? spell(sp[1], 22) : '<i></i>'}${tree ? im(CI + tree.i, tree.n, 22) : '<i></i>'}</span>`;
+};
+/** LP gained in the last 7 and 30 days, or since the first point Feather knows */
+const lpSpans = P => {
+  if (P.length < 2) return '';
+  const now = P.at(-1).v,
+    span = days => {
+      const b = P.filter(x => x.t <= Date.now() - days * 864e5).at(-1);
+      return b && [X(`Last ${days} days`, `Son ${days} gün`), now - b.v];
+    },
+    L = [span(7), span(30)].filter(Boolean),
+    day = t => new Date(t).toLocaleDateString(TR ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'short' });
+  if (!L.length) L.push([X(`Since ${day(P[0].t)}`, `${day(P[0].t)} gününden beri`), now - P[0].v]);
+  return `<p class="lps"><b>LP</b>${L.map(([t, v]) => `<span class="m">${t} <b class="${cl(v)}">${sg(v, 0)}</b></span>`).join('')}</p>`;
+};
+const lpTag = x => (x?.n == 1 ? `<b class="lpd ${cl(x.d)}">${sg(x.d, 0)} LP</b>` : '');
+const lpGroup = x =>
+  x?.n > 1
+    ? `<p class="lpg"><b class="${cl(x.d)}">${sg(x.d, 0)} LP</b> ${X(`over the ${x.n} ranked games below. OP.GG did not look in between`, `alttaki ${x.n} dereceli maçın toplamı. OP.GG arada bakmamış`)}</p>`
     : '';
 
 const spark = (L, up) => {
@@ -79,12 +108,13 @@ function statTiles(G) {
 }
 const tilesNote = () => X('Last 5 games against your last 20', 'Son 5 maç, son 20 maçınla karşılaştırılıyor');
 
+const nth = n => (TR ? n + '.' : n + (['th', 'st', 'nd', 'rd'][n] || 'th'));
 /** OP.GG's score for a game, 0 to 10, drawn as a ring */
 const ring = s => {
   if (!s.op_score && !s.op_score_rank) return '<span></span>';
   const v = s.op_score,
     c = s.op_score_rank == 1 ? 'mix' : v >= 6 ? 'good' : v >= 4 ? 'm' : 'bad';
-  return `<span class="ring" style="--p:${v * 10};--c:var(--${c})" title="${X('OP.GG score', 'OP.GG puanı')} ${f(v)}, ${s.op_score_rank}/10"><b>${f(v)}</b></span>`;
+  return `<span class="ring" style="--p:${v * 10};--c:var(--${c})" title="${X('OP.GG score', 'OP.GG puanı')} ${f(v)}, ${s.op_score_rank}/10"><b>${f(v)}${s.op_score_rank ? `<small>${nth(s.op_score_rank)}</small>` : ''}</b></span>`;
 };
 const rankCard = x => {
   const t = x.tier_info,
@@ -120,14 +150,14 @@ const champCards = C =>
 const miniGame = (g, lp) => {
   const s = g.p.stats,
     r = s.result == 'WIN' ? 'w' : s.result == 'LOSE' ? 'l' : '';
-  return `<a class="mg ${r}" href="${esc(plink(S.main))}">${face(g.p.champion_id, 40)}<span><b>${s.kill}/<i>${s.death}</i>/${s.assist}</b><small>${f(kda(s))} KDA</small></span><span>${lpTag(lp) || `<b>${r == 'w' ? X('Win', 'Galibiyet') : r ? X('Loss', 'Mağlubiyet') : 'Remake'}</b>`}<small>${Q(g.game_type)}, ${ago(g.created_at)}</small></span>${ring(s)}</a>`;
+  return `<a class="mg ${r}" href="${esc(plink(S.main))}">${face(g.p.champion_id, 40)}<span><b>${s.kill}/<i>${s.death}</i>/${s.assist}</b><small>${f(kda(s))} KDA</small></span><span>${lpTag(lp) || `<b>${r == 'w' ? X('Win', 'Galibiyet') : r ? X('Loss', 'Mağlubiyet') : 'Remake'}</b>`}<small>${Q(g.game_type).replace('/Duo', '')}, ${ago(g.created_at)}</small></span>${ring(s)}</a>`;
 };
 
 /** Says so when OP.GG has not seen the newest ranked game, since LP is old until someone updates the profile there */
 function staleLP(who, D, G) {
   const g = G.find(isSolo);
   if (!g || !D.updated_at || endOf(g) <= +new Date(D.updated_at)) return '';
-  return `<div class="panel stale"><span>${X('OP.GG has not counted your newest games yet, so LP is from', 'OP.GG son maçlarını henüz saymadı, LP şu zamandan:')} ${ago(D.updated_at)}. ${X('Press Update there, then come back.', 'Orada Update’e bas, sonra geri dön.')}</span><button class="btn" data-opgg="${esc(JSON.stringify([who.region, who.name, who.tag]))}">${X('Open OP.GG', 'OP.GG’yi aç')}</button></div>`;
+  return `<div class="panel stale"><span>${X('OP.GG has not counted your newest games yet, so LP is from', 'OP.GG son maçlarını henüz saymadı, LP şu zamandan:')} ${ago(D.updated_at)}. ${X('Press Update there. It can take a few minutes to arrive here.', 'Orada Güncelle’ye bas. Buraya gelmesi birkaç dakika sürebilir.')}</span><button class="btn" data-opgg="${esc(JSON.stringify([who.region, who.name, who.tag]))}">${X('Open OP.GG', 'OP.GG’yi aç')}</button></div>`;
 }
 let backFrom = 0;
 document.addEventListener('click', e => {
@@ -154,7 +184,7 @@ function dashboard(me, D) {
     solo = (D.league_stats || []).find(x => /SOLO/.test(x.game_type)),
     today = G.filter(g => dayKey(g.created_at) == dayKey(Date.now())),
     a = gameSum(today),
-    d = lpToday(P),
+    d = lpDay(lp, today),
     h = Math.floor(a.sec / 3600),
     mi = Math.round((a.sec % 3600) / 60),
     others = [...S.favs, ...S.recent.filter(x => !S.favs.some(y => pk(y) == pk(x)))].filter(x => pk(x) != pk(me)).slice(0, 5);
@@ -162,7 +192,7 @@ function dashboard(me, D) {
  <div class="panel ban">${C[0] ? `<div class="bart">${art(C[0].id, 'splash')}</div>` : ''}<div class="bh"><a href="${esc(plink(me))}"><span class="pic">${icon(me.icon, 78)}<em>${D.level ?? ''}</em></span></a><div><h1><a href="${esc(plink(me))}">${esc(me.name)}</a><span class="m">#${esc(me.tag)}</span></h1><p>${flag(me.region, 20)} ${me.region.toUpperCase()}${D.ladder_rank?.rank ? `, ${X('ladder', 'sıralama')} #${kn(D.ladder_rank.rank)}` : ''}</p></div>
  <div class="tdy">${a.n ? `<div><b class="${cl(a.w * 2 - a.n)}">${a.w}${X('W', 'G')} ${a.n - a.w}${X('L', 'M')}</b><small>${X('today', 'bugün')}</small></div>${d ? `<div><b class="${cl(d)}">${sg(d, 0)} LP</b><small>${X('today', 'bugün')}</small></div>` : ''}<div><b>${(h ? h + X('h ', 'sa ') : '') + mi + X('m', 'dk')}</b><small>${X('played', 'oynandı')}</small></div>` : `<div><small>${X('No games today yet', 'Bugün henüz maç yok')}</small></div>`}</div></div>
  ${statTiles(G)}${G.length > 5 ? `<p class="note">${tilesNote()}</p>` : ''}</div>
- ${P.length > 1 ? `<div class="panel lpp">${lpChart(P)}</div>` : ''}
+ ${P.length > 1 ? `<div class="panel lpp">${lpSpans(P)}${lpChart(P)}</div>` : ''}
  <div class="two"><div class="panel" id="lbx"></div><div class="panel">${C.length ? `<h2>${X('Your champions', 'Şampiyonların')}</h2>${champCards(C)}` : ''}${roles(G)}</div></div>
  </div><div>${solo ? rankCard(solo) : ''}${staleLP(me, D, G)}
  <div class="mgs">${G.slice(0, 10)

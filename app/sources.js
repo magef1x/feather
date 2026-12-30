@@ -217,11 +217,28 @@ async function opgg(name, args, fields) {
 }
 const STATS =
   'stats.{kill,death,assist,champion_level,minion_kill,neutral_minion_kill,op_score,op_score_rank,result,total_damage_dealt_to_champions,largest_multi_kill}';
+// The profile page knows more LP points than the MCP endpoint, and has new ones a few minutes earlier
+async function lpHistory(region, name, tag) {
+  const html = await get(`https://op.gg/lol/summoners/${region.toLowerCase()}/${encodeURIComponent(name + '-' + tag)}`);
+  return (pageLists(html, 'lpHistories')[0] || []).map(x => ({
+    created_at: x.created_at,
+    tier_info: { tier: x.tier_info.tier, division: Number(x.tier_info.label?.match(/\d$/)?.[0]) || 1, lp: x.tier_info.lp },
+  }));
+}
+export function addHistory(s, L) {
+  s.lp_histories = L;
+  const last = L.reduce((a, b) => (new Date(b.created_at) > new Date(a.created_at) ? b : a)),
+    solo = s.league_stats?.find(x => /SOLO/.test(x.game_type));
+  if (solo && new Date(last.created_at) > new Date(s.updated_at || 0)) {
+    solo.tier_info = last.tier_info;
+    s.updated_at = last.created_at;
+  }
+}
 export async function player(region, game_name, tag_line, light) {
   const who = { region, game_name, tag_line },
     S = 'data.summoner.',
     G = 'data.game_history[].';
-  const [p, m] = await Promise.all([
+  const [p, m, lp] = await Promise.all([
     opgg('lol_get_summoner_profile', who, [
       S + '{game_name,tagline,level,profile_image_url,updated_at,lp_histories}',
       S + 'ladder_rank.{rank,total}',
@@ -243,7 +260,9 @@ export async function player(region, game_name, tag_line, light) {
           G + 'teams[].{key}',
           G + 'teams[].game_stat.{champion_kill}',
         ]).catch(() => null),
+    light ? null : lpHistory(region, game_name, tag_line).catch(() => null),
   ]);
+  if (lp?.length) addHistory(p.summoner, lp);
   return { ...p.summoner, games: m?.game_history || [], gamesFailed: !m };
 }
 export const game = (region, game_id, created_at) =>
