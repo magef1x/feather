@@ -168,7 +168,7 @@ async function draftView(my) {
   };
   sides.forEach(slots);
   $('#fx').innerHTML =
-    `<button class="btn ${S.poolOnly ? 'on' : ''}" data-pool aria-pressed="${S.poolOnly}">${S.poolOnly ? X('★ My pool', '★ Havuzum') : X('☆ My pool', '☆ Havuzum')}</button>${comp && (S.allies.length || S.enemies.length) ? `<button class="btn" data-nextgame title="${X('Close these picks for the rest of the series', 'Bu pickleri serinin kalanı için kapat')}">${X('Next game', 'Sonraki maç')}</button>` : ''}${keys.some(k => S[k].length) ? `<button class="btn" data-clear>${comp && S.used.length ? X('New series', 'Yeni seri') : X('New draft', 'Yeni draft')}</button>` : ''}`;
+    `<button class="btn ${S.poolOnly ? 'on' : ''}" data-pool aria-pressed="${S.poolOnly}">${S.poolOnly ? X('★ My pool', '★ Havuzum') : X('☆ My pool', '☆ Havuzum')}</button>${S.poolOnly ? `<a class="btn" href="#/settings/lists">${X('Edit pool', 'Havuzu düzenle')}</a>` : ''}${comp && (S.allies.length || S.enemies.length) ? `<button class="btn" data-nextgame title="${X('Close these picks for the rest of the series', 'Bu pickleri serinin kalanı için kapat')}">${X('Next game', 'Sonraki maç')}</button>` : ''}${keys.some(k => S[k].length) ? `<button class="btn" data-clear>${comp && S.used.length ? X('New series', 'Yeni seri') : X('New draft', 'Yeni draft')}</button>` : ''}`;
   try {
     t = await api('tierlist', { lane });
   } catch (e) {
@@ -319,7 +319,7 @@ async function draftView(my) {
                 `<button class="mini ${r == cur ? 'on' : ''} ${r.rare ? 'rare' : inPool(r.id) ? 'inpool' : ''}" data-sel="${r.id}" title="${esc(nm(r.id) + '\n' + tip(r))}">${face(r.id, 46)}${big(r)}</button>`,
             )
             .join('')}</div>`
-        : `<p class="m" style="margin-top:30px">${S.poolOnly ? X('Nobody in your pool fits this lane. Add champions with the ☆ next to their build.', 'Bu koridorda havuzunda uygun kimse yok. Bir şampiyonun yanındaki ☆ ile ekle.') : X('No champions match these settings.', 'Bu ayarlarla şampiyon yok.')}</p>`) +
+        : `<p class="m" style="margin-top:30px">${S.poolOnly ? X('Nobody in your pool fits this lane. Press Edit pool above to add champions.', 'Bu koridorda havuzunda uygun kimse yok. Eklemek için yukarıdaki Havuzu düzenle’ye bas.') : X('No champions match these settings.', 'Bu ayarlarla şampiyon yok.')}</p>`) +
       (bad.length
         ? `<p class="b" style="margin-top:20px">${X('Could not load:', 'Verisi alınamadı:')} ${bad.map(nm).map(esc).join(', ')}</p>`
         : '') +

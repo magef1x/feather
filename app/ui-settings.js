@@ -78,10 +78,28 @@ function settingsView() {
  )}
  ${line('top', X('Keep on top', 'Hep üstte tut'), X('Feather stays above the League client during champion select', 'Şampiyon seçiminde Feather istemcinin üstünde kalır'), `<input type="checkbox" id="s-top" data-s="top" ${S.top ? 'checked' : ''}>`)}
  ${line('clear', X('Saved statistics', 'Kayıtlı istatistikler'), X('Refreshed every 3 hours on their own', '3 saatte bir kendiliğinden yenilenir'), `<button class="btn" id="s-clear" data-refresh>${X('Refresh now', 'Şimdi yenile')}</button>`)}
+ <div id="lists"></div>
  <h2>${X('Updates', 'Güncellemeler')}</h2>
  ${line('auto', X('Check when Feather opens', 'Feather açılınca kontrol et'), X('Asks GitHub for the latest version', 'Son sürümü GitHub’a sorar'), `<input type="checkbox" id="s-auto" data-s="auto" ${S.auto ? 'checked' : ''}>`)}
  <div class="opt-row ver"><div>${X('Version', 'Sürüm')} ${esc(ver)}<span class="m" role="status">${esc(ustate || (upd ? (upd.available ? X(`Version ${upd.latest} is available`, `${upd.latest} sürümü çıktı`) : X('You have the latest version', 'En güncel sürümü kullanıyorsun')) : ''))}</span>${upd?.available && upd.notes ? `<p class="m notes">${esc(upd.notes)}</p>` : ''}</div>${upd?.available ? `<button class="btn main" data-update>${X('Update and restart', 'Güncelle ve yeniden başlat')}</button>` : `<button class="btn" data-check>${X('Check for updates', 'Güncellemeleri kontrol et')}</button>`}</div>
  <h2>${X('About the data', 'Veriler hakkında')}</h2><p class="m">${X('Statistics: Lolalytics and OP.GG. Pro drafts: Leaguepedia, CC BY-SA 3.0. Patch notes: League of Legends Wiki, CC BY-SA 4.0. Names and images: Riot Games. Feather is not endorsed by any of them.', 'İstatistikler: Lolalytics ve OP.GG. Profesyonel draftlar: Leaguepedia, CC BY-SA 3.0. Yama notları: League of Legends Wiki, CC BY-SA 4.0. İsimler ve görseller: Riot Games. Feather bunların hiçbiri tarafından desteklenmiyor.')}</p></div>`;
+  listsView();
+}
+/** Everything with a star in one place: your champions and the players you saved */
+function listsView() {
+  const box = $('#lists');
+  if (!box) return;
+  const out = X('Click to remove', 'Çıkarmak için tıkla');
+  box.innerHTML = `<h2>${X('My pool', 'Havuzum')}</h2><p class="m">${X('The champions you play. The My pool button in a draft suggests only these. Leave it empty if you do not need it.', 'Oynadığın şampiyonlar. Drafttaki Havuzum butonu sadece bunları önerir. İşine yaramıyorsa boş bırak.')}</p>
+ <div class="list">${S.pool.map(id => `<button data-star="${id}" title="${out}">${face(id, 30)}${esc(nm(id))}<i>×</i></button>`).join('')}<div class="find"><input id="i-pool" autocomplete="off" placeholder="${X('Add a champion', 'Şampiyon ekle')}" aria-label="${X('Add a champion to my pool', 'Havuzuma şampiyon ekle')}"><div class="drop" id="d-pool"></div></div></div>
+ <h2>${X('Saved players', 'Kayıtlı oyuncular')}</h2><p class="m">${X('Players you marked with Save on their profile. They are on the home page.', 'Profilinde Kaydet’e bastığın oyuncular. Ana sayfada çıkarlar.')}</p>
+ <div class="list">${S.favs.map((p, i) => `<button data-unfav="${i}" title="${out}">${icon(p.icon, 30)}${esc(p.name)}<span class="m">${p.region.toUpperCase()}</span><i>×</i></button>`).join('') || `<span class="m">${X('Nobody yet', 'Henüz kimse yok')}</span>`}</div>`;
+  finder($('#i-pool'), $('#d-pool'), id => {
+    if (!S.pool.includes(id)) S.pool = [...S.pool, id];
+    save();
+    listsView();
+    $('#i-pool').focus();
+  });
 }
 async function doCheck() {
   ustate = X('Checking…', 'Kontrol ediliyor…');

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.14.1
+
+- See and edit your pool and your saved players in Settings. A draft has an Edit pool button when it shows only your pool
+
 ## 2.14.0
 
 - Riot API key in Settings: with one, every profile shows the newest games, rank and LP straight from Riot, and Refresh really refreshes. Without one, Feather works as before

@@ -20,8 +20,10 @@ async function render() {
   try {
     if (a[0] == 'c') await champView(my, a[1], a[2] == 'vs' ? a[3] : '', q.get('lane'));
     else if (a[0] == 'tier') await tierView(my);
-    else if (a[0] == 'settings') settingsView();
-    else if (a[0] == 'live') await liveView(my);
+    else if (a[0] == 'settings') {
+      settingsView();
+      if (a[1] == 'lists') $('#lists').scrollIntoView();
+    } else if (a[0] == 'live') await liveView(my);
     else if (a[0] == 'esports') await esportsView(my);
     else if (a[0] == 'patch') await patchView(my, a[1]);
     else if (a[0] == 'mayhem') await (a[1] ? mayhemBuildView(my, a[1]) : mayhemView(my));
@@ -146,7 +148,12 @@ document.addEventListener('click', e => {
     const i = +d.star;
     S.pool = S.pool.includes(i) ? S.pool.filter(x => x != i) : [...S.pool, i];
     save();
-    draft ? draftView(++seq) : render();
+    if (route().a[0] == 'settings') listsView();
+    else draft ? draftView(++seq) : render();
+  } else if (d.unfav) {
+    S.favs = S.favs.filter((_, k) => k != d.unfav);
+    save();
+    listsView();
   }
 });
 app.addEventListener('change', e => {
