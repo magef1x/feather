@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.1
+
+- Reduce effects setting, for slower graphics cards
+- Stricter browser security rules, and updates are checked more carefully before installing
+- Lower memory use, and old saved data is cleaned up
+- Code split into smaller files, with automatic tests
+
 ## 1.2.0
 
 - New look, with a home page built around search (Ctrl K)

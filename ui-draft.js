@@ -1,0 +1,345 @@
+// Draft page: lane guessing, scoring and suggestions
+// Solo Q and Competitive each keep their own draft and rank/patch/region settings.
+const KEEP = ['tier', 'patch', 'region', 'enemies', 'allies', 'bans', 'locks', 'alocks'];
+function play(m) {
+  if (m == S.play) return;
+  S.saved[S.play] = Object.fromEntries(KEEP.map(k => [k, S[k]]));
+  Object.assign(S, {
+    enemies: [],
+    allies: [],
+    bans: [],
+    locks: {},
+    alocks: {},
+    ...(m == 'comp' ? { tier: 'master_plus', patch: '30', region: 'all' } : { tier: 'emerald_plus', patch: '', region: 'all' }),
+    ...S.saved[m],
+  });
+  S.play = m;
+  sel = 0;
+  save();
+}
+const MAX = { enemies: 5, allies: 4, bans: 40 },
+  LK = { enemies: 'locks', allies: 'alocks' };
+// Who is in which lane? Weighs every possible assignment by how often each champion is played there.
+function guess(ids, shares, locks, lanes) {
+  const P = ids.map(() => Object.fromEntries(LS.map(l => [l, 0])));
+  let tot = 0;
+  const go = (i, used, w, pick) => {
+    if (i == ids.length) {
+      tot += w;
+      pick.forEach((l, k) => (P[k][l] += w));
+      return;
+    }
+    for (const l of lanes) {
+      if (used.includes(l)) continue;
+      const lk = locks[ids[i]];
+      if (lk && lanes.includes(lk) && lk != l) continue;
+      go(i + 1, [...used, l], w * (lk ? 1 : Math.max(shares[i]?.[l] ?? 20, 0.2) / 100), [...pick, l]);
+    }
+  };
+  go(0, [], 1, []);
+  if (tot) P.forEach(p => LS.forEach(l => (p[l] /= tot)));
+  return P;
+}
+const taken = () => [...S.enemies, ...S.allies, ...S.bans];
+function add(k, id) {
+  if (!taken().includes(id) && S[k].length < MAX[k]) S[k].push(id);
+  sel = 0;
+  save();
+  draftView(++seq);
+}
+function drop(k, id) {
+  S[k] = S[k].filter(x => x != id);
+  if (LK[k]) delete S[LK[k]][id];
+  sel = 0;
+  save();
+  draftView(++seq);
+}
+async function draftView(my) {
+  const comp = S.play == 'comp',
+    lane = S.lane,
+    keys = comp ? ['allies', 'enemies', 'bans'] : ['enemies'];
+  if ($('#dv')?.dataset.p != S.play) {
+    app.innerHTML = `<div id="dv" data-p="${S.play}" class="${comp ? 'comp' : ''}">${keys.map(k => `<div class="foe ${k}"><span class="m" id="l-${k}" style="padding-top:16px">${PH[k][1]}</span><div id="s-${k}" style="display:contents"></div><div class="find"><input id="i-${k}" autocomplete="off" aria-label="${PH[k][1]}, ${X('add', 'ekle')}"><div class="drop" id="d-${k}"></div></div></div>`).join('')}</div><div id="pk"></div>`;
+    for (const k of keys)
+      finder($('#i-' + k), $('#d-' + k), id => add(k, id), {
+        undo() {
+          const x = S[k].at(-1);
+          if (x) drop(k, x);
+        },
+        rest(v) {
+          const x = S[k].at(-1);
+          return (
+            x &&
+            M.champs[x].n
+              .split(/[ '.&]+/)
+              .slice(1)
+              .some(w => norm(w) == v)
+          );
+        },
+      });
+    $('#i-enemies').focus();
+  }
+  const mk = (k, lanes) => {
+    const ids = comp || k == 'enemies' ? [...S[k]] : [];
+    return { k, ids, lanes, base: ids.map(() => null), extra: ids.map(() => ({})), P: guess(ids, [], S[LK[k]], lanes) };
+  };
+  const en = mk('enemies', LS),
+    al = mk(
+      'allies',
+      LS.filter(l => l != lane),
+    ),
+    sides = [en, al];
+  let t;
+  for (const k of keys) {
+    $('#l-' + k).hidden = k == 'bans' && !S[k].length;
+    const i = $('#i-' + k);
+    i.placeholder = S[k].length ? (k == 'bans' ? X('Add', 'Ekle') : X('Next', 'Sıradaki')) : PH[k][0];
+    i.parentNode.hidden = S[k].length >= MAX[k];
+  }
+  if (comp)
+    $('#s-bans').innerHTML = S.bans
+      .map(
+        id =>
+          `<div class="e"><button data-rm="bans:${id}" title="${esc(nm(id))}${X(', remove', ', çıkar')}" aria-label="${esc(nm(id))} ${X('remove', 'çıkar')}">${face(id, 30)}</button></div>`,
+      )
+      .join('');
+  const slots = s => {
+    const box = $('#s-' + s.k);
+    if (!box || (box.contains(document.activeElement) && document.activeElement.tagName == 'SELECT')) return;
+    box.innerHTML =
+      s.ids
+        .map((id, i) => {
+          const lk = S[LK[s.k]][id],
+            p = s.P[i],
+            b = LS.reduce((a, l) => (p[l] > p[a] ? l : a), s.lanes[0]),
+            ok = s.base[i]?.data;
+          return `<div class="e"><button data-rm="${s.k}:${id}" title="${esc(nm(id))}${X(', remove', ', çıkar')}" aria-label="${esc(nm(id))} ${X('remove', 'çıkar')}">${face(id, 54)}</button><select data-lock="${s.k}:${id}" class="${lk ? 'lk' : ''}" aria-label="${esc(nm(id))} ${X('lane', 'koridoru')}" title="${X('Lane guess', 'Koridor tahmini')}${ok ? `: ${pc(p[b] * 100, 0)}` : ''}${X('. Click to change', '. Değiştirmek için tıkla')}"><option value="">${ok ? LN[b] + (p[b] < 0.75 ? ' ?' : '') : '…'}</option>${s.lanes.map(l => `<option value="${l}" ${lk == l ? 'selected' : ''}>${LN[l]}</option>`).join('')}</select></div>`;
+        })
+        .join('') + '<div class="slot"></div>'.repeat(MAX[s.k] - s.ids.length);
+  };
+  sides.forEach(slots);
+  $('#fx').innerHTML =
+    `<button class="btn ${S.poolOnly ? 'on' : ''}" data-pool aria-pressed="${S.poolOnly}">${S.poolOnly ? X('★ My pool', '★ Havuzum') : X('☆ My pool', '☆ Havuzum')}</button>${keys.some(k => S[k].length) ? `<button class="btn" data-clear>${X('New draft', 'Yeni draft')}</button>` : ''}`;
+  try {
+    t = await api('tierlist', { lane });
+  } catch (e) {
+    if (my == seq) $('#pk').innerHTML = fail(e);
+    return;
+  }
+  if (my != seq || !$('#pk')) return;
+  const rate = (s, i, cid) => {
+    let v = 0,
+      w = 0,
+      x0 = null,
+      bp = 0;
+    for (const l in s.extra[i]) {
+      const x = s.extra[i][l]?.get(cid),
+        p = s.P[i][l];
+      if (!x || !(p > 0)) continue;
+      v += (p * x[3] * x[5]) / (x[5] + 500);
+      w += p;
+      if (p > bp) {
+        bp = p;
+        x0 = x;
+      }
+    }
+    return w ? { d: (s == en ? -v : v) / w, x: x0 } : null;
+  };
+  let last = '';
+  const any = en.ids.length + al.ids.length;
+  const paint = () => {
+    if (my != seq || !$('#pk')) return;
+    const bad = sides.flatMap(s => s.ids.filter((_, i) => s.base[i]?.error || s.miss?.[i])),
+      out = taken();
+    let L = t.data.rows
+      .filter(r => r.share >= 5 && !(comp ? out : en.ids).includes(r.id) && (!S.poolOnly || S.pool.includes(r.id)))
+      .map(r => {
+        const v = en.ids.map((_, i) => rate(en, i, r.id)),
+          a = al.ids.map((_, i) => rate(al, i, r.id));
+        // In Solo Q the lane opponent gets extra weight (Settings), scaled by how sure we are of their lane
+        const se = v.reduce((q, x, i) => q + (x ? x.d * (comp ? 1 : 1 + (S.weight - 1) * en.P[i][lane]) : 0), 0),
+          sa = a.reduce((q, x) => q + (x ? x.d : 0), 0);
+        return { ...r, v, a, se, sa, sc: r.wr + se + sa };
+      });
+    L.sort((a, b) => (any ? b.sc - a.sc : a.rank - b.rank));
+    L = L.slice(0, 19);
+    const oi = en.ids
+        .map((e, i) => i)
+        .filter(i => en.base[i]?.data && en.P[i][lane] > 0.3)
+        .sort((a, b) => en.P[b][lane] - en.P[a][lane])[0],
+      cur = L.find(r => r.id == sel) || L[0];
+    const li = (ids, v) => ids.map((e, k) => nm(e) + ' ' + (v[k] ? sg(v[k].d) : X('no data', 'veri yok'))),
+      tip = r =>
+        [
+          ...(comp && en.ids.length ? [X('Enemies:', 'Rakipler:')] : []),
+          ...li(en.ids, r.v),
+          ...(al.ids.length ? [X('Team:', 'Takım:'), ...li(al.ids, r.a)] : []),
+        ].join('\n');
+    const big = r => (any ? sg(r.sc - t.data.avg) : pc(r.sc)),
+      fx = comp && r_flex;
+    const note = r =>
+      !any
+        ? `<span>${X('win rate', X('win rate', 'kazanma'))}${fx && fx(r) ? ', flex' : ''}</span>`
+        : comp
+          ? `<span>${[en.ids.length ? X('enemies ', 'rakip ') + sg(r.se) : '', al.ids.length ? X('team ', 'takım ') + sg(r.sa) : '', fx(r) ? 'flex' : ''].filter(Boolean).join(', ')}</span>`
+          : oi != null && r.v[oi]
+            ? `<span class="${cl(r.v[oi].d)}">${X('vs ', '') + esc(nm(en.ids[oi])) + X('', ' karşısında')} ${sg(r.v[oi].d)}</span>`
+            : `<span>${pc(r.wr)} ${X('win rate overall', 'genel kazanma')}</span>`;
+    const html =
+      (L.length
+        ? `<div class="cards">${L.slice(0, 5)
+            .map(
+              r =>
+                `<button class="card ${r == cur ? 'on' : ''}" data-sel="${r.id}" title="${esc(tip(r))}">${art(r.id, 'loading')}${badge(TN[r.tier] || '?')}<div><b>${esc(nm(r.id))}</b><i>${big(r)}</i>${note(r)}</div></button>`,
+            )
+            .join('')}</div><div class="strip" id="qb"></div><div class="rest">${L.slice(5)
+            .map(
+              r =>
+                `<button class="mini ${r == cur ? 'on' : ''}" data-sel="${r.id}" title="${esc(nm(r.id) + '\n' + tip(r))}">${face(r.id, 46)}${big(r)}</button>`,
+            )
+            .join('')}</div>`
+        : `<p class="m" style="margin-top:30px">${S.poolOnly ? X('Nobody in your pool fits this lane. Add champions with the ☆ next to their build.', 'Bu koridorda havuzunda uygun kimse yok. Bir şampiyonun yanındaki ☆ ile ekle.') : X('No champions match these settings.', 'Bu ayarlarla şampiyon yok.')}</p>`) +
+      (bad.length
+        ? `<p class="b" style="margin-top:20px">${X('Could not load:', 'Verisi alınamadı:')} ${bad.map(nm).map(esc).join(', ')}</p>`
+        : '') +
+      `<p class="m" style="margin-top:28px;font-size:13px">${!any ? X('Numbers are win rates, ordered by tier.', 'Sayılar kazanma oranı, sıra tier’a göre.') : comp ? X('The big number adds up overall strength, matchups and team synergy. It comes from high-rank solo queue, not pro play.', 'Büyük sayı: genel güç, rakiplere karşı fark ve takım uyumunun toplamı. Veri yüksek lig solo Q’dan gelir, profesyonel maç verisi değildir.') : X('The big number is your estimated edge over an average pick.', 'Büyük sayı, ortalama bir picke göre tahmini avantajın.') + (S.weight > 1 ? X(` Your lane opponent counts ${S.weight}×.`, ` Koridor rakibin ${f(S.weight, S.weight % 1 ? 1 : 0)} kat sayılır.`) : '')} ${X('Press 1–5 to choose a card.', '1–5 tuşlarıyla kart seçebilirsin.')}</p>` +
+      sorry(t);
+    if (html != last) {
+      const q = $('#qb')?.innerHTML;
+      $('#pk').innerHTML = last = html;
+      if (q && $('#qb') && qid == cur?.id + lane + S.mode) $('#qb').innerHTML = q;
+    }
+    if (cur) ambc(cur.id);
+    if (cur)
+      quick(cur.id, oi != null ? en.ids[oi] : 0, () => my == seq, comp ? al.base.map(b => b?.data?.header.damage).filter(Boolean) : null);
+    if (sides.every(s => s.base.every(Boolean))) L.slice(0, 5).forEach(r => api('champion/' + M.champs[r.id].s, { lane }).catch(() => {}));
+  };
+  const toMap = a => new Map(a.filter(x => x[5] >= 50).map(x => [x[0], x]));
+  const settle = s => {
+    s.P = guess(
+      s.ids,
+      s.base.map(b => b?.data?.lanes),
+      S[LK[s.k]],
+      s.lanes,
+    );
+    if (my == seq) slots(s);
+    paint();
+  };
+  paint();
+  await Promise.all(
+    sides.flatMap(s =>
+      s.ids.map((id, i) =>
+        api('champion/' + M.champs[id].s)
+          .then(
+            r => {
+              s.base[i] = r;
+              if (s == en) s.extra[i][r.data.header.lane] = toMap(r.data.enemy[lane]);
+            },
+            () => (s.base[i] = { error: 1 }),
+          )
+          .then(() => {
+            if (my == seq) settle(s);
+          }),
+      ),
+    ),
+  );
+  if (my != seq) return;
+  // Second-guess lanes for flex picks, and synergy data for teammates
+  await Promise.all(
+    sides.flatMap(s =>
+      s.ids.flatMap((id, i) =>
+        s.lanes
+          .filter(l => s.base[i].data && s.P[i][l] >= 0.2 && !s.extra[i][l])
+          .map(l =>
+            (s == en
+              ? api('champion/' + M.champs[id].s, { lane: l }).then(r => r.data.enemy[lane])
+              : api('team/' + M.champs[id].s, { lane: l, patch: S.patch || s.base[i].data.header.patch }).then(r => r.data.team[lane])
+            ).then(
+              a => {
+                s.extra[i][l] = toMap(a);
+                if (my == seq) paint();
+              },
+              () => {
+                if (s == al) {
+                  (s.miss ??= [])[i] = 1;
+                  if (my == seq) paint();
+                }
+              },
+            ),
+          ),
+      ),
+    ),
+  );
+}
+const r_flex = r => r.share >= 15 && r.share <= 70;
+let qid = '';
+const star = id =>
+  `<button class="lnk" data-star="${id}" aria-label="${X('My pool', 'Havuz')}" title="${S.pool.includes(id) ? X('Remove from my pool', 'Havuzundan çıkar') : X('Add to my pool', 'Havuzuna ekle')}">${S.pool.includes(id) ? '★' : '☆'}</button>`;
+const spell = x => im(dd() + 'spell/' + M.spells[x]?.i + '.png', M.spells[x]?.n, 38);
+const coreOf = I => (I.core ? I.core.set : [I.item1, I.item2, I.item3].filter(Boolean).map(x => x.id));
+const letters = B => String(B.skillorder?.id || '').replace(/./g, c => 'QWER'[c - 1] || '');
+function strip(id, D, opp) {
+  const B = D.summary[S.mode] || D.summary.pick,
+    I = B.items,
+    s = B.runes.set,
+    R = {};
+  M.runes.forEach(t => t.slots.forEach(z => z.forEach(r => (R[r.id] = r))));
+  const rn = (x, k) => (R[x] ? im(CI + R[x].i, R[x].n, k, 'rn') : ''),
+    later = [...new Set([...(I.item4 || []), ...(I.item5 || [])].map(x => x.id))].filter(x => !coreOf(I).includes(x)).slice(0, 3);
+  const g = (t, b) => `<div><p>${t}</p><div class="ic">${b}</div></div>`;
+  return (
+    `<div class="row wrap sh">${face(id, 34)}<h2>${esc(nm(id))}</h2>${star(id)}<a class="lnk end" href="${link(id, S.lane, opp)}">${opp ? X('Open matchup vs ', '') + esc(nm(opp)) + X('', ' eşleşmesini aç') : X('Open details', 'Ayrıntıları aç')}</a>${tabs(MODE, S.mode, 'mode')}</div>` +
+    g(
+      X('Runes', 'Rünler'),
+      s.pri.map((x, i) => rn(x, i ? 29 : 44)).join('') +
+        '<span class="gap"></span>' +
+        s.sec.map(x => rn(x, 29)).join('') +
+        '<span class="gap"></span>' +
+        s.mod.map(m => (MOD[m] ? im(CI + 'perk-images/StatMods/StatMods' + MOD[m][0] + 'Icon.png', MOD[m][1], 19, 'rn') : '')).join(''),
+    ) +
+    g(X('Spells', 'Büyüler'), B.sums.ids.map(spell).join('')) +
+    g(
+      X('Items', 'Eşyalar'),
+      I.start.setUnique
+        .filter(x => x != 2003)
+        .map(x => item(x, 30))
+        .join('') +
+        '<span class="gap"></span>' +
+        coreOf(I)
+          .map(x => item(x, 44))
+          .join('') +
+        '<span class="gap"></span>' +
+        later.map(x => item(x, 30)).join(''),
+    ) +
+    g(
+      X('Skills', 'Yetenekler'),
+      `<span style="font-size:20px;line-height:46px" title="${X('First three levels:', 'İlk üç seviye:')} ${letters(B).slice(0, 3).split('').join(', ')}">${esc([...(B.skillpriority?.id || '')].join(' › '))}</span>`,
+    )
+  );
+}
+// Team damage split including the selected pick
+function balance(a, me) {
+  if (!a?.length || !me) return '';
+  const s = [...a, me].reduce((q, d) => [q[0] + d.physical, q[1] + d.magic, q[2] + d.true], [0, 0, 0]),
+    T = s[0] + s[1] + s[2],
+    p = s.map(x => (x / T) * 100),
+    w =
+      p[0] > 75
+        ? X('Too much AD, easy to stop with armor', 'Fazla AD, zırhla kolay durdurulur')
+        : p[1] > 75
+          ? X('Too much AP, easy to stop with magic resist', 'Fazla AP, büyü direnciyle kolay durdurulur')
+          : '';
+  return `<div style="flex-basis:100%"><p style="margin:0">${X('Team damage with this pick:', 'Takım hasarı bu pickle:')} <span style="color:var(--t)">${pc(p[0], 0)} AD, ${pc(p[1], 0)} AP, ${pc(p[2], 0)} ${X('true', 'gerçek')}</span>${w ? `. <span class="b">${w}</span>` : ''}</p></div>`;
+}
+async function quick(id, opp, ok, dmg) {
+  try {
+    const r = await api('champion/' + M.champs[id].s, { lane: S.lane });
+    const q = $('#qb');
+    if (!ok() || !q || (sel && sel != id)) return;
+    q.innerHTML = strip(id, r.data, opp) + balance(dmg, r.data.header.damage);
+    qid = id + S.lane + S.mode;
+  } catch (e) {
+    const q = $('#qb');
+    if (ok() && q) q.innerHTML = `<p class="m">${X('Could not load the build:', 'Build alınamadı:')} ${esc(e.message)}</p>`;
+  }
+}

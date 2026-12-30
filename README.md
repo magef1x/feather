@@ -18,7 +18,7 @@ A lightweight League of Legends draft helper. Type the enemy picks, see who to p
 - **Your pool.** Star the champions you play and limit suggestions to them.
 - **Builds, matchups and tier lists**, filtered by rank, patch and region.
 - **Updates itself.** Open Settings, press one button, and Feather installs the new version and restarts.
-- **Light.** Two source files, no dependencies, no ads. English and Turkish.
+- **Light.** No dependencies, no ads, and a Reduce effects setting for slower graphics cards. English and Turkish.
 
 ## Run it
 
@@ -65,6 +65,20 @@ Matchups with few games are pulled toward zero. The parts are simply added toget
 - Your drafts, pool and recent searches stay in your browser.
 - Feather asks GitHub for the latest version when it opens. You can turn this off in Settings.
 - Feather reads Lolalytics pages directly, so a change to their site can break it.
+
+## Code
+
+There is no build step. Edit a file and reload.
+
+| File | What it does |
+|---|---|
+| `server.mjs` | Local server, cache and routes |
+| `sources.mjs` | Reads Lolalytics, OP.GG, the running game and Data Dragon |
+| `update.mjs` | Checks for and installs new versions |
+| `ui-*.js` | One file per page. Plain scripts loaded in order by `index.html` |
+| `test/` | `npm test` runs offline. `npm run check-sources` asks the real services |
+
+GitHub runs the tests on every push, and once a day checks that the outside services still answer in the expected format.
 
 ## Releasing
 
