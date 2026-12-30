@@ -52,7 +52,7 @@ async function liveView(my) {
       )
       .join(
         '',
-      )}</div>${me?.c ? `<p style="margin-top:14px"><a class="btn" style="display:inline-block" href="${link(me.c, me.pos, opp?.c)}">${opp?.c ? X(`Your build vs ${esc(nm(opp.c))}`, `${esc(nm(opp.c))} karşısında build’in`) : X('Your build', 'Build’in')}</a></p>` : ''}<p class="m" style="font-size:13px;margin-top:14px">${X('Ranks: OP.GG. If nobody is found, check your region above.', 'Dereceler: OP.GG. Kimse bulunamıyorsa üstteki bölgeni kontrol et.')}</p>`;
+      )}</div>${me?.c ? `<p style="margin-top:14px"><a class="btn" style="display:inline-block" href="${link(me.c, me.pos, opp?.c)}">${opp?.c ? X(`Your build vs ${esc(nm(opp.c))}`, `${esc(nm(opp.c))} karşısında build’in`) : X('Your build', 'Build’in')}</a></p>` : ''}<p class="m" style="font-size:13px;margin-top:14px">${X('If nobody is found, check your region above.', 'Kimse bulunamıyorsa üstteki bölgeni kontrol et.')}</p>`;
   const q = P.filter(p => p.name && p.tag && !p.bot).sort((a, b) => (a.pos == me?.pos ? 0 : 1) - (b.pos == me?.pos ? 0 : 1));
   const work = async () => {
     for (let p; (p = q.shift());) {

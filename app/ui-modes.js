@@ -13,7 +13,7 @@ async function modeView(my, mode) {
           `<div class="tier" style="--c:${TC[k[0]] || TC.D}"><h2>${k}</h2><div class="rest">${L.map(x => `<a class="mini" href="#/${mode}/${M.champs[x.id]?.s}" title="${esc(nm(x.id))}\n${kn(x.n)} ${X('games', 'maç')}">${face(x.id, 56)}<span>${esc(nm(x.id))}</span>${f(x.wr)}</a>`).join('')}</div></div>`,
       )
       .join('') +
-    `<p class="note">${mode == 'arena' ? X('Win rate counts finishing in the top half.', 'Kazanma oranı, ilk yarıda bitirmeyi sayar.') + ' ' : ''}${X('Data: Lolalytics.', 'Veri: Lolalytics.')}</p>` +
+    `<p class="note">${mode == 'arena' ? X('Win rate counts finishing in the top half.', 'Kazanma oranı, ilk yarıda bitirmeyi sayar.') + ' ' : ''}</p>` +
     sorry(r);
 }
 const MODE_NAME = { aram: 'ARAM', mayhem: 'ARAM: Mayhem', arena: 'Arena' };
@@ -97,7 +97,7 @@ async function mayhemView(my) {
     top = [...champs].sort((a, b) => a.rank - b.rank);
   ambc(top[0].id);
   const head = `<div style="margin-bottom:12px">${tabs({ champs: X('Champions', 'Şampiyonlar'), augs: X('Augments', 'Güçlendirmeler') }, S.mh, 'mh')}</div>`,
-    note = `<p class="note">${X('Data: OP.GG, only ARAM: Mayhem games.', 'Veri: OP.GG, sadece ARAM: Mayhem maçları.')}</p>${sorry(r)}`;
+    note = `${sorry(r)}`;
   if (S.mh == 'augs') {
     app.innerHTML = head + augPanel(augs) + note;
     return augList();
@@ -136,7 +136,7 @@ async function mayhemBuildView(my, slug) {
  <div class="g3">${box(X('Items', 'Eşyalar'), `<div class="pk">${byCount(known(items).slice(0, 12))}</div>`, 'w2')}${box(X('Boots', 'Ayakkabı'), `<div class="pk">${byCount(known(boots).slice(0, 4))}</div>`)}
  ${sets.length ? box(X('Core builds', 'Ana buildler'), `<div class="pk">${byCount(sets.slice(0, 5))}</div>`, 'w3') : ''}
  ${box(X('Start', 'Başlangıç'), `<div class="pk">${byCount(known(D.items.start).slice(0, 3))}</div>`)}${box(X('Spells', 'Büyüler'), several(sp.slice(0, 6), 42, spell))}${D.skills.first.length ? box(X('Skill order', 'Yetenek sırası'), skillText(D.skills)) : ''}</div>
- ${augPanel(D.augs)}<p class="note">${X('Data: OP.GG, only ARAM: Mayhem games. Items are sorted by how often they are bought; hover one for its price, stats and number of games.', 'Veri: OP.GG, sadece ARAM: Mayhem maçları. Eşyalar alınma sıklığına göre dizili. Fiyat, stat ve maç sayısı için üzerine gel.')}</p>${sorry(r)}`;
+ ${augPanel(D.augs)}<p class="note">${X('Items are sorted by how often they are bought; hover one for its price, stats and number of games.', 'Eşyalar alınma sıklığına göre dizili. Fiyat, stat ve maç sayısı için üzerine gel.')}</p>${sorry(r)}`;
   augList();
 }
 
@@ -167,7 +167,7 @@ async function modeBuildView(my, mode, slug) {
    'w3',
  )}<div id="as" class="w3 g3" hidden></div>
  ${box(X('Best partners', 'En iyi ortaklar'), `<div class="rest" style="margin:0">${D.team.map(x => `<a class="mini" href="#/arena/${M.champs[x[0]]?.s}" title="${esc(nm(x[0]))}\n${games(x[5])}">${face(x[0], 56)}${f(x[1])}</a>`).join('')}</div>`, 'w3')}</div>
- <p class="note">${X('Percentages show how often each is picked. Data: Lolalytics and OP.GG.', 'Yüzdeler ne sıklıkla seçildiğini gösterir. Veri: Lolalytics ve OP.GG.')}</p>${sorry(r)}`;
+ <p class="note">${X('Percentages show how often each is picked.', 'Yüzdeler ne sıklıkla seçildiğini gösterir.')}</p>${sorry(r)}`;
     const m = (await more)?.data;
     if (my != seq) return;
     $('#aa').innerHTML = m?.augs.length ? augTop(m.augs) : '';
@@ -223,7 +223,7 @@ async function modeBuildView(my, mode, slug) {
      ),
    )
    .join('')}</div>
- <p class="note">${X('Data: Lolalytics, normal ARAM only. ARAM: Mayhem has its own page.', 'Veri: Lolalytics, sadece normal ARAM. ARAM: Mayhem’in kendi sayfası var.')}</p>${sorry(r)}`;
+ <p class="note">${X('Normal ARAM only. ARAM: Mayhem has its own page.', 'Sadece normal ARAM. ARAM: Mayhem’in kendi sayfası var.')}</p>${sorry(r)}`;
 }
 const COST = ['', '#9aa3b0', '#4fb27a', '#4d8fe0', '#b661d6', '#e5b454'];
 async function tftView(my) {
@@ -242,5 +242,5 @@ async function tftView(my) {
             '',
           )}</div><div class="nums"><div><b>${f(d.place, 2)}</b><span class="m">${X('avg place', 'ort. sıra')}</span></div><div><b>${pc(d.top4, 0)}</b><span class="m">top 4</span></div><div><b>${pc(d.win, 0)}</b><span class="m">${X('wins', 'birinci')}</span></div></div></div>`,
     )
-    .join('')}<p class="note">${X('Data: OP.GG, last three days, Platinum and above.', 'Veri: OP.GG, son üç gün, Platinum ve üstü.')}</p>`;
+    .join('')}<p class="note">${X('Last three days, Platinum and above.', 'Son üç gün, Platinum ve üstü.')}</p>`;
 }

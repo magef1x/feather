@@ -68,9 +68,7 @@ const lpSpans = P => {
 };
 const lpTag = x => (x?.n == 1 ? `<b class="lpd ${cl(x.d)}">${sg(x.d, 0)} LP</b>` : '');
 const lpGroup = x =>
-  x?.n > 1
-    ? `<p class="lpg"><b class="${cl(x.d)}">${sg(x.d, 0)} LP</b> ${X(`over the ${x.n} ranked games below. OP.GG did not look in between`, `alttaki ${x.n} dereceli maçın toplamı. OP.GG arada bakmamış`)}</p>`
-    : '';
+  x?.n > 1 ? `<p class="lpg"><b class="${cl(x.d)}">${sg(x.d, 0)} LP</b> ${X(`over ${x.n} ranked games`, `${x.n} dereceli maçta`)}</p>` : '';
 
 const spark = (L, up) => {
   const lo = Math.min(...L),
@@ -116,13 +114,45 @@ const ring = s => {
     c = s.op_score_rank == 1 ? 'mix' : v >= 6 ? 'good' : v >= 4 ? 'm' : 'bad';
   return `<span class="ring" style="--p:${v * 10};--c:var(--${c})" title="${X('OP.GG score', 'OP.GG puanı')} ${f(v)}, ${s.op_score_rank}/10"><b>${f(v)}${s.op_score_rank ? `<small>${nth(s.op_score_rank)}</small>` : ''}</b></span>`;
 };
-const rankCard = x => {
+const SEASON = {
+  31: 'S2025',
+  29: 'S2024 S3',
+  27: 'S2024 S2',
+  25: 'S2024 S1',
+  23: 'S2023 S2',
+  21: 'S2023 S1',
+  19: 'S2022',
+  17: 'S2021',
+  15: 'S2020',
+  13: 'S9',
+  11: 'S8',
+};
+const rankLP = t => `<span style="color:${RC[t.tier]}">${rk(t)}</span>${t.lp == null ? '' : ` <span class="m">${kn(t.lp)} LP</span>`}`;
+/** Highest rank this season, and how old the rank is */
+const peak = (x, D) => {
+  const t = /SOLO/.test(x.game_type) && D?.current_season_high_tiers?.rank_entries?.find(y => y.game_type == x.game_type)?.high_rank_info;
+  return t?.tier
+    ? `<p class="pkr"><span class="m">${X('Peak', 'En yüksek')}</span> ${rankLP(t)}${D.updated_at ? `<small>${X('Updated', 'Güncellendi:')} ${ago(D.updated_at)}</small>` : ''}</p>`
+    : '';
+};
+const seasons = D => {
+  const L = (D.previous_seasons || []).filter(x => x.tier_info?.tier),
+    high = id =>
+      (D.previous_season_tiers || []).find(x => x.season_id == id)?.rank_entries?.find(x => /SOLO/.test(x.game_type))?.high_rank_info;
+  return L.length
+    ? `<div class="panel"><p class="lab">${X('Past seasons', 'Geçmiş sezonlar')}</p><div class="ssn">${L.map(x => {
+        const h = high(x.season_id);
+        return `<div><span class="m">${SEASON[x.season_id] || 'S' + x.season_id}</span>${emblem(x.tier_info.tier, 26)}<span>${rankLP(x.tier_info)}${h?.tier && lpValue(h) > lpValue(x.tier_info) ? `<small>${X('Peak', 'En yüksek')} ${rk(h)}${h.lp == null ? '' : `, ${kn(h.lp)} LP`}</small>` : ''}</span></div>`;
+      }).join('')}</div></div>`
+    : '';
+};
+const rankCard = (x, D) => {
   const t = x.tier_info,
     n = (x.win || 0) + (x.lose || 0);
   if (!t?.tier)
     return `<div class="panel rank"><p class="lab" style="margin-bottom:2px">${Q(x.game_type)}</p><b class="m">${rk()}</b></div>`;
   const top = /MASTER|CHALL/.test(t.tier);
-  return `<div class="panel rank rc" style="--c:${RC[t.tier]}"><img class="em-big" src="/ranks/${t.tier.toLowerCase()}.png" alt=""><p class="lab" style="margin-bottom:2px">${Q(x.game_type)}</p><b class="rn-t">${rk(t)}</b><p class="lpx"><b>${t.lp ?? 0} LP</b> <span class="m">${x.win} ${X('W', 'G')} ${x.lose} ${X('L', 'M')}</span> <span class="${cl(wp(x.win, n) - 50)}">${pc(wp(x.win, n), 0)}</span></p>${top ? '' : `<div class="prog" title="${X('LP to the next division', 'Sonraki kümeye LP')}: ${Math.max(0, 100 - (t.lp || 0))}"><i style="width:${Math.min(100, t.lp || 0)}%"></i></div>`}</div>`;
+  return `<div class="panel rank rc" style="--c:${RC[t.tier]}"><img class="em-big" src="/ranks/${t.tier.toLowerCase()}.png" alt=""><p class="lab" style="margin-bottom:2px">${Q(x.game_type)}</p><b class="rn-t">${rk(t)}</b><p class="lpx"><b>${t.lp ?? 0} LP</b> <span class="m">${x.win} ${X('W', 'G')} ${x.lose} ${X('L', 'M')}</span> <span class="${cl(wp(x.win, n) - 50)}">${pc(wp(x.win, n), 0)}</span></p>${top ? '' : `<div class="prog" title="${X('LP to the next division', 'Sonraki kümeye LP')}: ${Math.max(0, 100 - (t.lp || 0))}"><i style="width:${Math.min(100, t.lp || 0)}%"></i></div>`}${peak(x, D)}</div>`;
 };
 const roles = G => {
   const R = {};
@@ -153,28 +183,6 @@ const miniGame = (g, lp) => {
   return `<a class="mg ${r}" href="${esc(plink(S.main))}">${face(g.p.champion_id, 40)}<span><b>${s.kill}/<i>${s.death}</i>/${s.assist}</b><small>${f(kda(s))} KDA</small></span><span>${lpTag(lp) || `<b>${r == 'w' ? X('Win', 'Galibiyet') : r ? X('Loss', 'Mağlubiyet') : 'Remake'}</b>`}<small>${Q(g.game_type).replace('/Duo', '')}, ${ago(g.created_at)}</small></span>${ring(s)}</a>`;
 };
 
-/** Says so when OP.GG has not seen the newest ranked game, since LP is old until someone updates the profile there */
-function staleLP(who, D, G) {
-  const g = G.find(isSolo);
-  if (!g || !D.updated_at || endOf(g) <= +new Date(D.updated_at)) return '';
-  return `<div class="panel stale"><span>${X('OP.GG has not counted your newest games yet, so LP is from', 'OP.GG son maçlarını henüz saymadı, LP şu zamandan:')} ${ago(D.updated_at)}. ${X('Press Update there. It can take a few minutes to arrive here.', 'Orada Güncelle’ye bas. Buraya gelmesi birkaç dakika sürebilir.')}</span><button class="btn" data-opgg="${esc(JSON.stringify([who.region, who.name, who.tag]))}">${X('Open OP.GG', 'OP.GG’yi aç')}</button></div>`;
-}
-let backFrom = 0;
-document.addEventListener('click', e => {
-  const b = e.target.closest('[data-opgg]');
-  if (!b) return;
-  backend.openProfile(...JSON.parse(b.dataset.opgg));
-  backFrom = Date.now();
-});
-// Back from OP.GG: read the profile again
-addEventListener('focus', async () => {
-  if (Date.now() - backFrom > 15 * 6e4 || Date.now() - backFrom < 3000) return;
-  const p = route().a[0] == 'p' ? S.last : S.main;
-  if (!p || !['p', '', undefined].includes(route().a[0])) return;
-  await ask('player', { region: p.region, name: p.name, tag: p.tag, fresh: 1 }).catch(() => {});
-  render();
-});
-
 // ---------- home with an account ----------
 function dashboard(me, D) {
   const G = playable(D),
@@ -194,7 +202,7 @@ function dashboard(me, D) {
  ${statTiles(G)}${G.length > 5 ? `<p class="note">${tilesNote()}</p>` : ''}</div>
  ${P.length > 1 ? `<div class="panel lpp">${lpSpans(P)}${lpChart(P)}</div>` : ''}
  <div class="two"><div class="panel" id="lbx"></div><div class="panel">${C.length ? `<h2>${X('Your champions', 'Şampiyonların')}</h2>${champCards(C)}` : ''}${roles(G)}</div></div>
- </div><div>${solo ? rankCard(solo) : ''}${staleLP(me, D, G)}
+ </div><div>${solo ? rankCard(solo, D) : ''}
  <div class="mgs">${G.slice(0, 10)
    .map(g => miniGame(g, lp.get(g.id)))
    .join('')}<a class="btn" href="${esc(plink(me))}">${X('All games', 'Tüm maçlar')}</a></div>
@@ -259,7 +267,7 @@ async function ladderView(my, more) {
   const rows = data.players.map(p => lbRow(p, r, true)).join('');
   if (more) $('#lbl').insertAdjacentHTML('beforeend', rows);
   else
-    app.innerHTML = `<div class="row wrap" style="margin:14px 0"><h1 style="font-size:34px">${X('Leaderboard', 'Sıralama')}</h1><span class="m">${REGION_NAMES()[r]}, Solo/Duo</span><div class="end">${cuts(data.cut)}</div></div>${tabs(Object.fromEntries(Object.keys(TAG).map(k => [k, flag(k, 20) + k.toUpperCase()])), r, 'lb')}<div class="panel full" id="lbl">${rows}</div><button class="btn" id="lbm" data-lbmore style="width:100%;margin-top:10px">${X('Show more', 'Daha fazla göster')}</button><p class="note">${X('Data: OP.GG. The LP needed for Challenger and Grandmaster changes every day.', 'Veri: OP.GG. Challenger ve Grandmaster sınırı her gün değişir.')}</p>`;
+    app.innerHTML = `<div class="row wrap" style="margin:14px 0"><h1 style="font-size:34px">${X('Leaderboard', 'Sıralama')}</h1><span class="m">${REGION_NAMES()[r]}, Solo/Duo</span><div class="end">${cuts(data.cut)}</div></div>${tabs(Object.fromEntries(Object.keys(TAG).map(k => [k, flag(k, 20) + k.toUpperCase()])), r, 'lb')}<div class="panel full" id="lbl">${rows}</div><button class="btn" id="lbm" data-lbmore style="width:100%;margin-top:10px">${X('Show more', 'Daha fazla göster')}</button><p class="note">${X('The LP needed for Challenger and Grandmaster changes every day.', 'Challenger ve Grandmaster sınırı her gün değişir.')}</p>`;
   $('#lbm').hidden = data.players.length < 100 || lbPage >= 10;
 }
 document.addEventListener('click', async e => {

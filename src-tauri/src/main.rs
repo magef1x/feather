@@ -137,14 +137,6 @@ fn hotkey(app: AppHandle, key: String) -> Result<(), String> {
     keys.register(key).map_err(|_| "Another app already uses this key".into())
 }
 
-/// Opens a player's OP.GG page in the browser. The page can only choose the player, never the address.
-#[tauri::command]
-fn open_profile(region: String, name: String, tag: String) -> Result<(), String> {
-    let mut url = Url::parse("https://op.gg/lol/summoners").expect("fixed address");
-    url.path_segments_mut().expect("https address").push(&region).push(&format!("{name}-{tag}"));
-    tauri_plugin_opener::open_url(url.as_str(), None::<&str>).map_err(|e| e.to_string())
-}
-
 #[tauri::command]
 fn window_button(window: WebviewWindow, button: String) {
     let _ = match button.as_str() {
@@ -206,7 +198,7 @@ fn main() {
         .manage(Web(web))
         .manage(Live(game))
         .invoke_handler(tauri::generate_handler![
-            http, live, version, check_update, install_update, on_top, hotkey, open_profile, window_button
+            http, live, version, check_update, install_update, on_top, hotkey, window_button
         ])
         // The window starts hidden so nobody sees it empty
         .on_page_load(|view, load| {

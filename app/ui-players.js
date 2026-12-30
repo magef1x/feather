@@ -280,17 +280,20 @@ async function playerView(my, region, name, tag, fresh) {
     D = j.data;
   } catch (e) {
     if (my != seq) return;
-    app.innerHTML = `<div style="padding:50px 0"><h1 style="font-size:32px">${esc(name)}<span class="m">#${esc(tag)}</span></h1><p style="margin:10px 0 18px">${esc(e.message)}.${e.raw == 'Player not found' ? ' ' + X('Check the tag, or try another region:', 'Etiketi kontrol et ya da başka bölge dene:') : ''}</p>${
-      e.raw == 'Player not found'
+    const gone = e.raw == 'Player not found';
+    app.innerHTML = oops(
+      gone ? X(`No player called ${name}#${tag}`, `${name}#${tag} diye biri yok`) : e.message,
+      gone ? X('Check the tag, or look in another region.', 'Etiketi kontrol et ya da başka bölgeye bak.') : '',
+      gone
         ? `<div class="tabs">${Object.keys(TAG)
             .filter(k => k != region)
             .map(
               k =>
-                `<a href="${esc(plink({ region: k, name, tag: tag.toUpperCase() == TAG[region] ? TAG[k] : tag }))}">${k.toUpperCase()}</a>`,
+                `<a href="${esc(plink({ region: k, name, tag: tag.toUpperCase() == TAG[region] ? TAG[k] : tag }))}">${flag(k, 20)}${k.toUpperCase()}</a>`,
             )
             .join('')}</div>`
-        : `<button class="btn" data-retry>${X('Try again', 'Yeniden dene')}</button>`
-    }</div>`;
+        : undefined,
+    );
     return;
   }
   if (my != seq) return;
@@ -314,10 +317,9 @@ async function playerView(my, region, name, tag, fresh) {
       { kill: 0, death: 0, assist: 0 },
     );
   const lpg = lpByGame(me, D, G);
-  const past = (D.previous_seasons || []).filter(x => x.tier_info?.tier).slice(0, 4);
   app.innerHTML = `<div class="who">${icon(ic, 96)}<div><h1>${esc(me.name)}<span class="m">#${esc(me.tag)}</span></h1><p class="m" style="margin-top:4px">${region.toUpperCase()}, ${X('level', 'seviye')} ${D.level ?? '?'}${D.ladder_rank?.rank ? `, ${X('ladder', 'sıralama')} #${kn(D.ladder_rank.rank)}` : ''}</p></div><div class="row end"><button class="btn ${S.main && pk(S.main) == pk(me) ? 'on' : ''}" data-main>${S.main && pk(S.main) == pk(me) ? X('My account', 'Benim hesabım') : X('This is me', 'Bu benim')}</button><button class="btn ${fav ? 'on' : ''}" data-fav="1">${fav ? '★ ' + X('Saved', 'Kayıtlı') : '☆ ' + X('Save', 'Kaydet')}</button><button class="btn" data-pfresh>${X('Refresh', 'Yenile')}</button></div></div>
- <div class="prof"><div>${L.map(rankCard).join('')}${roles(G) ? `<div class="panel"><p class="lab">${X('Lanes', 'Koridorlar')}</p>${roles(G)}</div>` : ''}
- ${past.length ? `<div class="panel"><p class="lab">${X('Past seasons', 'Geçmiş sezonlar')}</p><div class="row wrap" style="gap:6px 14px">${past.map(x => `<span style="color:${RC[x.tier_info.tier] || 'inherit'};font-weight:600">${rk(x.tier_info)}</span>`).join('')}</div></div>` : ''}
+ <div class="prof"><div>${L.map(x => rankCard(x, D)).join('')}${roles(G) ? `<div class="panel"><p class="lab">${X('Lanes', 'Koridorlar')}</p>${roles(G)}</div>` : ''}
+ ${seasons(D)}
  ${
    C.length
      ? `<div class="panel"><p class="lab">${X('Most played this season', 'Bu sezon en çok oynadıkları')}</p>${C.slice(0, 8)
@@ -330,7 +332,7 @@ async function playerView(my, region, name, tag, fresh) {
          )}<button class="btn" style="width:100%;margin-top:12px" data-usepool="${C.slice(0, 8).map(c => c.id)}">${X('Use these as my pool', 'Bunları havuzuma ekle')}</button></div>`
      : ''
  }</div>
- <div>${staleLP(me, D, G)}<div class="panel lpp">${lpSpans(lpPoints(me, D))}${lpChart(lpPoints(me, D))}</div>${done.length ? `<div class="panel"><div class="row wrap" style="gap:10px 34px"><h2>${X(done.length == 1 ? 'Last game' : `Last ${done.length} games`, `Son ${done.length} maç`)}</h2><span><b class="${cl(wp(w, done.length) - 50)}">${pc(wp(w, done.length), 0)}</b> <span class="m">${w} ${X('W', 'G')} ${done.length - w} ${X('L', 'M')}</span></span><span><b>${f(kda(sum), 2)}</b> <span class="m">KDA</span></span></div>${statTiles(G)}${done.length > 5 ? `<p class="note">${tilesNote()}</p>` : ''}</div>` : ''}
+ <div><div class="panel lpp">${lpSpans(lpPoints(me, D))}${lpChart(lpPoints(me, D))}</div>${done.length ? `<div class="panel"><div class="row wrap" style="gap:10px 34px"><h2>${X(done.length == 1 ? 'Last game' : `Last ${done.length} games`, `Son ${done.length} maç`)}</h2><span><b class="${cl(wp(w, done.length) - 50)}">${pc(wp(w, done.length), 0)}</b> <span class="m">${w} ${X('W', 'G')} ${done.length - w} ${X('L', 'M')}</span></span><span><b>${f(kda(sum), 2)}</b> <span class="m">KDA</span></span></div>${statTiles(G)}${done.length > 5 ? `<p class="note">${tilesNote()}</p>` : ''}</div>` : ''}
  ${
    G.map((g, i) => {
      const newDay = !i || dayKey(G[i - 1].created_at) != dayKey(g.created_at),
@@ -351,7 +353,7 @@ async function playerView(my, region, name, tag, fresh) {
    }).join('') ||
    `<div class="panel m">${D.gamesFailed ? X('Match history could not be loaded. Press Refresh.', 'Maç geçmişi alınamadı. Yenile’ye bas.') : X('No recent games.', 'Yakın zamanda maç yok.')}</div>`
  }
- <p class="m" style="font-size:13px;margin-top:8px">${X('Player data: OP.GG', 'Oyuncu verisi: OP.GG')}</p></div></div>`;
+ </div></div>`;
 }
 async function gameView(b) {
   const n = b.nextElementSibling;

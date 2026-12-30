@@ -83,7 +83,7 @@ const ERR = {
   'This copy is a git clone. Run git pull instead': 'Bu kopya git ile indirilmiş. git pull komutunu kullan',
   'Feather is already up to date': 'Feather zaten güncel',
 };
-const err = m => (TR && ERR[m]) || m;
+const err = m => (/^[\w.]+ \d{3}$/.test(m) ? X('The statistics could not be loaded', 'İstatistikler yüklenemedi') : (TR && ERR[m]) || m);
 const S = Object.assign(
   {
     tier: 'emerald_plus',
@@ -256,7 +256,10 @@ function finder(inp, drop, go, fast) {
 const art = (id, k) =>
   `<img src="${CI}champion/${k}/${esc(M.champs[id]?.i)}_0.jpg" alt="" data-fb="${dd()}champion/${esc(M.champs[id]?.i)}.png">`;
 const face = (id, s) => im(dd() + 'champion/' + (M.champs[id]?.i || '') + '.png', nm(id), s, 'face');
-const fail = e => `<p>${esc(e.message)}. <button data-retry><u>${X('Try again', 'Yeniden dene')}</u></button></p>`;
+/** The one look for errors and empty pages: a title, a line of help and what to do next */
+const oops = (title, text = '', next = `<button class="btn main" data-retry>${X('Try again', 'Yeniden dene')}</button>`, id = 0) =>
+  `<div class="panel oops">${id ? `<div class="oa">${art(id, 'splash')}</div>` : '<img src="/icon.svg" width="54" height="54" alt="">'}<div><h2>${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ''}<div class="row wrap">${next}</div></div></div>`;
+const fail = e => oops(e.message);
 const tabs = (o, on, at) =>
   `<div class="tabs">${Object.entries(o)
     .map(([k, v]) => `<button data-${at}="${k}" class="${k == on ? 'on' : ''}">${v}</button>`)

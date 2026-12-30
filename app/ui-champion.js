@@ -30,22 +30,51 @@ function line(d, y, lab, fm) {
   return `<svg viewBox="0 0 600 150" role="img" aria-label="${lab}"><g stroke="var(--up)"><path d="M42 ${Y(lo)}H590M42 ${Y(hi)}H590"/></g><text x="0" y="${Y(hi) + 4}">${f(hi)}</text><text x="0" y="${Y(lo) + 4}">${f(lo)}</text><polyline fill="none" stroke="var(--t)" stroke-width="2" stroke-linejoin="round" points="${a.map((v, i) => X(i) + ',' + Y(v)).join(' ')}"/>${a.map((v, i) => `<circle cx="${X(i)}" cy="${Y(v)}" r="7" fill="transparent"><title>${esc(d[i])}: ${pc(v, 2)}</title></circle>`).join('')}${fm(X)}</svg>`;
 }
 
+// Not enough games for a build: say so, and offer the lanes that do have one
+async function tooFew(my, id, vid, lane, H) {
+  const main = await api('champion/' + M.champs[id].s).catch(() => null);
+  if (my != seq) return;
+  const share = main?.data.lanes || {},
+    best = main?.data.header.lane,
+    text = H?.n
+      ? X(
+          `Only ${kn(H.n)} games with these filters, too few for a reliable build.`,
+          `Bu filtrelerle sadece ${kn(H.n)} maç var, güvenilir bir build için az.`,
+        )
+      : X('There are no games with these filters.', 'Bu filtrelerle hiç maç yok.');
+  ambc(id);
+  document.title = nm(id) + ' – Feather';
+  app.innerHTML = oops(
+    vid
+      ? X(`${nm(id)} rarely meets ${nm(vid)}`, `${nm(id)} ile ${nm(vid)} nadiren karşılaşıyor`)
+      : X(`${nm(id)} is rarely played in this lane`, `${nm(id)} bu koridorda nadiren oynanıyor`),
+    text,
+    vid
+      ? `<a class="btn main" href="${link(id, lane)}">${X('General build', 'Genel build')}</a>`
+      : LS.filter(l => share[l] >= 3)
+          .sort((a, b) => share[b] - share[a])
+          .map(
+            l => `<a class="btn ${l == best ? 'main' : ''}" href="${link(id, l)}">${LN[l]} <span class="m">${pc(share[l], 0)}</span></a>`,
+          )
+          .join('') || `<button class="btn main" data-retry>${X('Try again', 'Yeniden dene')}</button>`,
+    id,
+  );
+}
 async function champView(my, slug, vs, lane) {
   const id = bySlug[slug],
     vid = vs && bySlug[vs];
   if (!id || (vs && !vid)) throw Error(X('No such champion', 'Böyle bir şampiyon yok'));
-  const r = await api('champion/' + slug + (vs ? '/' + vs : ''), { lane });
+  let r;
+  try {
+    r = await api('champion/' + slug + (vs ? '/' + vs : ''), { lane });
+  } catch (e) {
+    if (!/ 404$|few games|enough games|No data for/.test(e.raw)) throw e;
+  }
   if (my != seq) return;
+  if (!r?.data.summary) return tooFew(my, id, vid, lane, r?.data.header);
   const D = r.data,
     H = D.header,
     L = H.lane;
-  if (!D.summary)
-    throw Error(
-      X(
-        `${nm(id)} has only ${kn(H.n)} games against ${nm(vid)} (${pc(H.wr)} win rate). That is too few for a build`,
-        `${nm(id)}, ${nm(vid)} karşısında yalnızca ${kn(H.n)} maç oynamış (${pc(H.wr)} kazanma). Build çıkarmaya yetmiyor`,
-      ),
-    );
   curLane = L;
   chrome();
   ambc(id);

@@ -147,7 +147,6 @@ export function connect(n) {
     version: n.version,
     onTop: on => n.onTop(!!on),
     hotkey: key => n.hotkey(key),
-    openProfile: (region, name, tag) => n.openProfile(region, name, tag),
     async ask(path, params = {}) {
       try {
         return await route(path, params);

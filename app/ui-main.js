@@ -31,12 +31,7 @@ async function render() {
     else if (isDraft()) await draftView(my);
     else await homeView(my);
   } catch (e) {
-    if (my == seq)
-      app.innerHTML =
-        fail(e) +
-        (a[2] == 'vs' && bySlug[a[1]]
-          ? `<p style="margin-top:12px"><a href="${link(bySlug[a[1]], q.get('lane'))}"><u>${X('Open the general ', '') + esc(nm(bySlug[a[1]])) + X(' build', ' genel build’ini aç')}</u></a></p>`
-          : '');
+    if (my == seq) app.innerHTML = fail(e);
   } finally {
     if (my == seq) app.classList.remove('busy');
   }

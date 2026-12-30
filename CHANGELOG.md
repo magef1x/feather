@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.4.0
+
+- Every past season with its rank and LP, and your highest rank
+- A proper page when a champion is rarely played in a lane, with the lanes that do have a build
+- One look for every error message
+- Data credits moved to Settings
+
 ## 2.3.0
 
 - The LP chart has many more points from the start, and shows your gain over the last 7 and 30 days

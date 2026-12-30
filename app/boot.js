@@ -13,7 +13,6 @@ if (tauri) {
     installUpdate: () => call('install_update'),
     onTop: on => call('on_top', { on }),
     hotkey: key => call('hotkey', { key }),
-    openProfile: (region, name, tag) => call('open_profile', { region, name, tag }),
   };
   document.body.classList.add('native');
   document.querySelector('#bar').hidden = false;
@@ -35,7 +34,6 @@ if (tauri) {
     },
     onTop: () => {},
     hotkey: async () => {},
-    openProfile: (region, name, tag) => window.open(`https://op.gg/lol/summoners/${region}/${encodeURIComponent(name + '-' + tag)}`),
   };
 }
 window.backend = connect(native);

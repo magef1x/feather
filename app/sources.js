@@ -246,6 +246,11 @@ export async function player(region, game_name, tag_line, light) {
       S + 'league_stats[].tier_info.{tier,division,lp}',
       S + 'previous_seasons[].season_id',
       S + 'previous_seasons[].tier_info.{tier,division,lp}',
+      S + 'previous_season_tiers[].{season_id}',
+      S + 'previous_season_tiers[].rank_entries[].{game_type}',
+      S + 'previous_season_tiers[].rank_entries[].high_rank_info.{tier,division,lp}',
+      S + 'current_season_high_tiers.rank_entries[].{game_type}',
+      S + 'current_season_high_tiers.rank_entries[].high_rank_info.{tier,division,lp}',
       S + 'most_champions.champion_stats[].{id,play,win,lose,kill,death,assist}',
     ]),
     light

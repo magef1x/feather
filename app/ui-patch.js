@@ -99,9 +99,8 @@ async function patchView(my, want) {
      )
      .join('') || `<p class="m">${X('No gameplay changes listed for this patch.', 'Bu yamada oynanış değişikliği yok.')}</p>`
  }
- ${wikiCredit}${sorry(r)}</div>`;
+ ${sorry(r)}</div>`;
 }
-const wikiCredit = `<p class="m" style="font-size:13px;margin-top:18px">League of Legends Wiki, CC BY-SA 4.0</p>`;
 
 async function champHistory(id) {
   const box = $('#hist');
@@ -121,7 +120,7 @@ async function champHistory(id) {
                 .filter(Boolean)
                 .join(', '),
             )}</span></summary>${changes(b.groups)}</details>`,
-        ).join('') + wikiCredit
+        ).join('')
       : `<p class="m">${X('No recorded changes.', 'Kayıtlı değişiklik yok.')}</p>`;
   } catch (e) {
     if (box.isConnected) box.innerHTML = `<p class="m">${esc(e.message)}</p>`;
