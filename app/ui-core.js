@@ -51,8 +51,11 @@ function setLang() {
   PH = {
     enemies: [X('Type enemies: yas lee jinx', 'Rakipleri yaz: yas lee jinx'), X('Enemies', 'Rakipler')],
     allies: [X('Type your team: ahri leona', 'Takımını yaz: ahri leona'), X('Your team', 'Takımın')],
-    bans: [X('Type bans', 'Banları yaz'), X('Bans', 'Banlar')],
-    used: [X('Champions from earlier games', 'Önceki maçlarda oynananlar'), X('Fearless', 'Fearless')],
+    bans: [X('Banned in this game', 'Bu maçta banlananlar'), X('Bans', 'Banlar')],
+    used: [
+      X('Fearless series only: picks here can’t be played again', 'Sadece Fearless seride: burada olan tekrar seçilemez'),
+      X('Played earlier', 'Önceki maçlar'),
+    ],
   };
   $('#q').placeholder = X('Search', 'Ara');
   $('#q').setAttribute('aria-label', X('Search player#tag or champion', 'Oyuncu#etiket veya şampiyon ara'));

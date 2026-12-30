@@ -44,9 +44,28 @@ function guess(ids, shares, locks, lanes) {
 const taken = () => [...S.enemies, ...S.allies, ...S.bans, ...S.used];
 function add(k, id) {
   if (!taken().includes(id) && S[k].length < MAX[k]) S[k].push(id);
+  askOwn = false;
   sel = 0;
   save();
   draftView(++seq);
+}
+// Fearless series: everything both teams picked is closed from now on, the rest starts over.
+// Your own pick is never typed into the draft, so the Fearless field asks for it next.
+let askOwn = false;
+function nextGame() {
+  Object.assign(S, {
+    used: [...new Set([...S.used, ...S.allies, ...S.enemies])].slice(0, MAX.used),
+    enemies: [],
+    allies: [],
+    bans: [],
+    locks: {},
+    alocks: {},
+  });
+  sel = 0;
+  askOwn = true;
+  save();
+  draftView(++seq);
+  $('#i-used')?.focus();
 }
 function drop(k, id) {
   S[k] = S[k].filter(x => x != id);
@@ -60,7 +79,7 @@ async function draftView(my) {
     lane = S.lane,
     keys = comp ? ['allies', 'enemies', 'bans', 'used'] : ['enemies'];
   if ($('#dv')?.dataset.p != S.play) {
-    app.innerHTML = `<div id="dv" data-p="${S.play}" class="${comp ? 'comp' : ''}">${keys.map(k => `<div class="foe ${k == 'used' ? 'bans' : k}"><span class="m" id="l-${k}" style="padding-top:16px">${PH[k][1]}</span><div id="s-${k}" style="display:contents"></div><div class="find"><input id="i-${k}" autocomplete="off" aria-label="${PH[k][1]}, ${X('add', 'ekle')}"><div class="drop" id="d-${k}"></div></div></div>`).join('')}</div><p class="how" id="how"></p>${comp ? '<div class="banrow" id="bn"></div>' : ''}<div id="pk"></div>`;
+    app.innerHTML = `<div id="dv" data-p="${S.play}" class="${comp ? 'comp' : ''}">${keys.map(k => `<div class="foe ${k == 'used' ? 'bans' : k}"><span class="m" ${k == 'used' ? `title="${X('Fearless is a best of 3 or 5 where a champion can be played once in the whole series. Playing a single game? Leave this empty.', 'Fearless, bir şampiyonun tüm seride bir kez oynanabildiği BO3 ya da BO5 formatıdır. Tek maç oynuyorsan boş bırak.')}"` : ''} id="l-${k}" style="padding-top:16px">${PH[k][1]}</span><div id="s-${k}" style="display:contents"></div><div class="find"><input id="i-${k}" autocomplete="off" aria-label="${PH[k][1]}, ${X('add', 'ekle')}"><div class="drop" id="d-${k}"></div></div></div>`).join('')}</div><p class="how" id="how"></p>${comp ? '<div class="banrow" id="bn"></div>' : ''}<div id="pk"></div>`;
     for (const k of keys)
       finder($('#i-' + k), $('#d-' + k), id => add(k, id), {
         undo() {
@@ -94,7 +113,14 @@ async function draftView(my) {
   let t;
   for (const k of keys) {
     const i = $('#i-' + k);
-    i.placeholder = S[k].length ? (k == 'bans' || k == 'used' ? X('Add', 'Ekle') : X('Next', 'Sıradaki')) : PH[k][0];
+    i.placeholder =
+      k == 'used' && askOwn
+        ? X('Your own pick', 'Senin pickin')
+        : S[k].length
+          ? k == 'bans' || k == 'used'
+            ? X('Add', 'Ekle')
+            : X('Next', 'Sıradaki')
+          : PH[k][0];
     i.parentNode.hidden = S[k].length >= MAX[k];
   }
   if (comp)
@@ -121,7 +147,7 @@ async function draftView(my) {
   };
   sides.forEach(slots);
   $('#fx').innerHTML =
-    `<button class="btn ${S.poolOnly ? 'on' : ''}" data-pool aria-pressed="${S.poolOnly}">${S.poolOnly ? X('★ My pool', '★ Havuzum') : X('☆ My pool', '☆ Havuzum')}</button>${keys.some(k => S[k].length) ? `<button class="btn" data-clear>${X('New draft', 'Yeni draft')}</button>` : ''}`;
+    `<button class="btn ${S.poolOnly ? 'on' : ''}" data-pool aria-pressed="${S.poolOnly}">${S.poolOnly ? X('★ My pool', '★ Havuzum') : X('☆ My pool', '☆ Havuzum')}</button>${comp && (S.allies.length || S.enemies.length) ? `<button class="btn" data-nextgame title="${X('Close these picks for the rest of the series', 'Bu pickleri serinin kalanı için kapat')}">${X('Next game', 'Sonraki maç')}</button>` : ''}${keys.some(k => S[k].length) ? `<button class="btn" data-clear>${comp && S.used.length ? X('New series', 'Yeni seri') : X('New draft', 'Yeni draft')}</button>` : ''}`;
   try {
     t = await api('tierlist', { lane });
   } catch (e) {

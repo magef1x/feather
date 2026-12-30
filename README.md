@@ -45,14 +45,14 @@ The big number is an estimated edge over an average pick, in percentage points:
 - plus how much better or worse than expected it does against each enemy
 - plus, in Competitive, how well it does with each teammate and how often pros pick it
 
-| | Solo Q | Competitive |
-|---|---|---|
-| Lane opponent | Counts double (change it in Settings) | Counts like any other enemy |
-| Team synergy | Not used | Used |
-| Bans | Not used | Own field, excluded, and bans are suggested too |
-| Fearless, champions from earlier games | Not used | Own field, excluded |
-| Team damage split | Not shown | Shown, with a warning if it is one-sided |
-| Default data | Emerald+, current patch | Master+, last 30 days |
+|                                     | Solo Q                                | Competitive                                     |
+| ----------------------------------- | ------------------------------------- | ----------------------------------------------- |
+| Lane opponent                       | Counts double (change it in Settings) | Counts like any other enemy                     |
+| Team synergy                        | Not used                              | Used                                            |
+| Bans                                | Not used                              | Own field, excluded, and bans are suggested too |
+| Played earlier, for Fearless series | Not used                              | Own field, excluded. Next game fills it for you |
+| Team damage split                   | Not shown                             | Shown, with a warning if it is one-sided        |
+| Default data                        | Emerald+, current patch               | Master+, last 30 days                           |
 
 Matchups with few games are pulled toward zero. The parts are simply added together, so use the number to rank picks and not as a predicted win rate. In Competitive, up to 3 points come from how often professional teams picked the champion in that lane in recent games, and a champion no team picked loses 3. The rest is high-rank solo queue data.
 
@@ -85,13 +85,13 @@ npm run app     # the real app
 npm test
 ```
 
-| Path | What it does |
-|---|---|
-| `app/sources.js` | Reads every outside service Feather uses |
-| `app/backend.js` | Checks requests and caches answers |
-| `app/ui-*.js` | One file per page. Plain scripts loaded in order by `index.html` |
+| Path                    | What it does                                                                |
+| ----------------------- | --------------------------------------------------------------------------- |
+| `app/sources.js`        | Reads every outside service Feather uses                                    |
+| `app/backend.js`        | Checks requests and caches answers                                          |
+| `app/ui-*.js`           | One file per page. Plain scripts loaded in order by `index.html`            |
 | `src-tauri/src/main.rs` | The window, the hotkey, updates, and the only code that can use the network |
-| `scripts/dev.mjs` | Stands in for the native side in a browser |
+| `scripts/dev.mjs`       | Stands in for the native side in a browser                                  |
 
 The page cannot reach the internet by itself. It asks the native side, which only connects to the services listed above. GitHub runs the tests on every push, and once a day checks that those services still answer in the expected format.
 

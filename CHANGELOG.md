@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.9.0
+
+- Fearless series in Competitive: Next game closes everything both teams picked and clears the draft, New series starts over
+- The Fearless field is now called Played earlier and says when to use it
+
 ## 2.8.1
 
 - Competitive draft: separate fields for bans and for Fearless champions from earlier games

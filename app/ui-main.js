@@ -107,7 +107,9 @@ document.addEventListener('click', e => {
   else if (d.rm) {
     const [k, i] = d.rm.split(':');
     drop(k, +i);
-  } else if ('clear' in d) {
+  } else if ('nextgame' in d) nextGame();
+  else if ('clear' in d) {
+    askOwn = false;
     Object.assign(S, { enemies: [], allies: [], bans: [], used: [], locks: {}, alocks: {} });
     sel = 0;
     save();
