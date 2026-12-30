@@ -11,7 +11,10 @@ function runeTree(s) {
     return t
       ? t.slots
           .slice(sec ? 1 : 0)
-          .map((z, i) => `<div>${z.map(r => im(CI + r.i, r.n, !sec && !i ? 46 : 34, ids.includes(r.id) ? '' : 'off')).join('')}</div>`)
+          .map(
+            (z, i) =>
+              `<div>${z.map(r => tipped(im(CI + r.i, r.n, !sec && !i ? 46 : 34, ids.includes(r.id) ? '' : 'off'), 'r', r.id)).join('')}</div>`,
+          )
           .join('')
       : '';
   };
@@ -54,11 +57,11 @@ async function champView(my, slug, vs, lane) {
   const num = (v, t, c = '') => `<div><b class="${c}">${v}</b><span class="m">${t}</span></div>`;
   app.innerHTML = `<div class="hero"><div class="art">${art(id, 'splash')}</div><div class="row wrap" style="align-items:end"><div><h1>${esc(nm(id))}</h1><p style="margin-top:10px;font-size:17px">${vid ? `${X('vs ', '') + esc(nm(vid)) + X('', ' karşısında')}. <a class="lnk" href="${link(id, L)}"><u>${X('General build', 'Genel build')}</u></a>` : H.tier != '?' ? `${badge(H.tier)} ${LN[L]}` : LN[L]} ${star(id)}</p></div>
  <div class="nums">${num(pc(H.wr), X('win rate', 'kazanma'), cl(H.wr - H.avgWr))}${vid ? num(sg(H.delta2), X('vs expected', 'beklenene göre'), cl(H.delta2)) : num(pc(H.pr), X('pick rate', 'seçilme')) + num(pc(H.br), X('ban rate', 'ban'))}${num(kn(H.n), X('games', 'maç'))}</div></div></div>
- ${tabs(MODE, S.mode, 'mode')}
- <div class="body">${runeTree(B.runes.set)}<div class="col"><div class="it">${g(X('Spells', 'Büyüler'), B.sums.ids.map(spell).join(''))}${g(X('Start', 'Başlangıç'), I.start.set.map(x => item(x, 38)).join(''))}${g(
+ <div class="row wrap" style="gap:10px">${vid ? '' : modeTabs(id, '')}${tabs(MODE, S.mode, 'mode')}</div>
+ <div class="body">${runeTree(B.runes.set)}<div class="col"><div class="it">${g(X('Spells', 'Büyüler'), B.sums.ids.map(x => spell(x)).join(''))}${g(X('Start', 'Başlangıç'), I.start.set.map(x => item(x, 38)).join(''))}${g(
    X('Core items', 'Ana eşyalar'),
    coreOf(I)
-     .map(x => item(x, 52))
+     .map(x => priced(x, 52))
      .join(''),
  )}</div>
  <div class="it">${[4, 5, 6].map(n => g(X('Item ' + n, n + '. eşya'), (I['item' + n] || []).map(one).join(''))).join('')}</div><div><p class="lab">${X('Skill order', 'Yetenek sırası')}</p><p style="font-size:20px">${esc([...(B.skillpriority?.id || '')].join(' › '))} <span class="m" style="font-size:15px;margin-left:14px;letter-spacing:.28em">${esc(letters(B))}</span></p></div></div></div>
@@ -75,7 +78,7 @@ async function champView(my, slug, vs, lane) {
          .slice(0, 6)
          .map(
            x =>
-             `<div title="${esc(M.items[x[0]])}, ${X('picked', 'seçilme')} ${pc(x[2])}, ${kn(x[3])} ${X('games', 'maç')}">${item(x[0], 34)}<span>${f(x[1])}</span></div>`,
+             `<div data-more="${X('Picked', 'Seçilme')} ${pc(x[2])}, ${kn(x[3])} ${X('games', 'maç')}">${item(x[0], 34)}<span>${f(x[1])}</span></div>`,
          )
          .join('')}</div>`,
    )

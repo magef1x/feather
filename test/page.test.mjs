@@ -5,7 +5,7 @@ import fs from 'node:fs';
 const read = f => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
 test('every file the page names exists', () => {
-  for (const [, f] of read('app/index.html').matchAll(/(?:src|href)="\/([\w.-]+)"/g))
+  for (const [, f] of read('app/index.html').matchAll(/(?:src|href)="\/([\w./-]+)"/g))
     assert.ok(fs.existsSync(new URL('../app/' + f, import.meta.url)), f);
 });
 

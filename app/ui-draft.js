@@ -275,7 +275,7 @@ const r_flex = r => r.share >= 15 && r.share <= 70;
 let qid = '';
 const star = id =>
   `<button class="lnk" data-star="${id}" aria-label="${X('My pool', 'Havuz')}" title="${S.pool.includes(id) ? X('Remove from my pool', 'Havuzundan çıkar') : X('Add to my pool', 'Havuzuna ekle')}">${S.pool.includes(id) ? '★' : '☆'}</button>`;
-const spell = x => im(dd() + 'spell/' + M.spells[x]?.i + '.png', M.spells[x]?.n, 38);
+const spell = (x, s = 38) => tipped(im(dd() + 'spell/' + M.spells[x]?.i + '.png', M.spells[x]?.n, s), 's', x);
 const coreOf = I => (I.core ? I.core.set : [I.item1, I.item2, I.item3].filter(Boolean).map(x => x.id));
 const letters = B => String(B.skillorder?.id || '').replace(/./g, c => 'QWER'[c - 1] || '');
 function strip(id, D, opp) {
@@ -284,7 +284,7 @@ function strip(id, D, opp) {
     s = B.runes.set,
     R = {};
   M.runes.forEach(t => t.slots.forEach(z => z.forEach(r => (R[r.id] = r))));
-  const rn = (x, k) => (R[x] ? im(CI + R[x].i, R[x].n, k, 'rn') : ''),
+  const rn = (x, k) => (R[x] ? tipped(im(CI + R[x].i, R[x].n, k, 'rn'), 'r', x) : ''),
     later = [...new Set([...(I.item4 || []), ...(I.item5 || [])].map(x => x.id))].filter(x => !coreOf(I).includes(x)).slice(0, 3);
   const g = (t, b) => `<div><p>${t}</p><div class="ic">${b}</div></div>`;
   return (
@@ -297,7 +297,7 @@ function strip(id, D, opp) {
         '<span class="gap"></span>' +
         s.mod.map(m => (MOD[m] ? im(CI + 'perk-images/StatMods/StatMods' + MOD[m][0] + 'Icon.png', MOD[m][1], 19, 'rn') : '')).join(''),
     ) +
-    g(X('Spells', 'Büyüler'), B.sums.ids.map(spell).join('')) +
+    g(X('Spells', 'Büyüler'), B.sums.ids.map(x => spell(x)).join('')) +
     g(
       X('Items', 'Eşyalar'),
       I.start.setUnique

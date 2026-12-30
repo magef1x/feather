@@ -1,5 +1,20 @@
 // Asks the real services whether they still answer in the format Feather expects. Runs once a day on GitHub.
-import { useNative, tierlist, champion, team, player, meta, esports, wiki, modeBuild, augments, tft } from '../app/sources.js';
+import {
+  useNative,
+  tierlist,
+  champion,
+  team,
+  player,
+  meta,
+  esports,
+  wiki,
+  modeBuild,
+  mayhem,
+  mayhemBuild,
+  arenaMore,
+  ladder,
+  tft,
+} from '../app/sources.js';
 
 process.env.NO_SERVER = '1';
 const { native } = await import('../scripts/dev.mjs');
@@ -23,7 +38,17 @@ const checks = {
     (await tierlist({}, 'arena')).rows.length > 100 &&
     !!(await modeBuild('aram', 'ahri')).summary.pick &&
     (await modeBuild('arena', 'ahri')).prismatic.length > 3,
-  'ARAM augments': async () => (await augments(103, 'en_US')).length > 5,
+  'ARAM: Mayhem': async () => {
+    const [all, one] = [await mayhem('en_US'), await mayhemBuild('ahri', 'en_US')];
+    return (
+      all.champs.length > 100 && all.augs.length > 100 && one.augs.length > 50 && one.items.single[1].length > 5 && one.spells.length > 1
+    );
+  },
+  'Arena augments': async () => (await arenaMore('ahri', 'en_US')).augs.length > 20,
+  Leaderboard: async () => {
+    const l = await ladder('euw', 1);
+    return l.players.length === 100 && l.players[0].lp > l.players[99].lp && l.cut.challenger.lp > l.cut.grandmaster.lp;
+  },
   'TFT comps': async () => (await tft('en_US'))[0].units.length > 3,
   'Riot Data Dragon': async () => Object.keys((await meta('en_US')).champs).length > 150,
 };

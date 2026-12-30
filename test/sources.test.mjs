@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decode, parseReply } from '../app/sources.js';
+import { decode, parseReply, pageLists, parseLadder } from '../app/sources.js';
 
 test('decode follows base-36 references, shared objects and cycles', () => {
   const objs = [{ row: '1', cid: '2', self: '0' }, { wr: '3', tags: '4' }, 103, 52.9, ['5', '5'], 'S+'];
@@ -31,4 +31,18 @@ test('parseReply reads nested classes, lists, strings and nulls', () => {
 
 test('parseReply rejects a cut-off reply', () => {
   assert.throws(() => parseReply('class R: data\n\nR([1,2'), /unexpected reply/);
+});
+
+test('pageLists reads the lists inside an OP.GG page', () => {
+  const push = t => `<script>self.__next_f.push([1,${JSON.stringify(t)}])</script>`;
+  const html = push('1:{"data":[{"id":1,"t":"a ] \\" }"},{"id":2}],"da') + push('ta":[[3]],"x":1}');
+  assert.deepEqual(pageLists(html, 'data'), [[{ id: 1, t: 'a ] " }' }, { id: 2 }], [[3]]]);
+});
+
+test('parseLadder reads one player', () => {
+  const td = t => `<td class="x">${t}</td>`;
+  const row = `<tr id="a">${td('1')}${td('<a href="/lol/summoners/euw/Two%20Words-T%C3%BCr"><img src="x/profileIcon77.jpg?v=1"/></a>')}${td('<div class="b">Challenger</div>')}${td('<div>1,234</div>')}${td('<a data-tooltip-content="Kai&#x27;Sa"></a>')}${td('99')}${td('<span>60<!-- -->W</span><span>40<!-- -->L</span>')}</tr>`;
+  assert.deepEqual(parseLadder(row), [
+    { rank: 1, name: 'Two Words', tag: 'Tür', icon: 77, pro: false, tier: 'CHALLENGER', lp: 1234, champs: ["Kai'Sa"], win: 60, lose: 40 },
+  ]);
 });

@@ -1,0 +1,250 @@
+// Detailed player pieces shared by the home page and profiles, and the leaderboard
+const POS = {
+  TOP: 'top',
+  JUNGLE: 'jungle',
+  MID: 'middle',
+  MIDDLE: 'middle',
+  ADC: 'bottom',
+  BOTTOM: 'bottom',
+  SUPPORT: 'support',
+  UTILITY: 'support',
+};
+const isSolo = g => /SOLO/.test(g.game_type),
+  counted = G => G.filter(g => /WIN|LOSE/.test(g.p.stats.result)),
+  endOf = g => +new Date(g.created_at) + g.game_length_second * 1000,
+  avg = L => L.reduce((a, b) => a + b, 0) / (L.length || 1);
+const teamKills = g => g.teams?.find(t => t.key == g.p.team_key)?.game_stat?.champion_kill || 0;
+
+/** LP for each game: Map of game id to { d, n }. OP.GG only knows the LP at the times it looked, so games between two looks share one number. */
+function lpByGame(who, D, G) {
+  const at = new Map();
+  for (const x of D.lp_histories || []) at.set(+new Date(x.created_at), lpValue(x.tier_info));
+  for (const x of S.lp[pk(who)] || []) if (x.u) at.set(x.t, x.v);
+  const now = lpValue((D.league_stats || []).find(x => /SOLO/.test(x.game_type))?.tier_info);
+  if (D.updated_at && now != null) at.set(+new Date(D.updated_at), now);
+  const P = [...at].filter(x => x[1] != null).sort((a, b) => a[0] - b[0]),
+    from = Math.min(...G.map(endOf)),
+    out = new Map();
+  for (let i = 1; i < P.length; i++) {
+    const [a, b] = [P[i - 1], P[i]];
+    // Games older than the loaded list could be missing from the count
+    if (a[0] < from) continue;
+    const L = counted(G)
+        .filter(g => isSolo(g) && endOf(g) > a[0] && endOf(g) <= b[0])
+        .sort((x, y) => endOf(y) - endOf(x)),
+      d = b[1] - a[1];
+    if (!L.length || (L.length == 1 && d * (L[0].p.stats.result == 'WIN' ? 1 : -1) < 0)) continue;
+    out.set(L[0].id, { d, n: L.length });
+  }
+  return out;
+}
+const lpTag = x =>
+  x
+    ? `<b class="lpd ${cl(x.d)}" ${x.n > 1 ? `title="${X(`Together over ${x.n} games`, `${x.n} maçın toplamı`)}"` : ''}>${sg(x.d, 0)} LP${x.n > 1 ? `<small>${x.n} ${X('games', 'maç')}</small>` : ''}</b>`
+    : '';
+
+const spark = (L, up) => {
+  const lo = Math.min(...L),
+    hi = Math.max(...L),
+    y = v => 29 - ((v - lo) / (hi - lo || 1)) * 24;
+  return `<svg class="sp" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><polyline points="${L.map((v, i) => `${(i / (L.length - 1 || 1)) * 100},${y(v).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--${up ? 'good' : 'bad'})" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
+};
+/** Six numbers of the last five games, each with its trend against the whole list */
+function statTiles(G) {
+  const L = counted(G)
+    .filter(g => g.game_length_second > 300 && !/ARENA/.test(g.game_type))
+    .reverse();
+  if (L.length < 6) return '';
+  const min = g => g.game_length_second / 60,
+    T = [
+      ['KDA', g => kda(g.p.stats), 1, v => f(v)],
+      [
+        X('Kill participation', 'Skora katılım'),
+        g => (teamKills(g) ? ((g.p.stats.kill + g.p.stats.assist) / teamKills(g)) * 100 : 0),
+        1,
+        v => pc(v, 0),
+      ],
+      [X('CS per min', 'CS/dk'), g => ((g.p.stats.minion_kill || 0) + (g.p.stats.neutral_minion_kill || 0)) / min(g), 1, v => f(v)],
+      [X('Damage per min', 'Hasar/dk'), g => (g.p.stats.total_damage_dealt_to_champions || 0) / min(g), 1, v => f(v, 0)],
+      [X('Gold per min', 'Altın/dk'), g => (g.p.stats.gold_earned || 0) / min(g), 1, v => f(v, 0)],
+      [X('Deaths', 'Ölüm'), g => g.p.stats.death, -1, v => f(v)],
+    ];
+  return `<div class="tiles">${T.map(([t, of, good, show]) => {
+    const V = L.map(of),
+      a = avg(V),
+      r = avg(V.slice(-5)),
+      up = (r - a) * good >= 0;
+    return `<div class="tile"><small>${t}</small><b>${show(r)}</b><span class="${up ? 'g' : 'b'}">${r >= a ? '▲' : '▼'} ${show(Math.abs(r - a))}</span>${spark(V, up)}</div>`;
+  }).join('')}</div>`;
+}
+const tilesNote = () => X('Last 5 games against your last 20', 'Son 5 maç, son 20 maçınla karşılaştırılıyor');
+
+/** OP.GG's score for a game, 0 to 10, drawn as a ring */
+const ring = s => {
+  if (!s.op_score && !s.op_score_rank) return '<span></span>';
+  const v = s.op_score,
+    c = s.op_score_rank == 1 ? 'mix' : v >= 6 ? 'good' : v >= 4 ? 'm' : 'bad';
+  return `<span class="ring" style="--p:${v * 10};--c:var(--${c})" title="${X('OP.GG score', 'OP.GG puanı')} ${f(v)}, ${s.op_score_rank}/10"><b>${f(v)}</b></span>`;
+};
+const rankCard = x => {
+  const t = x.tier_info,
+    n = (x.win || 0) + (x.lose || 0);
+  if (!t?.tier)
+    return `<div class="panel rank"><p class="lab" style="margin-bottom:2px">${Q(x.game_type)}</p><b class="m">${rk()}</b></div>`;
+  const top = /MASTER|CHALL/.test(t.tier);
+  return `<div class="panel rank rc" style="--c:${RC[t.tier]}"><img class="em-big" src="/ranks/${t.tier.toLowerCase()}.png" alt=""><p class="lab" style="margin-bottom:2px">${Q(x.game_type)}</p><b class="rn-t">${rk(t)}</b><p class="lpx"><b>${t.lp ?? 0} LP</b> <span class="m">${x.win} ${X('W', 'G')} ${x.lose} ${X('L', 'M')}</span> <span class="${cl(wp(x.win, n) - 50)}">${pc(wp(x.win, n), 0)}</span></p>${top ? '' : `<div class="prog" title="${X('LP to the next division', 'Sonraki kümeye LP')}: ${Math.max(0, 100 - (t.lp || 0))}"><i style="width:${Math.min(100, t.lp || 0)}%"></i></div>`}</div>`;
+};
+const roles = G => {
+  const R = {};
+  for (const g of counted(G)) {
+    const l = POS[g.p.position];
+    if (!l || /ARAM|ARENA/.test(g.game_type)) continue;
+    R[l] ??= { n: 0, w: 0 };
+    R[l].n++;
+    R[l].w += g.p.stats.result == 'WIN';
+  }
+  return Object.keys(R).length
+    ? `<div class="roles">${LS.map(l => {
+        const r = R[l];
+        return `<div class="${r ? '' : 'no'}" title="${LN[l]}">${laneIcon(l)}<b class="${r ? cl(wp(r.w, r.n) - 50) : ''}">${r ? pc(wp(r.w, r.n), 0) : '–'}</b><small>${r ? `${r.n} ${X(r.n == 1 ? 'game' : 'games', 'maç')}` : ''}</small></div>`;
+      }).join('')}</div>`
+    : '';
+};
+const champCards = C =>
+  `<div class="cc">${C.slice(0, 3)
+    .map(
+      c =>
+        `<a href="${link(c.id)}">${art(c.id, 'loading')}<span><b>${esc(nm(c.id))}</b><i class="${cl(wp(c.win, c.play) - 50)}">${pc(wp(c.win, c.play), 0)}</i><small>${c.play} ${X(c.play == 1 ? 'game' : 'games', 'maç')}, ${f(kda(c))} KDA</small></span></a>`,
+    )
+    .join('')}</div>`;
+const miniGame = (g, lp) => {
+  const s = g.p.stats,
+    r = s.result == 'WIN' ? 'w' : s.result == 'LOSE' ? 'l' : '';
+  return `<a class="mg ${r}" href="${esc(plink(S.main))}">${face(g.p.champion_id, 40)}<span><b>${s.kill}/<i>${s.death}</i>/${s.assist}</b><small>${f(kda(s))} KDA</small></span><span>${lpTag(lp) || `<b>${r == 'w' ? X('Win', 'Galibiyet') : r ? X('Loss', 'Mağlubiyet') : 'Remake'}</b>`}<small>${Q(g.game_type)}, ${ago(g.created_at)}</small></span>${ring(s)}</a>`;
+};
+
+/** Says so when OP.GG has not seen the newest ranked game, since LP is old until someone updates the profile there */
+function staleLP(who, D, G) {
+  const g = G.find(isSolo);
+  if (!g || !D.updated_at || endOf(g) <= +new Date(D.updated_at)) return '';
+  return `<div class="panel stale"><span>${X('OP.GG has not counted your newest games yet, so LP is from', 'OP.GG son maçlarını henüz saymadı, LP şu zamandan:')} ${ago(D.updated_at)}. ${X('Press Update there, then come back.', 'Orada Update’e bas, sonra geri dön.')}</span><button class="btn" data-opgg="${esc(JSON.stringify([who.region, who.name, who.tag]))}">${X('Open OP.GG', 'OP.GG’yi aç')}</button></div>`;
+}
+let backFrom = 0;
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-opgg]');
+  if (!b) return;
+  backend.openProfile(...JSON.parse(b.dataset.opgg));
+  backFrom = Date.now();
+});
+// Back from OP.GG: read the profile again
+addEventListener('focus', async () => {
+  if (Date.now() - backFrom > 15 * 6e4 || Date.now() - backFrom < 3000) return;
+  const p = route().a[0] == 'p' ? S.last : S.main;
+  if (!p || !['p', '', undefined].includes(route().a[0])) return;
+  await ask('player', { region: p.region, name: p.name, tag: p.tag, fresh: 1 }).catch(() => {});
+  render();
+});
+
+// ---------- home with an account ----------
+function dashboard(me, D) {
+  const G = playable(D),
+    P = lpPoints(me, D),
+    lp = lpByGame(me, D, G),
+    C = (D.most_champions?.champion_stats || []).filter(c => M.champs[c.id]),
+    solo = (D.league_stats || []).find(x => /SOLO/.test(x.game_type)),
+    today = G.filter(g => dayKey(g.created_at) == dayKey(Date.now())),
+    a = gameSum(today),
+    d = lpToday(P),
+    h = Math.floor(a.sec / 3600),
+    mi = Math.round((a.sec % 3600) / 60),
+    others = [...S.favs, ...S.recent.filter(x => !S.favs.some(y => pk(y) == pk(x)))].filter(x => pk(x) != pk(me)).slice(0, 5);
+  return `<div class="dash"><div>
+ <div class="panel ban">${C[0] ? `<div class="bart">${art(C[0].id, 'splash')}</div>` : ''}<div class="bh"><a href="${esc(plink(me))}"><span class="pic">${icon(me.icon, 78)}<em>${D.level ?? ''}</em></span></a><div><h1><a href="${esc(plink(me))}">${esc(me.name)}</a><span class="m">#${esc(me.tag)}</span></h1><p>${flag(me.region, 20)} ${me.region.toUpperCase()}${D.ladder_rank?.rank ? `, ${X('ladder', 'sıralama')} #${kn(D.ladder_rank.rank)}` : ''}</p></div>
+ <div class="tdy">${a.n ? `<div><b class="${cl(a.w * 2 - a.n)}">${a.w}${X('W', 'G')} ${a.n - a.w}${X('L', 'M')}</b><small>${X('today', 'bugün')}</small></div>${d ? `<div><b class="${cl(d)}">${sg(d, 0)} LP</b><small>${X('today', 'bugün')}</small></div>` : ''}<div><b>${(h ? h + X('h ', 'sa ') : '') + mi + X('m', 'dk')}</b><small>${X('played', 'oynandı')}</small></div>` : `<div><small>${X('No games today yet', 'Bugün henüz maç yok')}</small></div>`}</div></div>
+ ${statTiles(G)}${G.length > 5 ? `<p class="note">${tilesNote()}</p>` : ''}</div>
+ ${P.length > 1 ? `<div class="panel lpp">${lpChart(P)}</div>` : ''}
+ <div class="two"><div class="panel" id="lbx"></div><div class="panel">${C.length ? `<h2>${X('Your champions', 'Şampiyonların')}</h2>${champCards(C)}` : ''}${roles(G)}</div></div>
+ </div><div>${solo ? rankCard(solo) : ''}${staleLP(me, D, G)}
+ <div class="mgs">${G.slice(0, 10)
+   .map(g => miniGame(g, lp.get(g.id)))
+   .join('')}<a class="btn" href="${esc(plink(me))}">${X('All games', 'Tüm maçlar')}</a></div>
+ ${others.length ? `<div class="panel"><h2>${X('Players', 'Oyuncular')}</h2>${others.map(p => `<a class="pr-l" href="${esc(plink(p))}">${icon(p.icon, 30)}<span class="nm">${esc(p.name)}</span>${S.favs.some(y => pk(y) == pk(p)) ? '<span class="m">★</span>' : ''}<span class="m">${p.region.toUpperCase()}</span></a>`).join('')}</div>` : ''}</div></div>`;
+}
+
+// ---------- leaderboard ----------
+const lbRegion = () => (TAG[S.lb] ? S.lb : S.preg);
+const cuts = c =>
+  c
+    ? `<div class="cuts">${[
+        ['CHALLENGER', c.challenger],
+        ['GRANDMASTER', c.grandmaster],
+      ]
+        .filter(x => x[1])
+        .map(
+          ([t, v]) =>
+            `<div style="--c:${RC[t]}" title="${X('LP needed today', 'Bugün gereken LP')}">${emblem(t, 40)}<span><small>${rk({ tier: t })}</small><b>${kn(v.lp)} LP</b></span></div>`,
+        )
+        .join('')}</div>`
+    : '';
+const lbRow = (p, r, full) =>
+  `<a class="lb" href="${esc(plink({ region: r, name: p.name, tag: p.tag }))}"><span class="no">${p.rank}</span>${icon(p.icon, full ? 38 : 34)}<span class="nm"><b>${esc(p.name)}</b>${p.pro ? '<em class="pro">PRO</em>' : ''}<small>#${esc(p.tag)}</small></span><span class="lbt" style="color:${RC[p.tier]}">${emblem(p.tier, 28)}<b>${kn(p.lp)} LP</b></span>${
+    full
+      ? `<span class="ic">${p.champs
+          .map(champByName)
+          .filter(Boolean)
+          .slice(0, 3)
+          .map(id => face(id, 32))
+          .join(
+            '',
+          )}</span><span class="wl"><span class="bar"><i style="width:${wp(p.win, p.win + p.lose)}%"></i></span><small>${p.win} ${X('W', 'G')} ${p.lose} ${X('L', 'M')}</small></span>`
+      : ''
+  }<b class="wr ${cl(wp(p.win, p.win + p.lose) - 50)}">${pc(wp(p.win, p.win + p.lose), 0)}</b></a>`;
+async function ladderBox() {
+  const box = $('#lbx'),
+    r = lbRegion();
+  if (!box) return;
+  const quick = [...new Set(['euw', 'kr', 'na', S.main?.region || S.preg, r])].slice(-4),
+    head = `<div class="row wrap"><h2>${X('Leaderboard', 'Sıralama')}</h2><a class="lnk end" href="#/ladder">${X('See all', 'Tümünü gör')}</a></div>${tabs(Object.fromEntries((quick.includes(r) ? quick : [...quick.slice(1), r]).map(k => [k, flag(k, 20) + k.toUpperCase()])), r, 'lb')}`;
+  box.innerHTML = head + loader();
+  try {
+    const { data } = await ask('ladder/' + r + '/1');
+    if (!box.isConnected || r != lbRegion()) return;
+    box.innerHTML =
+      head +
+      data.players
+        .slice(0, 5)
+        .map(p => lbRow(p, r))
+        .join('') +
+      cuts(data.cut);
+  } catch (e) {
+    if (box.isConnected) box.innerHTML = head + `<p class="m" style="margin-top:14px">${esc(e.message)}</p>`;
+  }
+}
+let lbPage = 1;
+async function ladderView(my, more) {
+  const r = lbRegion();
+  lbPage = more ? lbPage + 1 : 1;
+  const { data } = await ask(`ladder/${r}/${lbPage}`);
+  if (my != seq) return;
+  const rows = data.players.map(p => lbRow(p, r, true)).join('');
+  if (more) $('#lbl').insertAdjacentHTML('beforeend', rows);
+  else
+    app.innerHTML = `<div class="row wrap" style="margin:14px 0"><h1 style="font-size:34px">${X('Leaderboard', 'Sıralama')}</h1><span class="m">${REGION_NAMES()[r]}, Solo/Duo</span><div class="end">${cuts(data.cut)}</div></div>${tabs(Object.fromEntries(Object.keys(TAG).map(k => [k, flag(k, 20) + k.toUpperCase()])), r, 'lb')}<div class="panel full" id="lbl">${rows}</div><button class="btn" id="lbm" data-lbmore style="width:100%;margin-top:10px">${X('Show more', 'Daha fazla göster')}</button><p class="note">${X('Data: OP.GG. The LP needed for Challenger and Grandmaster changes every day.', 'Veri: OP.GG. Challenger ve Grandmaster sınırı her gün değişir.')}</p>`;
+  $('#lbm').hidden = data.players.length < 100 || lbPage >= 10;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button');
+  if (b?.dataset.lb) {
+    S.lb = b.dataset.lb;
+    save();
+    route().a[0] == 'ladder' ? render() : ladderBox();
+  } else if (b && 'lbmore' in b.dataset) {
+    b.disabled = true;
+    try {
+      await ladderView(seq, true);
+    } catch {
+      lbPage--;
+    }
+    b.disabled = false;
+  }
+});

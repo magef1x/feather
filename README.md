@@ -6,7 +6,7 @@ A lightweight League of Legends draft helper. Type the enemy picks, see who to p
 
 ![Solo Q draft with five enemies entered](docs/solo-q.jpg)
 
-![Home page with search and the best picks for every lane](docs/home.jpg)
+![Home page with your trends, rank and latest games](docs/home.jpg)
 
 ## Features
 
@@ -15,11 +15,13 @@ A lightweight League of Legends draft helper. Type the enemy picks, see who to p
 - **Two modes.** Solo Q and Competitive keep separate drafts and filters.
 - **Player profiles.** Search any `name#tag` for rank, champion pool and recent games, and open a game to see all ten players.
 - **Live game.** Once a match starts, see everyone's rank and how they do on their champion.
-- **Your day.** Mark your account and the home page shows today's wins, KDA and champions, with a chart of your LP.
+- **Your home page.** Mark your account to see trends, your rank and LP, LP per game, latest games, champions and lanes.
+- **Leaderboard.** The top 1,000 players of every server, and the LP needed for Challenger and Grandmaster.
 - **Practice draft.** Run both teams in tournament order, with what each side is missing and what to pick or ban next. Works for fearless series.
 - **Esports drafts.** Recent professional games with picks and bans. Open any of them in practice.
 - **Patch notes** with buffs and nerfs marked, and a change history on every champion page.
-- **ARAM, Arena and TFT.** Tier lists and builds, ARAM: Mayhem augments, and the best TFT comps.
+- **ARAM, ARAM: Mayhem, Arena and TFT.** Separate tier lists and builds, every augment, and the best TFT comps.
+- **Item details.** Hover any item, rune, spell or augment for its price, stats and effect.
 - **Your pool.** Star the champions you play and limit suggestions to them.
 - **Builds, matchups and tier lists**, filtered by rank, patch and region.
 - **One key away.** Press F9 to show or hide Feather, even while League is open.
@@ -54,13 +56,15 @@ Matchups with few games are pulled toward zero. The parts are simply added toget
 
 ![Professional drafts](docs/esports.jpg)
 
+![ARAM: Mayhem augments and items for a champion](docs/mayhem.jpg)
+
 ## Data and privacy
 
 - Statistics come from [Lolalytics](https://lolalytics.com). Data is cached for three hours and requests are spaced out. Please keep it that way, and support them by visiting the site.
 - Professional drafts come from [Leaguepedia](https://lol.fandom.com) (CC BY-SA 3.0). Patch notes come from the [League of Legends Wiki](https://wiki.leagueoflegends.com) (CC BY-SA 4.0).
-- Names and images come from Riot's Data Dragon. ARAM augments and TFT comps come from OP.GG.
+- Names and images come from Riot's Data Dragon. ARAM: Mayhem, Arena augments, the leaderboard and TFT comps come from OP.GG.
 - The LP chart joins the few points OP.GG keeps with the ones Feather notes on your computer, so it gets more detailed as you use it.
-- Player profiles come from [OP.GG](https://op.gg) through its public MCP endpoint. They are kept in memory only and never saved to disk.
+- Player profiles come from [OP.GG](https://op.gg) through its public MCP endpoint. They are kept in memory only and never saved to disk, apart from your own LP.
 - The Live game page reads Riot's [Live Client Data API](https://developer.riotgames.com/docs/lol), which the running game serves on your own computer. Feather only asks while that page is open, never reads game memory, and keeps hidden players hidden. It does not connect to the League client, and it never clicks, picks, bans or accepts for you.
 - Your drafts, pool and recent searches stay on your computer.
 - Feather asks GitHub for the latest version when it opens. You can turn this off in Settings.

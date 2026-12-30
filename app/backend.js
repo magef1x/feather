@@ -14,8 +14,11 @@ import {
   esports,
   wiki,
   modeBuild,
-  augments,
+  mayhem,
+  mayhemBuild,
+  arenaMore,
   tft,
+  ladder,
 } from './sources.js';
 
 const HOUR = 3600e3;
@@ -100,12 +103,16 @@ async function route(path, p) {
     const key = `p${p.light ? 'l' : ''}:${region}:${g('name')}#${g('tag')}`.toLowerCase();
     return cached(key, p.fresh ? 30e3 : HOUR / 6, () => player(region, g('name'), g('tag'), p.light), false);
   }
+  if (what === 'ladder' && REGIONS.slice(1).includes(slug) && /^([1-9]|10)$/.test(vs))
+    return cached(`ladder:${slug}:${vs}`, HOUR / 4, () => ladder(slug, +vs), false);
   if (what === 'esports') return cached('esports', HOUR / 2, esports);
   const lang = pick(p.lang, ['tr_TR', 'en_US'], 'en_US');
   if (what === 'mode' && ['aram', 'arena'].includes(slug)) return cached('mode:' + slug, TTL, () => tierlist({}, slug));
   if (what === 'modebuild' && ['aram', 'arena'].includes(slug) && /^[a-z]{2,20}$/.test(vs))
     return cached(`mode:${slug}:${vs}`, TTL, () => modeBuild(slug, vs));
-  if (what === 'augments' && /^\d{1,4}$/.test(slug)) return cached(`aug:${slug}:${lang}`, 24 * HOUR, () => augments(+slug, lang));
+  if (what === 'mayhem' && !slug) return cached('mayhem:' + lang, TTL, () => mayhem(lang));
+  if (what === 'mayhem' && /^[a-z]{2,20}$/.test(slug)) return cached(`mayhem:${slug}:${lang}`, TTL, () => mayhemBuild(slug, lang));
+  if (what === 'arenamore' && /^[a-z]{2,20}$/.test(slug)) return cached(`arena:${slug}:${lang}`, TTL, () => arenaMore(slug, lang));
   if (what === 'tft') return cached('tft:' + lang, TTL, () => tft(lang));
   if (what === 'patch' && /^\d\d\.\d\d$/.test(slug)) return cached('patch:' + slug, 6 * HOUR, () => wiki('V' + slug));
   if (what === 'history' && /^[\w'. &]{2,30}$/.test(slug)) return cached('history:' + slug, 24 * HOUR, () => wiki(slug + '/Patch history'));
@@ -113,7 +120,7 @@ async function route(path, p) {
   if (what === 'update') return { data: await native.checkUpdate() };
   if (what === 'install') return { data: await native.installUpdate() };
   if (what === 'clear') return { data: await clear() };
-  if (what === 'meta') return cached('meta2:' + lang, 12 * HOUR, () => meta(lang));
+  if (what === 'meta') return cached('meta3:' + lang, 12 * HOUR, () => meta(lang));
   const q = { tier: pick(p.tier, TIERS, 'emerald_plus') };
   const region = pick(p.region, REGIONS, 'all');
   if (region !== 'all') q.region = region; // region=all makes matchup pages return 404
@@ -140,6 +147,7 @@ export function connect(n) {
     version: n.version,
     onTop: on => n.onTop(!!on),
     hotkey: key => n.hotkey(key),
+    openProfile: (region, name, tag) => n.openProfile(region, name, tag),
     async ask(path, params = {}) {
       try {
         return await route(path, params);
@@ -151,7 +159,9 @@ export function connect(n) {
           player: 'OP.GG',
           game: 'OP.GG',
           tft: 'OP.GG',
-          augments: 'OP.GG',
+          ladder: 'OP.GG',
+          mayhem: 'OP.GG',
+          arenamore: 'OP.GG',
           esports: 'Leaguepedia',
           patch: 'the LoL Wiki',
           history: 'the LoL Wiki',

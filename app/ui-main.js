@@ -6,12 +6,12 @@ async function render() {
   if (a[0] == 'solo') play('solo');
   else if (a[0] == 'comp') play('comp');
   if (a[0] == 'c') curLane = q.get('lane') || '';
-  document.body.classList.toggle('onart', a[0] == 'c' || (['aram', 'arena'].includes(a[0]) && !!a[1]));
+  document.body.classList.toggle('onart', a[0] == 'c' || (['aram', 'mayhem', 'arena'].includes(a[0]) && !!a[1]));
   $('#drop').innerHTML = '';
   chrome();
   document.title = 'Feather';
   // Never leave the previous page standing: a new page clears it at once, a filter change only dims it
-  const page = ['c', 'p', 'aram', 'arena', 'patch'].includes(a[0]) ? a.join('/') : a[0] || '';
+  const page = ['c', 'p', 'aram', 'mayhem', 'arena', 'patch'].includes(a[0]) ? a.join('/') : a[0] || '';
   if (page != shown) app.innerHTML = loader();
   else app.classList.add('busy');
   shown = page;
@@ -22,7 +22,9 @@ async function render() {
     else if (a[0] == 'live') await liveView(my);
     else if (a[0] == 'esports') await esportsView(my);
     else if (a[0] == 'patch') await patchView(my, a[1]);
+    else if (a[0] == 'mayhem') await (a[1] ? mayhemBuildView(my, a[1]) : mayhemView(my));
     else if (['aram', 'arena'].includes(a[0])) await (a[1] ? modeBuildView(my, a[0], a[1]) : modeView(my, a[0]));
+    else if (a[0] == 'ladder') await ladderView(my);
     else if (a[0] == 'tft') await tftView(my);
     else if (a[0] == 'prac') await practiceView(my);
     else if (a[0] == 'p') await playerView(my, a[1], decodeURIComponent(a[2] || ''), decodeURIComponent(a[3] || ''));
@@ -196,6 +198,11 @@ async function loadMeta() {
 // boot.js calls this once the backend is ready
 async function start() {
   ver = backend.version;
+  // 2.1.0 also noted the LP of players you looked at. Keep only your own
+  if (Object.keys(S.lp).some(k => !S.main || k != pk(S.main))) {
+    S.lp = S.main && S.lp[pk(S.main)] ? { [pk(S.main)]: S.lp[pk(S.main)] } : {};
+    save();
+  }
   backend.onTop(S.top);
   winter();
   backend.hotkey(S.key).catch(e => (keyError = String(e)));

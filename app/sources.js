@@ -91,11 +91,11 @@ export async function tierlist(q, mode = '') {
   return { avg: nav?.avgWr, games: nav?.analysed, rows };
 }
 
+const cut = (a, k) => (a || []).slice(0, k);
 export async function champion(slug, vs, q) {
   const o = await page(vs ? `${slug}/vs/${vs}/build/` : `${slug}/build/`, q);
   const b = o.find(v => v.header?.n && v.analysed);
   if (!b?.header?.n) throw new Error(vs ? 'Lolalytics has too few games for this matchup' : 'Not enough games for these filters');
-  const cut = (a, k) => (a || []).slice(0, k);
   const enemy = {};
   for (const l of LANES) enemy[l] = (b.enemy?.[l] || []).filter(r => r[5] >= 30);
   return {
@@ -118,7 +118,15 @@ export async function champion(slug, vs, q) {
 export async function modeBuild(mode, slug) {
   const b = (await page(`${slug}/${mode}/build/`, {})).find(v => v.header?.n && v.analysed);
   if (!b) throw new Error('Not enough games for these filters');
-  if (mode === 'aram') return { header: b.header, summary: b.summary };
+  if (mode === 'aram')
+    return {
+      header: b.header,
+      summary: b.summary,
+      boots: cut(b.boots, 5),
+      start: cut(b.startSet, 5),
+      spells: cut(b.spells, 6),
+      items: [1, 2, 3, 4, 5].map(i => cut(b['item' + i], 10)),
+    };
   const partners = Object.values(b.team || {})
     .flat()
     .filter(x => x[5] >= 60);
@@ -228,9 +236,12 @@ export async function player(region, game_name, tag_line, light) {
       : opgg('lol_list_summoner_matches', { ...who, limit: 20 }, [
           G + '{id,created_at,game_length_second,game_type}',
           G + 'average_tier_info.{tier,division}',
-          G + 'participants[].{champion_id,items[],spells[],position}',
+          G + 'participants[].{champion_id,items[],spells[],position,team_key}',
           G + 'participants[].rune.{primary_rune_id,secondary_page_id}',
           G + 'participants[].' + STATS,
+          G + 'participants[].stats.{gold_earned}',
+          G + 'teams[].{key}',
+          G + 'teams[].game_stat.{champion_kill}',
         ]).catch(() => null),
   ]);
   return { ...p.summoner, games: m?.game_history || [], gamesFailed: !m };
@@ -244,16 +255,154 @@ export const game = (region, game_id, created_at) =>
     'data.game_detail.teams[].participants[].summoner.{game_name,tagline}',
   ]).then(d => d.game_detail);
 
+// OP.GG's public ladder page, 100 players at a time
+export function parseLadder(html) {
+  const text = t =>
+    t
+      .replace(/<[^>]+>/g, '')
+      .replace(/&amp;/g, '&')
+      .replace(/&#x27;/g, "'")
+      .replace(/&quot;/g, '"')
+      .trim();
+  return [...html.matchAll(/<tr id="[^"]*"[\s\S]*?<\/tr>/g)].flatMap(([row]) => {
+    const td = [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(x => x[1]),
+      who = row.match(/href="\/lol\/summoners\/\w+\/([^"]+)"/)?.[1];
+    if (!who || td.length < 7) return [];
+    const full = decodeURIComponent(text(who)),
+      cut = full.lastIndexOf('-'),
+      num = t => Number(text(t || '').replace(/\D/g, '')) || 0;
+    return {
+      rank: num(td[0]),
+      name: full.slice(0, cut),
+      tag: full.slice(cut + 1),
+      icon: Number(row.match(/profileIcon(\d+)/)?.[1]) || 29,
+      pro: row.includes('PROGAMER'),
+      tier: text(td[2].match(/<div[^>]*>([^<]+)/)?.[1] || '').toUpperCase(),
+      lp: num(td[3]),
+      champs: [...td[4].matchAll(/data-tooltip-content="([^"]+)"/g)].map(x => text(x[1])),
+      win: num(td[6].match(/>([\d,]+)(?:<!-- -->)?W</)?.[1]),
+      lose: num(td[6].match(/>([\d,]+)(?:<!-- -->)?L</)?.[1]),
+    };
+  });
+}
+export async function ladder(region, page) {
+  const players = parseLadder(await get('https://op.gg/lol/leaderboards/tier?' + new URLSearchParams({ region, page })));
+  if (!players.length) throw new Error('OP.GG sent an unexpected reply');
+  let cut = null;
+  if (page === 1) {
+    // The LP needed for the top tiers comes with any profile of that region
+    const p = await opgg(
+      'lol_get_summoner_profile',
+      { region: region.toUpperCase(), game_name: players[0].name, tag_line: players[0].tag },
+      ['data.summoner.league_stats[].{game_type}', 'data.summoner.league_stats[].high_leagues[].{key,lp_threshold,current_count}'],
+    ).catch(() => null);
+    const L = p?.summoner?.league_stats?.find(x => /SOLO/.test(x.game_type))?.high_leagues || [],
+      of = k => {
+        const x = L.find(l => l.key === k);
+        return x && { lp: x.lp_threshold, n: x.current_count };
+      };
+    if (L.length) cut = { challenger: of('CHALLENGER'), grandmaster: of('GRANDMASTER') };
+  }
+  return { players, cut };
+}
+
 const plain = t =>
   (t || '')
-    .replace(/<[^>]+>/g, ' ')
+    .replace(/<br\s*\/?>/g, ' ')
+    .replace(/<[^>]+>/g, '')
+    .replace(/(^|\s)\?%?(?=[\s.,])/g, '$1') // OP.GG leaves a question mark where a number is unknown
     .replace(/\s+/g, ' ')
+    .replace(/ ([.,])/g, '$1')
     .trim();
-export async function augments(champion_id, lang) {
-  const d = await opgg('lol_list_aram_augments', { champion_id, lang }, ['data.augments[].{desc,id,name,performance,popular,tier}']);
-  const best = new Map();
-  for (const a of d.augments || []) if (!best.has(a.name)) best.set(a.name, { name: a.name, desc: plain(a.desc), score: a.performance });
-  return [...best.values()].sort((a, b) => b.score - a.score).slice(0, 24);
+// OP.GG's pages carry their data as pieces of one long text. Finds every list stored under a name.
+export function pageLists(html, name) {
+  const text = [...html.matchAll(/self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g)].map(m => JSON.parse(m[1])).join(''),
+    out = [];
+  for (let i = -1; (i = text.indexOf(`"${name}":[`, i + 1)) >= 0;) {
+    const from = i + name.length + 3;
+    let depth = 0,
+      quoted = false,
+      k = from;
+    for (; k < text.length; k++) {
+      const c = text[k];
+      if (quoted) {
+        if (c === '\\') k++;
+        else if (c === '"') quoted = false;
+      } else if (c === '"') quoted = true;
+      else if (c === '[' || c === '{') depth++;
+      else if ((c === ']' || c === '}') && !--depth) break;
+    }
+    try {
+      out.push(JSON.parse(text.slice(from, k + 1)));
+    } catch {}
+  }
+  return out;
+}
+const modePage = (path, lang) => get(`https://op.gg/${lang === 'tr_TR' ? 'tr/' : ''}lol/modes/${path}`);
+const RARITY = { 1: 'silver', 4: 'gold', 8: 'prismatic' };
+const augment = a => ({
+  id: a.id,
+  name: a.name,
+  tier: a.tier,
+  rarity: RARITY[a.rarity ?? a.rareity],
+  icon: (a.largeIcon || a.image_url || '').split('?')[0],
+  desc: plain(a.desc || a.tooltip),
+  ...(a.pick_rate != null && { pick: a.pick_rate, n: Number(String(a.play).replace(/\D/g, '')) }),
+});
+const augmentList = html => {
+  const L = pageLists(html, 'data').find(x => x[0]?.performance != null && x[0].name) || [];
+  // Best first. The score itself is not kept
+  return L.map(a => [a, augment(a)])
+    .filter(x => x[1].rarity && x[1].name)
+    .sort((a, b) => a[0].tier - b[0].tier || b[0].performance - a[0].performance)
+    .map(x => x[1]);
+};
+// ARAM: Mayhem, which Lolalytics does not cover
+export async function mayhem(lang) {
+  const html = await modePage('aram-mayhem', lang),
+    champs = pageLists(html, 'champions').find(x => x.length > 100 && x[0].rank) || [],
+    augs = augmentList(html);
+  if (!champs.length || !augs.length) throw new Error('OP.GG sent an unexpected reply');
+  return { champs: champs.map(c => ({ id: c.id, tier: c.tier, rank: c.rank })), augs };
+}
+const itemLists = html => {
+  const L = pageLists(html, 'data').filter(x => Array.isArray(x[0]?.ids)),
+    of = test => (L.find(x => test(x[0])) || []).map(x => ({ ids: x.ids, n: x.play, pick: x.pick_rate })).sort((a, b) => b.n - a.n),
+    single = L.filter(x => x[0].metaItem);
+  return {
+    sets: of(x => x.metaBuildItems),
+    start: of(x => x.metaStarterItems),
+    single: single.map(x => x.map(y => ({ id: y.ids[0], n: y.play, pick: y.pick_rate })).sort((a, b) => b.n - a.n)),
+  };
+};
+const section = (html, from) => {
+  const i = html.indexOf(from);
+  return i < 0 ? '' : html.slice(i, html.indexOf('</table>', i));
+};
+const skillOrder = html => {
+  const L = [...section(html, 'SkillOrder Table').matchAll(/>([QWER])</g)].map(x => x[1]);
+  return { first: L.slice(0, 3), order: L.slice(3) };
+};
+export async function mayhemBuild(slug, lang) {
+  const [build, items, augs] = await Promise.all(['build', 'items', 'augments'].map(p => modePage(`aram-mayhem/${slug}/${p}`, lang)));
+  return {
+    champ: (pageLists(build, 'champions').find(x => x.length > 100) || []).map(c => ({ id: c.id, tier: c.tier, rank: c.rank })),
+    spells: [...section(build, 'SummonerSpells Table').matchAll(/spell\/(\w+)\.png/g)]
+      .map(x => x[1])
+      .filter((x, i, a) => a.indexOf(x) === i),
+    skills: skillOrder(build),
+    items: itemLists(items),
+    augs: augmentList(augs),
+  };
+}
+export async function arenaMore(slug, lang) {
+  const [a, i, b] = await Promise.all(['augments', 'items', 'build'].map(p => modePage(`arena/${slug}/${p}`, lang)));
+  return {
+    // Most picked first. OP.GG sends win rates too, which Riot does not allow showing
+    augs: ['1', '4', '8'].flatMap(k => (pageLists(a, k)[0] || []).sort((x, y) => y.pick_rate - x.pick_rate).map(augment)),
+    items: itemLists(i),
+    skills: skillOrder(b),
+  };
 }
 export async function tft(lang) {
   const dd = 'https://ddragon.leagueoflegends.com';
@@ -367,6 +516,19 @@ export async function wiki(page) {
 }
 
 // ---------- Riot Data Dragon: names and image paths ----------
+// Riot's markup to plain lines. Names and colored words keep a mark: \u0001, \u0003, \u0004 or \u0005 opens one and \u0002 closes it
+const lines = t =>
+  (t || '')
+    .replace(/<(passive|active|attention)>/g, '\u0001')
+    .replace(/<(physicalDamage|scaleAD)>/g, '\u0003')
+    .replace(/<(magicDamage|scaleAP|scaleMana)>/g, '\u0004')
+    .replace(/<(healing|scaleHealth|shield)>/g, '\u0005')
+    .replace(/<\/(passive|active|attention|physicalDamage|scaleAD|magicDamage|scaleAP|scaleMana|healing|scaleHealth|shield)>/g, '\u0002')
+    .replace(/<(br|li)[^>]*>/g, '\n')
+    .replace(/<[^>]+>/g, '')
+    .split('\n')
+    .map(x => x.replace(/\s+/g, ' ').trim())
+    .filter(x => x && x !== '\u0001\u0002');
 export async function meta(lang) {
   const dd = 'https://ddragon.leagueoflegends.com';
   const v = JSON.parse(await get(dd + '/api/versions.json'))[0];
@@ -382,12 +544,21 @@ export async function meta(lang) {
       ]),
     ),
     items: Object.fromEntries(Object.entries(i.data).map(([k, x]) => [k, x.name])),
+    // Price, stat lines, effects and parts, for the box that opens over an item
+    info: Object.fromEntries(
+      Object.entries(i.data).map(([k, x]) => {
+        const [, stats = '', rest = ''] = x.description.match(/<stats>([\s\S]*?)<\/stats>([\s\S]*)/) || [, '', x.description];
+        return [k, { g: x.gold?.total || 0, s: lines(stats), d: lines(rest), f: (x.from || []).map(Number) }];
+      }),
+    ),
     runes: r.map(t => ({
       id: t.id,
       n: t.name,
       i: t.icon,
-      slots: t.slots.map(z => z.runes.map(x => ({ id: x.id, n: x.name, i: x.icon }))),
+      slots: t.slots.map(z => z.runes.map(x => ({ id: x.id, n: x.name, i: x.icon, d: lines(x.shortDesc).join(' ') }))),
     })),
-    spells: Object.fromEntries(Object.values(s.data).map(x => [x.key, { n: x.name, i: x.id }])),
+    spells: Object.fromEntries(
+      Object.values(s.data).map(x => [x.key, { n: x.name, i: x.id, d: lines(x.description).join(' '), c: x.cooldown?.[0] }]),
+    ),
   };
 }

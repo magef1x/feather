@@ -83,16 +83,20 @@ const regs = () =>
     .map(k => `<option value="${k}" ${k == S.preg ? 'selected' : ''}>${k.toUpperCase()}</option>`)
     .join('');
 async function homeView(my) {
-  app.innerHTML = `<div class="home"><h1>${X('Who are you playing?', 'Bugün kimi oynuyorsun?')}</h1><div class="big"><div class="find"><input id="hq" autocomplete="off" spellcheck="false" placeholder="${X('Player#tag or champion', 'Oyuncu#etiket veya şampiyon')}" aria-label="${X('Search', 'Ara')}"><div class="drop" id="hd"></div></div>${regSelect()}</div>
+  if (S.main) {
+    app.innerHTML = `<div id="mine">${loader()}</div><div class="lanes" id="hl"></div>`;
+    myDay();
+  } else {
+    app.innerHTML = `<div class="home"><h1>${X('Who are you playing?', 'Bugün kimi oynuyorsun?')}</h1><div class="big"><div class="find"><input id="hq" autocomplete="off" spellcheck="false" placeholder="${X('Player#tag or champion', 'Oyuncu#etiket veya şampiyon')}" aria-label="${X('Search', 'Ara')}"><div class="drop" id="hd"></div></div>${regSelect()}</div>
  <div class="chips">${[...S.favs, ...S.recent.filter(x => !S.favs.some(y => pk(y) == pk(x)))]
    .slice(0, 6)
    .map(p => `<a href="${esc(plink(p))}">${icon(p.icon, 28)}${esc(p.name)}<span class="m">${p.region.toUpperCase()}</span></a>`)
    .join('')}</div>
- <div id="mine"></div><div class="lanes" id="hl"></div></div>`;
-  myDay();
-  omni($('#hq'), $('#hd'));
-  $('#hq').focus();
-  $('#hd').innerHTML = '';
+ <div class="lanes" id="hl"></div></div>`;
+    omni($('#hq'), $('#hd'));
+    $('#hq').focus();
+    $('#hd').innerHTML = '';
+  }
   let r;
   try {
     r = await api('tierlist');
@@ -167,10 +171,12 @@ const lpValue = t => {
 // OP.GG keeps a few LP points. Feather adds one of its own each time it looks, so the chart gets finer as you play
 function trackLP(who, D) {
   const v = lpValue((D.league_stats || []).find(x => /SOLO/.test(x.game_type))?.tier_info),
+    t = +new Date(D.updated_at) || 0,
     k = pk(who),
-    h = (S.lp[k] ??= []);
-  if (v != null && h.at(-1)?.v !== v) h.push({ t: Date.now(), v });
-  S.lp[k] = h.slice(-300);
+    h = S.lp[k] || [];
+  if (v != null && t && !h.some(x => x.u && x.t >= t)) h.push({ t, v, u: 1 });
+  // Only your own LP is kept
+  S.lp = { [k]: h.slice(-400) };
   save();
 }
 const lpPoints = (who, D) => {
@@ -255,41 +261,17 @@ const gameSum = L => {
 };
 const playable = D => (D.games || []).map(g => ({ ...g, p: g.participants?.[0] })).filter(g => g.p?.stats);
 async function myDay() {
-  const box = $('#mine');
-  if (!box) return;
-  if (!S.main) {
-    box.innerHTML = '';
-    return;
-  }
-  const me = S.main;
-  box.innerHTML = `<a class="panel day" href="${esc(plink(me))}">${icon(me.icon, 56)}<span><b>${esc(me.name)}</b><small>${X('Loading…', 'Yükleniyor…')}</small></span></a>`;
+  const box = $('#mine'),
+    me = S.main;
   try {
     const D = (await ask('player', { region: me.region, name: me.name, tag: me.tag })).data;
     if (S.main !== me || !box.isConnected) return;
     trackLP(me, D);
-    const t = (D.league_stats || []).find(x => /SOLO/.test(x.game_type))?.tier_info,
-      G = playable(D).filter(g => dayKey(g.created_at) == dayKey(Date.now())),
-      a = gameSum(G),
-      P = lpPoints(me, D),
-      lp = lpToday(P),
-      cell = (v, l, c = '') => `<span class="dc"><b class="${c}">${v}</b><small>${l}</small></span>`,
-      h = Math.floor(a.sec / 3600),
-      mi = Math.round((a.sec % 3600) / 60);
-    box.innerHTML = `<a class="panel day" href="${esc(plink(me))}">${icon(me.icon, 56)}<span><b>${esc(me.name)}</b><small style="color:${RC[t?.tier] || 'var(--m)'}">${rk(t)}${t?.tier ? `, ${t.lp ?? 0} LP` : ''}</small></span>${
-      a.n
-        ? cell(`${a.w}${X('W', 'G')} ${a.n - a.w}${X('L', 'M')}`, X('today', 'bugün'), cl(a.w * 2 - a.n)) +
-          (!lp ? '' : cell(sg(lp, 0) + ' LP', X('today', 'bugün'), cl(lp))) +
-          cell(f(kda(a), 2), 'KDA') +
-          cell(f(a.cs / (a.sec / 60)), X('CS per min', 'CS/dk')) +
-          cell((h ? h + X('h ', 'sa ') : '') + mi + X('m', 'dk'), X('played', 'oynandı')) +
-          `<span class="row" style="gap:5px">${G.slice(0, 8)
-            .map(g => `<i class="${g.p.stats.result == 'WIN' ? 'gw' : 'gl'}">${face(g.p.champion_id, 34)}</i>`)
-            .join('')}</span>`
-        : `<span class="m">${X('No games today yet', 'Bugün henüz maç yok')}</span>`
-    }</a>${P.length > 1 ? `<div class="panel lpp">${lpChart(P)}</div>` : ''}`;
+    box.innerHTML = dashboard(me, D);
+    ladderBox();
   } catch (e) {
     if (box.isConnected)
-      box.innerHTML = `<div class="panel day">${icon(me.icon, 56)}<span><b>${esc(me.name)}</b><small>${esc(e.message)}</small></span></div>`;
+      box.innerHTML = `<div class="panel day">${icon(me.icon, 56)}<span><b>${esc(me.name)}</b><small>${esc(e.message)}</small></span><button class="btn end" data-retry>${X('Try again', 'Yeniden dene')}</button></div>`;
   }
 }
 
@@ -324,7 +306,7 @@ async function playerView(my, region, name, tag, fresh) {
   if (S.main && pk(S.main) == pk(me)) {
     S.main = me;
   }
-  trackLP(me, D);
+  if (S.main && pk(S.main) == pk(me)) trackLP(me, D);
   const G = playable(D),
     C = (D.most_champions?.champion_stats || []).filter(c => M.champs[c.id]),
     fav = S.favs.some(x => pk(x) == pk(me));
@@ -336,12 +318,10 @@ async function playerView(my, region, name, tag, fresh) {
       (a, g) => ({ kill: a.kill + g.p.stats.kill, death: a.death + g.p.stats.death, assist: a.assist + g.p.stats.assist }),
       { kill: 0, death: 0, assist: 0 },
     );
+  const lpg = lpByGame(me, D, G);
   const past = (D.previous_seasons || []).filter(x => x.tier_info?.tier).slice(0, 4);
   app.innerHTML = `<div class="who">${icon(ic, 96)}<div><h1>${esc(me.name)}<span class="m">#${esc(me.tag)}</span></h1><p class="m" style="margin-top:4px">${region.toUpperCase()}, ${X('level', 'seviye')} ${D.level ?? '?'}${D.ladder_rank?.rank ? `, ${X('ladder', 'sıralama')} #${kn(D.ladder_rank.rank)}` : ''}</p></div><div class="row end"><button class="btn ${S.main && pk(S.main) == pk(me) ? 'on' : ''}" data-main>${S.main && pk(S.main) == pk(me) ? X('My account', 'Benim hesabım') : X('This is me', 'Bu benim')}</button><button class="btn ${fav ? 'on' : ''}" data-fav="1">${fav ? '★ ' + X('Saved', 'Kayıtlı') : '☆ ' + X('Save', 'Kaydet')}</button><button class="btn" data-pfresh>${X('Refresh', 'Yenile')}</button></div></div>
- <div class="prof"><div>${L.map(x => {
-   const n = (x.win || 0) + (x.lose || 0);
-   return `<div class="panel rank"><p class="lab" style="margin-bottom:2px">${Q(x.game_type)}</p>${x.tier_info?.tier ? `<div class="row">${emblem(x.tier_info.tier, 44)}<span><b style="color:${RC[x.tier_info.tier] || 'inherit'}">${rk(x.tier_info)}</b> <span class="m">${x.tier_info.lp ?? 0} LP</span></span></div><div class="bar"><i style="width:${wp(x.win, n)}%"></i></div><div class="row"><span>${pc(wp(x.win, n), 0)}</span><span class="m end">${x.win} ${X('W', 'G')} ${x.lose} ${X('L', 'M')}</span></div>` : `<b class="m">${rk()}</b>`}</div>`;
- }).join('')}
+ <div class="prof"><div>${L.map(rankCard).join('')}${roles(G) ? `<div class="panel"><p class="lab">${X('Lanes', 'Koridorlar')}</p>${roles(G)}</div>` : ''}
  ${past.length ? `<div class="panel"><p class="lab">${X('Past seasons', 'Geçmiş sezonlar')}</p><div class="row wrap" style="gap:6px 14px">${past.map(x => `<span style="color:${RC[x.tier_info.tier] || 'inherit'};font-weight:600">${rk(x.tier_info)}</span>`).join('')}</div></div>` : ''}
  ${
    C.length
@@ -355,7 +335,7 @@ async function playerView(my, region, name, tag, fresh) {
          )}<button class="btn" style="width:100%;margin-top:12px" data-usepool="${C.slice(0, 8).map(c => c.id)}">${X('Use these as my pool', 'Bunları havuzuma ekle')}</button></div>`
      : ''
  }</div>
- <div><div class="panel lpp">${lpChart(lpPoints(me, D))}</div>${done.length ? `<div class="panel row wrap" style="gap:10px 34px"><h2>${X(done.length == 1 ? 'Last game' : `Last ${done.length} games`, `Son ${done.length} maç`)}</h2><span><b class="${cl(wp(w, done.length) - 50)}">${pc(wp(w, done.length), 0)}</b> <span class="m">${w} ${X('W', 'G')} ${done.length - w} ${X('L', 'M')}</span></span><span><b>${f(kda(sum), 2)}</b> <span class="m">KDA</span></span></div>` : ''}
+ <div>${staleLP(me, D, G)}<div class="panel lpp">${lpChart(lpPoints(me, D))}</div>${done.length ? `<div class="panel"><div class="row wrap" style="gap:10px 34px"><h2>${X(done.length == 1 ? 'Last game' : `Last ${done.length} games`, `Son ${done.length} maç`)}</h2><span><b class="${cl(wp(w, done.length) - 50)}">${pc(wp(w, done.length), 0)}</b> <span class="m">${w} ${X('W', 'G')} ${done.length - w} ${X('L', 'M')}</span></span><span><b>${f(kda(sum), 2)}</b> <span class="m">KDA</span></span></div>${statTiles(G)}${done.length > 5 ? `<p class="note">${tilesNote()}</p>` : ''}</div>` : ''}
  ${
    G.map((g, i) => {
      const newDay = !i || dayKey(G[i - 1].created_at) != dayKey(g.created_at),
@@ -366,7 +346,7 @@ async function playerView(my, region, name, tag, fresh) {
        mn = g.game_length_second / 60,
        cs = (s.minion_kill || 0) + (s.neutral_minion_kill || 0),
        it = (g.p.items || []).filter(x => x && M.items[x]).slice(0, 7);
-     return `${newDay ? `<p class="dayh"><b>${dayName(g.created_at)}</b> <span class="m">${a.w} ${X('W', 'G')} ${a.n - a.w} ${X('L', 'M')}, ${f(kda(a), 2)} KDA</span></p>` : ''}<button class="game" style="--c:var(--${win ? 'good' : los ? 'bad' : 'm'})" data-gid="${esc(g.id)}" data-at="${esc(g.created_at)}" aria-expanded="false"><span>${Q(g.game_type)}<small>${ago(g.created_at)}</small></span>${face(g.p.champion_id, 48)}<span><b>${s.kill}/${s.death}/${s.assist}</b><small>${f(kda(s), 2)} KDA</small></span><span class="cs">${f(cs / mn)}<small>${X('CS per min', 'CS/dk')}</small></span><span class="its">${it.map(x => item(x, 30)).join('')}${'<i></i>'.repeat(Math.max(0, 6 - it.length))}</span><span style="text-align:right"><span class="${win ? 'g' : los ? 'b' : 'm'}">${win ? X('Win', 'Galibiyet') : los ? X('Loss', 'Mağlubiyet') : X('Remake', 'Remake')}</span><small>${Math.floor(mn)}:${String(Math.round(g.game_length_second % 60)).padStart(2, '0')}</small></span></button>`;
+     return `${newDay ? `<p class="dayh"><b>${dayName(g.created_at)}</b> <span class="m">${a.w} ${X('W', 'G')} ${a.n - a.w} ${X('L', 'M')}, ${f(kda(a), 2)} KDA</span></p>` : ''}<button class="game ${win ? 'w' : los ? 'l' : ''}" style="--c:var(--${win ? 'good' : los ? 'bad' : 'm'})" data-gid="${esc(g.id)}" data-at="${esc(g.created_at)}" aria-expanded="false"><span>${lpTag(lpg.get(g.id))}${Q(g.game_type)}<small>${ago(g.created_at)}</small></span>${face(g.p.champion_id, 48)}<span><b>${s.kill}/${s.death}/${s.assist}</b><small>${f(kda(s), 2)} KDA</small></span><span class="cs">${teamKills(g) ? pc(((s.kill + s.assist) / teamKills(g)) * 100, 0) : '–'}<small>KP</small></span><span class="cs">${f(cs / mn)}<small>${X('CS per min', 'CS/dk')}</small></span><span class="its">${it.map(x => item(x, 30)).join('')}${'<i></i>'.repeat(Math.max(0, 6 - it.length))}</span>${ring(s)}<span style="text-align:right"><span class="${win ? 'g' : los ? 'b' : 'm'}">${win ? X('Win', 'Galibiyet') : los ? X('Loss', 'Mağlubiyet') : X('Remake', 'Remake')}</span><small>${Math.floor(mn)}:${String(Math.round(g.game_length_second % 60)).padStart(2, '0')}</small></span></button>`;
    }).join('') ||
    `<div class="panel m">${D.gamesFailed ? X('Match history could not be loaded. Press Refresh.', 'Maç geçmişi alınamadı. Yenile’ye bas.') : X('No recent games.', 'Yakın zamanda maç yok.')}</div>`
  }

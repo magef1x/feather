@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.2.0
+
+- New home page for your account: trends for KDA, kill participation, CS, damage, gold and deaths, your rank, latest games with a score, champions and lanes
+- Leaderboard for every server, with the LP needed for Challenger and Grandmaster
+- LP won or lost next to each ranked game, once OP.GG has counted it
+- ARAM: Mayhem has its own tier list, builds and all augments, separate from normal ARAM
+- ARAM and Arena champion pages show spells, starting items, boots, every item slot and Arena augments
+- Hover an item, rune, spell or augment to see its price, stats, effect and parts
+- Fixed: LP is only kept for your own account
+
 ## 2.1.0
 
 - LP chart on your profile and home page. Hover it to see each point

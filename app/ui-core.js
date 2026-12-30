@@ -53,8 +53,8 @@ function setLang() {
     allies: [X('Type your team: ahri leona', 'Takımını yaz: ahri leona'), X('Your team', 'Takımın')],
     bans: [X('Bans and used picks', 'Banlar ve kullanılanlar'), X('Unavailable', 'Kapalı')],
   };
-  $('#q').placeholder = X('Search player#tag or champion', 'Oyuncu#etiket veya şampiyon ara');
-  $('#q').setAttribute('aria-label', $('#q').placeholder);
+  $('#q').placeholder = X('Search', 'Ara');
+  $('#q').setAttribute('aria-label', X('Search player#tag or champion', 'Oyuncu#etiket veya şampiyon ara'));
   $('#sum').title = X('Rank, patch, region', 'Lig, yama, bölge');
 }
 // Turkish versions of server messages
@@ -108,6 +108,9 @@ const S = Object.assign(
     winter: 'auto',
     prac: null,
     es: 'all',
+    lb: '',
+    ar: 'all',
+    mh: 'champs',
     saved: {},
     allies: [],
     bans: [],
@@ -147,7 +150,8 @@ const im = (src, n, s, c = '') =>
   `<img src="${esc(src)}" width="${s}" height="${s}" alt="${esc(n)}" title="${esc(n)}" class="${c}" loading="lazy">`;
 const nm = id => M.champs[id]?.n || '?';
 const champ = (id, s) => im(dd() + 'champion/' + (M.champs[id]?.i || 'Ahri') + '.png', nm(id), s);
-const item = (id, s = 40) => im(dd() + 'item/' + id + '.png', M.items[id] || id, s);
+const tipped = (html, kind, id) => html.replace(/ title="[^"]*"/, ` data-tip="${kind}:${id}"`);
+const item = (id, s = 40) => tipped(im(dd() + 'item/' + id + '.png', M.items[id] || id, s), 'i', id);
 const link = (id, lane, vs) => `#/c/${M.champs[id]?.s}${vs ? '/vs/' + M.champs[vs]?.s : ''}${lane ? '?lane=' + lane : ''}`;
 // Asks backend.js for data and translates its error messages
 const ask = (path, params) =>
@@ -259,7 +263,7 @@ const tabs = (o, on, at) =>
     .join('')}</div>`;
 const loader = () =>
   `<div class="load" role="status" aria-label="${X('Loading', 'Yükleniyor')}"><svg viewBox="0 0 200 90"><path class="ln" pathLength="1" d="M6 62C24 34 36 34 40 54s18 18 30-6 24-12 24 6 18 14 30-6 24-10 26 6 18 12 32-4"/><g class="q"><path d="M0 0C3-14 14-34 38-42c-1 12-6 20-13 25l-7 1 4 1C14-6 7-4 3-4Z"/></g></svg></div>`;
-const MODES = ['tier', 'aram', 'arena', 'tft'];
+const MODES = ['tier', 'aram', 'mayhem', 'arena', 'tft'];
 const sorry = r =>
   r.stale
     ? `<p class="m" style="margin-top:30px">${X('Lolalytics did not respond. Showing the last saved data.', 'Lolalytics yanıt vermedi, kayıtlı son veri gösteriliyor.')}</p>`
@@ -288,18 +292,18 @@ function chrome() {
     ch = p == 'c',
     ti = MODES.includes(p) && !a[1];
   $('#sub').hidden = !(dr || ch || ti);
-  $('#sb').style.visibility = p ? '' : 'hidden';
+  $('#sb').style.visibility = p || S.main ? '' : 'hidden';
   $('#modes').innerHTML = dr
     ? `<div class="tabs"><a href="#/solo" class="${p == 'solo' ? 'on' : ''}">Solo Q</a><a href="#/comp" class="${p == 'comp' ? 'on' : ''}">Competitive</a><a href="#/prac" class="${p == 'prac' ? 'on' : ''}">${X('Practice', 'Prac draft')}</a></div>`
     : ti
-      ? `<div class="tabs">${Object.entries({ tier: "Summoner's Rift", aram: 'ARAM', arena: 'Arena', tft: 'TFT' })
+      ? `<div class="tabs">${Object.entries({ tier: "Summoner's Rift", aram: 'ARAM', mayhem: 'ARAM: Mayhem', arena: 'Arena', tft: 'TFT' })
           .map(([k, t]) => `<a href="#/${k}" class="${k == p ? 'on' : ''}">${t}</a>`)
           .join('')}</div>`
       : '';
   if (!dr) $('#fx').innerHTML = '';
   $('#lanes').innerHTML = ch || isDraft() || p == 'tier' ? tabs(LN, ch ? curLane : S.lane, 'lane') : '';
   $('#nav').innerHTML =
-    `<a class="${dr ? 'on' : ''}" href="#/${S.play}">Draft</a><a class="${MODES.includes(p) ? 'on' : ''}" href="#/tier">Tier list</a><a class="${p == 'esports' ? 'on' : ''}" href="#/esports">${X('Esports', 'Espor')}</a><a class="${p == 'patch' ? 'on' : ''}" href="#/patch">${X('Patch notes', 'Yama notları')}</a><a class="${p == 'live' ? 'on' : ''}" href="#/live">${X('Live game', 'Canlı maç')}</a>${upd?.available ? `<a class="upd" href="#/settings">${X('Update ready', 'Güncelleme var')}</a>` : ''}`;
+    `<a class="${dr ? 'on' : ''}" href="#/${S.play}">Draft</a><a class="${MODES.includes(p) ? 'on' : ''}" href="#/tier">Tier list</a><a class="${p == 'ladder' ? 'on' : ''}" href="#/ladder">${X('Leaderboard', 'Sıralama')}</a><a class="${p == 'esports' ? 'on' : ''}" href="#/esports">${X('Esports', 'Espor')}</a><a class="${p == 'patch' ? 'on' : ''}" href="#/patch">${X('Patch notes', 'Yama notları')}</a><a class="${p == 'live' ? 'on' : ''}" href="#/live">${X('Live game', 'Canlı maç')}</a>${upd?.available ? `<a class="upd" href="#/settings">${X('Update ready', 'Güncelleme var')}</a>` : ''}`;
   const cur = M.v.split('.').slice(0, 2),
     pa = [
       ['', X('Current', 'Güncel')],
