@@ -46,8 +46,18 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
       - run: node scripts/release.mjs src-tauri/target/release/bundle/nsis
+      # GitHub sometimes answers with an error of its own. Try again before giving up, and clear away a half-made draft first
       - shell: bash
-        run: gh release create "$TAG" dist/* --target "$GITHUB_SHA" --title "Feather $TAG" --notes-file notes.md
+        run: |
+          for try in 1 2 3; do
+            gh release create "$TAG" dist/* --target "$GITHUB_SHA" --title "Feather $TAG" --notes-file notes.md && exit 0
+            sleep 20
+            case "$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null)" in
+              false) exit 0 ;;
+              true) gh release delete "$TAG" --yes ;;
+            esac
+          done
+          exit 1
         env:
           TAG: ${{ needs.check.outputs.tag }}
           GH_TOKEN: ${{ github.token }}
