@@ -3237,3 +3237,43 @@ section,
     grid-template-columns: 84px 38px 42px 1fr 38px auto;
   }
 }
+
+/* Draft: what a mode is for, and game length */
+.how {
+  color: var(--m);
+  font-size: 13px;
+  margin: 8px 4px 0;
+}
+.how:empty {
+  display: none;
+}
+.len {
+  display: grid;
+  grid-template-columns: 1.4fr repeat(3, 1fr);
+  gap: 14px;
+  align-items: center;
+  background: var(--s);
+  border-radius: 14px;
+  padding: 8px 16px;
+  margin-top: 8px;
+}
+.len small {
+  color: var(--m);
+  font-size: 12px;
+  margin-right: 8px;
+}
+button[data-rl] {
+  border-radius: 9px;
+  padding: 6px 0;
+  margin: -2px 1px;
+}
+.roles > div[title] {
+  padding: 4px 0;
+}
+button[data-rl]:hover {
+  background: var(--s2);
+}
+button[data-rl].on {
+  background: var(--s2);
+  box-shadow: inset 0 0 0 1.5px var(--t);
+}

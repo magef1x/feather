@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.6.0
+
+- Drafts show whether short or long games favor you, for your pick against the enemy team
+- Each draft mode says what it is for
+- Click a lane on a profile to see only its games and how you do there
+- Find duos: who you keep playing with, and your win rate together
+
 ## 2.5.0
 
 - Smaller boxes, rows and pictures everywhere, so more fits on one screen

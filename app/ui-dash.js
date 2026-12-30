@@ -77,11 +77,11 @@ const spark = (L, up) => {
   return `<svg class="sp" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><polyline points="${L.map((v, i) => `${(i / (L.length - 1 || 1)) * 100},${y(v).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--${up ? 'good' : 'bad'})" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
 };
 /** Six numbers of the last five games, each with its trend against the whole list */
-function statTiles(G) {
-  const L = counted(G)
-    .filter(g => g.game_length_second > 300 && !/ARENA/.test(g.game_type))
-    .reverse();
-  if (L.length < 6) return '';
+function statTiles(G, all) {
+  const fit = X => counted(X).filter(g => g.game_length_second > 300 && !/ARENA/.test(g.game_type)),
+    L = fit(G).reverse(),
+    A = all ? fit(all) : L;
+  if (L.length < (all ? 3 : 6)) return '';
   const min = g => g.game_length_second / 60,
     T = [
       ['KDA', g => kda(g.p.stats), 1, v => f(v)],
@@ -98,8 +98,8 @@ function statTiles(G) {
     ];
   return `<div class="tiles">${T.map(([t, of, good, show]) => {
     const V = L.map(of),
-      a = avg(V),
-      r = avg(V.slice(-5)),
+      a = avg(A.map(of)),
+      r = avg(all ? V : V.slice(-5)),
       up = (r - a) * good >= 0;
     return `<div class="tile"><small>${t}</small><b>${show(r)}</b><span class="${up ? 'g' : 'b'}">${r >= a ? '▲' : '▼'} ${show(Math.abs(r - a))}</span>${spark(V, up)}</div>`;
   }).join('')}</div>`;
@@ -154,7 +154,7 @@ const rankCard = (x, D) => {
   const top = /MASTER|CHALL/.test(t.tier);
   return `<div class="panel rank rc" style="--c:${RC[t.tier]}"><img class="em-big" src="/ranks/${t.tier.toLowerCase()}.png" alt=""><p class="lab" style="margin-bottom:2px">${Q(x.game_type)}</p><b class="rn-t">${rk(t)}</b><p class="lpx"><b>${t.lp ?? 0} LP</b> <span class="m">${x.win} ${X('W', 'G')} ${x.lose} ${X('L', 'M')}</span> <span class="${cl(wp(x.win, n) - 50)}">${pc(wp(x.win, n), 0)}</span></p>${top ? '' : `<div class="prog" title="${X('LP to the next division', 'Sonraki kümeye LP')}: ${Math.max(0, 100 - (t.lp || 0))}"><i style="width:${Math.min(100, t.lp || 0)}%"></i></div>`}${peak(x, D)}</div>`;
 };
-const roles = G => {
+const roles = (G, on = null) => {
   const R = {};
   for (const g of counted(G)) {
     const l = POS[g.p.position];
@@ -166,7 +166,8 @@ const roles = G => {
   return Object.keys(R).length
     ? `<div class="roles">${LS.map(l => {
         const r = R[l];
-        return `<div class="${r ? '' : 'no'}" title="${LN[l]}">${laneIcon(l)}<b class="${r ? cl(wp(r.w, r.n) - 50) : ''}">${r ? pc(wp(r.w, r.n), 0) : '–'}</b><small>${r ? `${r.n} ${X(r.n == 1 ? 'game' : 'games', 'maç')}` : ''}</small></div>`;
+        const tag = on != null && r ? `button data-rl="${on == l ? '' : l}" aria-pressed="${on == l}"` : 'div';
+        return `<${tag} class="${r ? (on == l ? 'on' : '') : 'no'}" title="${LN[l]}">${laneIcon(l)}<b class="${r ? cl(wp(r.w, r.n) - 50) : ''}">${r ? pc(wp(r.w, r.n), 0) : '–'}</b><small>${r ? (on == null ? `${r.n} ${X(r.n == 1 ? 'game' : 'games', 'maç')}` : r.n) : ''}</small></${tag.split(' ')[0]}>`;
       }).join('')}</div>`
     : '';
 };
@@ -284,5 +285,63 @@ document.addEventListener('click', async e => {
       lbPage--;
     }
     b.disabled = false;
+  }
+});
+
+// ---------- profile: one lane at a time, and who you play with ----------
+let laneF = '';
+const inLane = g => !laneF || (POS[g.p.position] == laneF && !/ARAM|ARENA/.test(g.game_type));
+/** Teammates seen in at least two of these games. Opens every game once, so it only runs when asked. */
+async function duos(who, G, step) {
+  const seen = new Map(),
+    q = counted(G),
+    todo = [...q];
+  let done = 0;
+  const work = async () => {
+    for (let g; (g = todo.shift());) {
+      const d = await ask('game', { region: who.region, id: g.id, at: g.created_at }).catch(() => null);
+      step(++done, q.length);
+      const id = p => ({ region: who.region, name: p.summoner?.game_name || '', tag: p.summoner?.tagline || '' }),
+        team = d?.data.teams?.find(t => t.participants?.some(p => pk(id(p)) == pk(who)));
+      for (const p of team?.participants || []) {
+        const u = id(p);
+        if (!u.name || pk(u) == pk(who)) continue;
+        const x = seen.get(pk(u)) || { u, n: 0, w: 0, c: {} };
+        x.n++;
+        x.w += g.p.stats.result == 'WIN';
+        x.c[p.champion_id] = (x.c[p.champion_id] || 0) + 1;
+        seen.set(pk(u), x);
+      }
+    }
+  };
+  await Promise.all([work(), work(), work()]);
+  return [...seen.values()].filter(x => x.n > 1).sort((a, b) => b.n - a.n || b.w - a.w);
+}
+const duoKeep = new Map();
+const duoList = L =>
+  L.length
+    ? L.slice(0, 6)
+        .map(
+          x =>
+            `<a class="pl" href="${esc(plink(x.u))}">${face(Object.entries(x.c).sort((a, b) => b[1] - a[1])[0][0], 30)}<span class="nm">${esc(x.u.name)}<small>#${esc(x.u.tag)}</small></span><span><span class="${cl(wp(x.w, x.n) - 50)}">${pc(wp(x.w, x.n), 0)}</span><small>${x.n} ${X('games', 'maç')}</small></span></a>`,
+        )
+        .join('')
+    : `<p class="m">${X('Nobody twice in the last 20 games.', 'Son 20 maçta iki kez aynı kişi yok.')}</p>`;
+const duoPanel = (who, G) =>
+  counted(G).length
+    ? `<div class="panel" id="duo"><p class="lab">${X('Played with', 'Birlikte oynadıkları')}</p>${duoKeep.has(pk(who)) ? duoList(duoKeep.get(pk(who))) : `<button class="btn" style="width:100%" data-duo>${X('Find duos', 'Duoları bul')}</button>`}</div>`
+    : '';
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button');
+  if (b && 'rl' in b.dataset) {
+    laneF = b.dataset.rl;
+    render();
+  } else if (b && 'duo' in b.dataset) {
+    const who = S.last;
+    b.disabled = true;
+    const D = (await ask('player', { region: who.region, name: who.name, tag: who.tag })).data,
+      L = await duos(who, playable(D), (i, n) => (b.textContent = `${i}/${n}`));
+    duoKeep.set(pk(who), L);
+    if (b.isConnected) $('#duo').lastElementChild.outerHTML = duoList(L);
   }
 });

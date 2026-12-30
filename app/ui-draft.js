@@ -59,7 +59,7 @@ async function draftView(my) {
     lane = S.lane,
     keys = comp ? ['allies', 'enemies', 'bans'] : ['enemies'];
   if ($('#dv')?.dataset.p != S.play) {
-    app.innerHTML = `<div id="dv" data-p="${S.play}" class="${comp ? 'comp' : ''}">${keys.map(k => `<div class="foe ${k}"><span class="m" id="l-${k}" style="padding-top:16px">${PH[k][1]}</span><div id="s-${k}" style="display:contents"></div><div class="find"><input id="i-${k}" autocomplete="off" aria-label="${PH[k][1]}, ${X('add', 'ekle')}"><div class="drop" id="d-${k}"></div></div></div>`).join('')}</div><div id="pk"></div>`;
+    app.innerHTML = `<div id="dv" data-p="${S.play}" class="${comp ? 'comp' : ''}">${keys.map(k => `<div class="foe ${k}"><span class="m" id="l-${k}" style="padding-top:16px">${PH[k][1]}</span><div id="s-${k}" style="display:contents"></div><div class="find"><input id="i-${k}" autocomplete="off" aria-label="${PH[k][1]}, ${X('add', 'ekle')}"><div class="drop" id="d-${k}"></div></div></div>`).join('')}</div><p class="how" id="how"></p><div id="pk"></div>`;
     for (const k of keys)
       finder($('#i-' + k), $('#d-' + k), id => add(k, id), {
         undo() {
@@ -89,6 +89,7 @@ async function draftView(my) {
       LS.filter(l => l != lane),
     ),
     sides = [en, al];
+  $('#how').textContent = keys.some(k => S[k].length) ? '' : modeHelp(S.play);
   let t;
   for (const k of keys) {
     $('#l-' + k).hidden = k == 'bans' && !S[k].length;
@@ -192,7 +193,7 @@ async function draftView(my) {
               r =>
                 `<button class="card ${r == cur ? 'on' : ''}" data-sel="${r.id}" title="${esc(tip(r))}">${art(r.id, 'loading')}${badge(TN[r.tier] || '?')}<div><b>${esc(nm(r.id))}</b><i>${big(r)}</i>${note(r)}</div></button>`,
             )
-            .join('')}</div><div class="strip" id="qb"></div><div class="rest">${L.slice(5)
+            .join('')}</div><div class="strip" id="qb"></div><div id="gl"></div><div class="rest">${L.slice(5)
             .map(
               r =>
                 `<button class="mini ${r == cur ? 'on' : ''}" data-sel="${r.id}" title="${esc(nm(r.id) + '\n' + tip(r))}">${face(r.id, 46)}${big(r)}</button>`,
@@ -210,6 +211,16 @@ async function draftView(my) {
       if (q && $('#qb') && qid == cur?.id + lane + S.mode) $('#qb').innerHTML = q;
     }
     if (cur) ambc(cur.id);
+    if (cur) {
+      const time = s => s.base.map(b => b?.data?.time).filter(Boolean);
+      api('champion/' + M.champs[cur.id].s, { lane }).then(
+        r => {
+          if (my == seq && $('#gl') && (!sel || sel == cur.id || !L.some(x => x.id == sel)))
+            $('#gl').innerHTML = lengthRow([r.data.time, ...time(al)], time(en), cur.id);
+        },
+        () => {},
+      );
+    }
     if (cur)
       quick(cur.id, oi != null ? en.ids[oi] : 0, () => my == seq, comp ? al.base.map(b => b?.data?.header.damage).filter(Boolean) : null);
     if (sides.every(s => s.base.every(Boolean))) L.slice(0, 5).forEach(r => api('champion/' + M.champs[r.id].s, { lane }).catch(() => {}));
@@ -343,3 +354,20 @@ async function quick(id, opp, ok, dmg) {
     if (ok() && q) q.innerHTML = `<p class="m">${X('Could not load the build:', 'Build alınamadı:')} ${esc(e.message)}</p>`;
   }
 }
+
+/** One line on what each draft mode is for */
+const modeHelp = k =>
+  ({
+    solo: X(
+      'For your own ranked game. Pick your lane, then type enemies as they lock in. The best answers move to the front.',
+      'Kendi dereceli maçın için. Koridorunu seç, rakipler kilitledikçe yaz. En iyi cevaplar öne gelir.',
+    ),
+    comp: X(
+      'For a five-stack: Flex, Clash or scrims. Type both teams and the bans. It also counts how the pick fits your team.',
+      'Beş kişilik takım için: Flex, Clash ya da scrim. İki takımı ve banları yaz. Pickin takımına uyumunu da sayar.',
+    ),
+    prac: X(
+      'For preparing, not for a live game. Play out all 20 picks and bans for both teams and see what each side is missing.',
+      'Maç sırasında değil, hazırlık için. İki takımın 20 pick ve banını sırayla oyna, kimde ne eksik gör.',
+    ),
+  })[k];

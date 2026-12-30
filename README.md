@@ -11,8 +11,10 @@ A lightweight League of Legends draft helper. Type the enemy picks, see who to p
 ## Features
 
 - **Fast entry.** Type `yas lee jinx ` and each space adds a champion. Keys 1–5 choose a card.
+- **Game length.** See whether a short or a long game favors your pick against the enemy team.
 - **Lane guessing.** Feather works out who is most likely in which lane. If it is wrong, change the lane under the portrait.
-- **Two modes.** Solo Q and Competitive keep separate drafts and filters.
+- **Two modes.** Solo Q is for your own ranked game. Competitive is for five-stacks: it also counts your team and the bans.
+- **Lanes and duos.** On a profile, see one lane at a time and who you keep winning with.
 - **Player profiles.** Search any `name#tag` for rank, champion pool and recent games, and open a game to see all ten players.
 - **Live game.** Once a match starts, see everyone's rank and how they do on their champion.
 - **Your home page.** Mark your account to see trends, your rank and LP, LP per game, latest games, champions and lanes.

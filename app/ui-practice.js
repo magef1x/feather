@@ -75,7 +75,7 @@ async function pracLoad(my, paint) {
         .map(async id => {
           const slug = M.champs[id].s,
             d = (await api('champion/' + slug)).data;
-          pdata.base.set(id, { lanes: d.lanes, enemy: map(d.enemy) });
+          pdata.base.set(id, { lanes: d.lanes, enemy: map(d.enemy), time: d.time });
           step();
           const t = await api('team/' + slug, { lane: d.header.lane, patch: S.patch || d.header.patch });
           pdata.team.set(id, map(t.data.team));
@@ -97,9 +97,10 @@ async function practiceView(my) {
     now = ORDER[at],
     names = [p.names[0] || X('Blue side', 'Mavi taraf'), p.names[1] || X('Red side', 'Kırmızı taraf')];
   if (!$('.pr')) {
-    app.innerHTML = `<div class="pr"><div class="pside blue" id="pb"></div><div class="pmid"><p class="lab" id="pt"></p><div class="find big" style="margin:0 0 12px"><input id="pq" autocomplete="off" aria-label="${X('Champion', 'Şampiyon')}" placeholder="${X('Champion name', 'Şampiyon adı')}"><div class="drop" id="pd"></div></div><div id="ps"></div></div><div class="pside red" id="pre"></div></div><div id="pu"></div>`;
+    app.innerHTML = `<p class="how" id="how"></p><div class="pr"><div class="pside blue" id="pb"></div><div class="pmid"><p class="lab" id="pt"></p><div class="find big" style="margin:0 0 12px"><input id="pq" autocomplete="off" aria-label="${X('Champion', 'Şampiyon')}" placeholder="${X('Champion name', 'Şampiyon adı')}"><div class="drop" id="pd"></div></div><div id="ps"></div></div><div class="pside red" id="pre"></div></div><div id="pu"></div>`;
     finder($('#pq'), $('#pd'), pracAdd, { undo: pracUndo, rest: () => false });
   }
+  $('#how').textContent = at ? '' : modeHelp('prac');
   $('#fx').innerHTML =
     `<button class="btn" data-pundo ${at ? '' : 'disabled'}>${X('Undo', 'Geri al')}</button><button class="btn" data-pnext title="${X('Keeps these picks unavailable, for fearless series', 'Bu pickler kapalı kalır, fearless seriler için')}" ${at ? '' : 'disabled'}>${X('Next game', 'Sonraki maç')}</button><button class="btn" data-preset>${X('Start over', 'Baştan')}</button>`;
   const col = s => {
@@ -124,7 +125,7 @@ async function practiceView(my) {
        : `<div class="pp ${i == at ? 'now' : ''}"></div>`,
    )
    .join('')}
- <div class="need">${n ? n.map(x => `<span class="${x.ok ? 'g' : 'b'}">${x.ok ? '✓' : '!'} ${x.ok ? x.yes : x.no}</span>`).join('') : `<span class="m">${X('Team check starts at three picks', 'Takım analizi üç pickten sonra başlar')}</span>`}</div>`;
+ <div class="need">${n ? n.map(x => `<span class="${x.ok ? 'g' : 'b'}">${x.ok ? '✓' : '!'} ${x.ok ? x.yes : x.no}</span>`).join('') : `<span class="m">${X('Team check starts at three picks', 'Takım analizi üç pickten sonra başlar')}</span>`}${n ? `<span class="m">${peakTime(teamLength(ids.map(id => pdata.base.get(id)?.time)))}</span>` : ''}</div>`;
   };
   const paint = () => {
     if (my != seq || !$('.pr')) return;

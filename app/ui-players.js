@@ -305,7 +305,10 @@ async function playerView(my, region, name, tag, fresh) {
     S.main = me;
   }
   if (S.main && pk(S.main) == pk(me)) trackLP(me, D);
-  const G = playable(D),
+  const all = playable(D);
+  // A lane chosen on another profile does not carry over
+  if (laneF && !all.some(inLane)) laneF = '';
+  const G = all.filter(inLane),
     C = (D.most_champions?.champion_stats || []).filter(c => M.champs[c.id]),
     fav = S.favs.some(x => pk(x) == pk(me));
   if (C[0]) ambc(C[0].id);
@@ -316,9 +319,10 @@ async function playerView(my, region, name, tag, fresh) {
       (a, g) => ({ kill: a.kill + g.p.stats.kill, death: a.death + g.p.stats.death, assist: a.assist + g.p.stats.assist }),
       { kill: 0, death: 0, assist: 0 },
     );
-  const lpg = lpByGame(me, D, G);
+  const lpg = lpByGame(me, D, all);
   app.innerHTML = `<div class="who">${icon(ic, 96)}<div><h1>${esc(me.name)}<span class="m">#${esc(me.tag)}</span></h1><p class="m" style="margin-top:4px">${region.toUpperCase()}, ${X('level', 'seviye')} ${D.level ?? '?'}${D.ladder_rank?.rank ? `, ${X('ladder', 'sıralama')} #${kn(D.ladder_rank.rank)}` : ''}</p></div><div class="row end"><button class="btn ${S.main && pk(S.main) == pk(me) ? 'on' : ''}" data-main>${S.main && pk(S.main) == pk(me) ? X('My account', 'Benim hesabım') : X('This is me', 'Bu benim')}</button><button class="btn ${fav ? 'on' : ''}" data-fav="1">${fav ? '★ ' + X('Saved', 'Kayıtlı') : '☆ ' + X('Save', 'Kaydet')}</button><button class="btn" data-pfresh>${X('Refresh', 'Yenile')}</button></div></div>
- <div class="prof"><div>${L.map(x => rankCard(x, D)).join('')}${roles(G) ? `<div class="panel"><p class="lab">${X('Lanes', 'Koridorlar')}</p>${roles(G)}</div>` : ''}
+ <div class="prof"><div>${L.map(x => rankCard(x, D)).join('')}${roles(all) ? `<div class="panel"><p class="lab">${X('Lanes, click one to see only its games', 'Koridorlar, tıkla sadece onu gör')}</p>${roles(all, laneF)}</div>` : ''}
+ ${duoPanel(me, all)}
  ${seasons(D)}
  ${
    C.length
@@ -332,7 +336,7 @@ async function playerView(my, region, name, tag, fresh) {
          )}<button class="btn" style="width:100%;margin-top:12px" data-usepool="${C.slice(0, 8).map(c => c.id)}">${X('Use these as my pool', 'Bunları havuzuma ekle')}</button></div>`
      : ''
  }</div>
- <div><div class="panel lpp">${lpSpans(lpPoints(me, D))}${lpChart(lpPoints(me, D))}</div>${done.length ? `<div class="panel"><div class="row wrap" style="gap:10px 34px"><h2>${X(done.length == 1 ? 'Last game' : `Last ${done.length} games`, `Son ${done.length} maç`)}</h2><span><b class="${cl(wp(w, done.length) - 50)}">${pc(wp(w, done.length), 0)}</b> <span class="m">${w} ${X('W', 'G')} ${done.length - w} ${X('L', 'M')}</span></span><span><b>${f(kda(sum), 2)}</b> <span class="m">KDA</span></span></div>${statTiles(G)}${done.length > 5 ? `<p class="note">${tilesNote()}</p>` : ''}</div>` : ''}
+ <div><div class="panel lpp">${lpSpans(lpPoints(me, D))}${lpChart(lpPoints(me, D))}</div>${done.length ? `<div class="panel"><div class="row wrap" style="gap:10px 34px"><h2>${laneF ? X(`${done.length} ${LN[laneF]} ${done.length == 1 ? 'game' : 'games'}`, `${LN[laneF]}, ${done.length} maç`) : X(done.length == 1 ? 'Last game' : `Last ${done.length} games`, `Son ${done.length} maç`)}</h2><span><b class="${cl(wp(w, done.length) - 50)}">${pc(wp(w, done.length), 0)}</b> <span class="m">${w} ${X('W', 'G')} ${done.length - w} ${X('L', 'M')}</span></span><span><b>${f(kda(sum), 2)}</b> <span class="m">KDA</span></span></div>${statTiles(G, laneF && all)}${laneF ? `<p class="note">${done.length > 2 ? X('This lane against all your recent games', 'Bu koridor, tüm son maçlarınla karşılaştırılıyor') : X('Trends need three games in a lane', 'Karşılaştırma için bu koridorda üç maç gerekir')}</p>` : done.length > 5 ? `<p class="note">${tilesNote()}</p>` : ''}</div>` : ''}
  ${
    G.map((g, i) => {
      const newDay = !i || dayKey(G[i - 1].created_at) != dayKey(g.created_at),
@@ -349,7 +353,7 @@ async function playerView(my, region, name, tag, fresh) {
        mn = g.game_length_second / 60,
        cs = (s.minion_kill || 0) + (s.neutral_minion_kill || 0),
        it = (g.p.items || []).filter(x => x && M.items[x]).slice(0, 7);
-     return `${newDay ? `<p class="dayh"><b>${dayName(g.created_at)}</b> <span class="m">${a.w} ${X('W', 'G')} ${a.n - a.w} ${X('L', 'M')}, ${f(kda(a), 2)} KDA</span>${dl == null ? '' : ` <b class="${cl(dl)}">${sg(dl, 0)} LP</b>`}</p>` : ''}${lpGroup(lpg.get(g.id))}<button class="game ${win ? 'w' : los ? 'l' : ''}" style="--c:var(--${win ? 'good' : los ? 'bad' : 'm'})" data-gid="${esc(g.id)}" data-at="${esc(g.created_at)}" aria-expanded="false"><span>${lpTag(lpg.get(g.id))}${Q(g.game_type)}<small>${ago(g.created_at)}</small></span>${face(g.p.champion_id, 48)}${kit(g.p)}<span><b>${s.kill}/${s.death}/${s.assist}</b><small>${f(kda(s), 2)} KDA</small></span><span class="cs">${f(cs / mn)} ${X('CS/min', 'CS/dk')}<small>${teamKills(g) ? pc(((s.kill + s.assist) / teamKills(g)) * 100, 0) : '–'} KP</small></span><span class="its">${it.map(x => item(x, 30)).join('')}${'<i></i>'.repeat(Math.max(0, 6 - it.length))}</span>${ring(s)}<span style="text-align:right"><span class="${win ? 'g' : los ? 'b' : 'm'}">${win ? X('Win', 'Galibiyet') : los ? X('Loss', 'Mağlubiyet') : X('Remake', 'Remake')}</span><small>${Math.floor(mn)}:${String(Math.round(g.game_length_second % 60)).padStart(2, '0')}</small></span></button>`;
+     return `${newDay ? `<p class="dayh"><b>${dayName(g.created_at)}</b> <span class="m">${a.w} ${X('W', 'G')} ${a.n - a.w} ${X('L', 'M')}, ${f(kda(a), 2)} KDA</span>${dl == null ? '' : ` <b class="${cl(dl)}">${sg(dl, 0)} LP</b>`}</p>` : ''}${laneF ? '' : lpGroup(lpg.get(g.id))}<button class="game ${win ? 'w' : los ? 'l' : ''}" style="--c:var(--${win ? 'good' : los ? 'bad' : 'm'})" data-gid="${esc(g.id)}" data-at="${esc(g.created_at)}" aria-expanded="false"><span>${lpTag(lpg.get(g.id))}${Q(g.game_type)}<small>${ago(g.created_at)}</small></span>${face(g.p.champion_id, 48)}${kit(g.p)}<span><b>${s.kill}/${s.death}/${s.assist}</b><small>${f(kda(s), 2)} KDA</small></span><span class="cs">${f(cs / mn)} ${X('CS/min', 'CS/dk')}<small>${teamKills(g) ? pc(((s.kill + s.assist) / teamKills(g)) * 100, 0) : '–'} KP</small></span><span class="its">${it.map(x => item(x, 30)).join('')}${'<i></i>'.repeat(Math.max(0, 6 - it.length))}</span>${ring(s)}<span style="text-align:right"><span class="${win ? 'g' : los ? 'b' : 'm'}">${win ? X('Win', 'Galibiyet') : los ? X('Loss', 'Mağlubiyet') : X('Remake', 'Remake')}</span><small>${Math.floor(mn)}:${String(Math.round(g.game_length_second % 60)).padStart(2, '0')}</small></span></button>`;
    }).join('') ||
    `<div class="panel m">${D.gamesFailed ? X('Match history could not be loaded. Press Refresh.', 'Maç geçmişi alınamadı. Yenile’ye bas.') : X('No recent games.', 'Yakın zamanda maç yok.')}</div>`
  }
