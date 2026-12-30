@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.11.0
+
+- Champions almost nobody plays in a lane are no longer suggested, unless they are in your pool or pros pick them
+- The LP chart shows the rank a player really had at each point, such as Challenger, instead of Master+
+- Refresh on a profile says how many new games it found, or that OP.GG has none yet
+- Coach notes in the draft: which side the late game favors, who fades, a pick that uses it, one-sided enemy damage and what your team is missing
+- Builds for this draft: runes and first items follow your lane opponent, boots and later items weigh all five enemies. A green dot marks what differs from the general build, and General switches it off
+
 ## 2.10.0
 
 - Fixed: after scrolling a little, the top menu slid under an invisible window bar and stopped taking clicks

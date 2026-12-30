@@ -124,6 +124,7 @@ const S = Object.assign(
     locks: {},
     alocks: {},
     mode: 'pick',
+    mix: 1,
   },
   (() => {
     try {

@@ -51,7 +51,7 @@ function suggest(me, opp) {
     const open = 1 - mine.reduce((a, p) => a + p[l], 0);
     if (open < 0.5 || !pdata.tier[l]) continue;
     for (const r of pdata.tier[l].rows) {
-      if (r.share < 5 || out.has(r.id) || !M.champs[r.id]) continue;
+      if (r.share < 5 || !played(r, l, pdata.pro) || out.has(r.id) || !M.champs[r.id]) continue;
       const foes = opp.reduce((a, e) => a - shrink(pdata.base.get(e)?.enemy[l]?.get(r.id)), 0),
         team = me.reduce((a, e) => a + shrink(pdata.team.get(e)?.[l]?.get(r.id)), 0),
         fills = gaps.filter(k => ({ front: isTank, engage: hasEngage, ap: isAP, ad: id => !isAP(id) })[k](r.id)),

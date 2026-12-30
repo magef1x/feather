@@ -3482,3 +3482,52 @@ header .sb {
     padding-right: 10px;
   }
 }
+
+/* Coach notes */
+.coach {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 28px;
+  margin-top: 8px;
+  padding: 11px 16px;
+  border-radius: 14px;
+  background: var(--s);
+  font-size: 13px;
+  color: var(--m);
+}
+.coach b {
+  color: var(--t);
+  margin-right: 6px;
+}
+.src {
+  font-size: 13px;
+}
+@media (max-width: 1050px) {
+  .coach {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* An item that differs from the general build */
+.fresh {
+  position: relative;
+}
+.fresh:after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--good);
+  box-shadow: 0 0 0 2px var(--solid);
+}
+
+/* Room for the numbers next to the rank emblem */
+.rc .em-big {
+  width: 62px;
+}
+.rc .lpx {
+  padding-right: 60px;
+}

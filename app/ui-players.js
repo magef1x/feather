@@ -168,28 +168,33 @@ const lpValue = t => {
   const i = TIERS_UP.indexOf(t?.tier);
   return i < 0 ? null : i >= 7 ? 2800 + (t.lp || 0) : i * 400 + (4 - (t.division || 4)) * 100 + (t.lp || 0);
 };
+// Master, Grandmaster and Challenger share one LP ladder and their cutoffs move every day,
+// so each point keeps the rank the player really had at that moment
+const apex = t => (TIERS_UP.indexOf(t?.tier) >= 7 ? t.tier : '');
 // OP.GG keeps a few LP points. Feather adds one of its own each time it looks, so the chart gets finer as you play
 function trackLP(who, D) {
   const v = lpValue((D.league_stats || []).find(x => /SOLO/.test(x.game_type))?.tier_info),
     t = +new Date(D.updated_at) || 0,
     k = pk(who),
     h = S.lp[k] || [];
-  if (v != null && t && !h.some(x => x.u && x.t >= t)) h.push({ t, v, u: 1 });
+  if (v != null && t && !h.some(x => x.u && x.t >= t))
+    h.push({ t, v, u: 1, g: apex((D.league_stats || []).find(x => /SOLO/.test(x.game_type))?.tier_info) });
   // Only your own LP is kept
   S.lp = { [k]: h.slice(-400) };
   save();
 }
 const lpPoints = (who, D) => {
-  const og = (D.lp_histories || []).map(x => ({ t: +new Date(x.created_at), v: lpValue(x.tier_info) })),
-    now = lpValue((D.league_stats || []).find(x => /SOLO/.test(x.game_type))?.tier_info),
+  const og = (D.lp_histories || []).map(x => ({ t: +new Date(x.created_at), v: lpValue(x.tier_info), g: apex(x.tier_info) })),
+    solo = (D.league_stats || []).find(x => /SOLO/.test(x.game_type))?.tier_info,
+    now = lpValue(solo),
     own = S.lp[pk(who)] || [],
-    all = [...og, ...own, ...(now == null || own.length ? [] : [{ t: Date.now(), v: now }])]
+    all = [...og, ...own, ...(now == null || own.length ? [] : [{ t: Date.now(), v: now, g: apex(solo) }])]
       .filter(x => x.v != null && x.t)
       .sort((a, b) => a.t - b.t);
   return all.filter((x, i) => !i || i == all.length - 1 || x.v != all[i - 1].v);
 };
-const lpName = v => {
-  if (v >= 2800) return `Master+ ${v - 2800} LP`;
+const lpName = (v, g) => {
+  if (v >= 2800) return `${g ? g[0] + g.slice(1).toLowerCase() + ' ' : ''}${(v - 2800).toLocaleString(TR ? 'tr' : 'en')} LP`;
   const i = Math.floor(v / 400),
     t = TIERS_UP[i];
   return `${t[0]}${t.slice(1).toLowerCase()} ${4 - Math.floor((v % 400) / 100)}, ${v % 100} LP`;
@@ -208,18 +213,18 @@ function lpChart(P) {
     step = (hi - lo) / 100 > 5 ? 200 : 100,
     lines = [];
   for (let v = lo; v <= hi; v += step) lines.push(v);
-  const col = v => RC[TIERS_UP[Math.min(7, Math.max(0, Math.floor(v / 400)))]],
+  const col = (v, g) => RC[g || TIERS_UP[Math.min(7, Math.max(0, Math.floor(v / 400)))]],
     day = t => new Date(t).toLocaleDateString(TR ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'short' });
-  return `<div class="lpc" data-pts='${JSON.stringify(P.map(p => [Math.round(x(p.t)), Math.round(y(p.v)), p.v, p.t]))}'><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${X('LP over time', 'Zamana göre LP')}">${lines
+  return `<div class="lpc" data-pts='${JSON.stringify(P.map(p => [Math.round(x(p.t)), Math.round(y(p.v)), p.v, p.t, p.g || '']))}'><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${X('LP over time', 'Zamana göre LP')}">${lines
     .map(v => `<line class="grid" x1="92" x2="${W}" y1="${y(v)}" y2="${y(v)}" vector-effect="non-scaling-stroke"/>`)
     .join('')}${P.slice(1)
     .map(
       (p, i) =>
-        `<line x1="${x(P[i].t)}" y1="${y(P[i].v)}" x2="${x(p.t)}" y2="${y(p.v)}" stroke="${col(p.v)}" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`,
+        `<line x1="${x(P[i].t)}" y1="${y(P[i].v)}" x2="${x(p.t)}" y2="${y(p.v)}" stroke="${col(p.v, p.g)}" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`,
     )
     .join(
       '',
-    )}</svg>${lines.map(v => `<em class="ax" style="top:${(y(v) / H) * 100}%">${lpName(v).replace(/,.*| 0 LP/, '')}</em>`).join('')}<em class="ax dt" style="left:${(92 / W) * 100}%">${day(t0)}</em><em class="ax dt" style="right:0">${day(t1)}</em><i class="pt" style="left:${(x(t1) / W) * 100}%;top:${(y(P.at(-1).v) / H) * 100}%;background:${col(P.at(-1).v)}"></i><div class="tip" hidden></div></div>`;
+    )}</svg>${lines.map(v => `<em class="ax" style="top:${(y(v) / H) * 100}%">${v == 2800 ? 'Master' : v > 2800 ? lpName(v) : lpName(v).replace(/,.*/, '')}</em>`).join('')}<em class="ax dt" style="left:${(92 / W) * 100}%">${day(t0)}</em><em class="ax dt" style="right:0">${day(t1)}</em><i class="pt" style="left:${(x(t1) / W) * 100}%;top:${(y(P.at(-1).v) / H) * 100}%;background:${col(P.at(-1).v, P.at(-1).g)}"></i><div class="tip" hidden></div></div>`;
 }
 // Hovering the chart shows the nearest point
 document.addEventListener('mousemove', e => {
@@ -237,7 +242,7 @@ document.addEventListener('mousemove', e => {
   t.hidden = false;
   t.style.left = Math.min(92, Math.max(12, (p[0] / 900) * 100)) + '%';
   t.style.top = (p[1] / 210) * 100 + '%';
-  t.innerHTML = `${lpName(p[2])}<small>${new Date(p[3]).toLocaleString(TR ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small>`;
+  t.innerHTML = `${lpName(p[2], p[4])}<small>${new Date(p[3]).toLocaleString(TR ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small>`;
 });
 const gameSum = L => {
   const a = { n: 0, w: 0, kill: 0, death: 0, assist: 0, cs: 0, sec: 0 };
@@ -270,6 +275,22 @@ async function myDay() {
   }
 }
 
+/** What Refresh found. New games appear only after OP.GG has them, which can take hours */
+const newest = new Map();
+function refreshNote(who, D, all, asked) {
+  const before = newest.get(pk(who)) || 0,
+    times = all.map(g => +new Date(g.created_at)),
+    last = Math.max(0, ...times);
+  if (last) newest.set(pk(who), last);
+  if (!asked) return '';
+  if (D.gamesFailed) return X('Games could not be loaded', 'Maçlar alınamadı');
+  const n = times.filter(t => t > before).length;
+  return before && n
+    ? X(`${n} new ${n == 1 ? 'game' : 'games'}`, `${n} yeni maç`)
+    : last
+      ? X(`No newer games on OP.GG yet. Latest: ${ago(last)}`, `OP.GG’de henüz daha yeni maç yok. Son maç: ${ago(last)}`)
+      : X('No recent games on OP.GG', 'OP.GG’de yakın zamanda maç yok');
+}
 async function playerView(my, region, name, tag, fresh) {
   region = (region || '').toLowerCase();
   if (!TAG[region]) region = 'euw';
@@ -319,8 +340,9 @@ async function playerView(my, region, name, tag, fresh) {
       (a, g) => ({ kill: a.kill + g.p.stats.kill, death: a.death + g.p.stats.death, assist: a.assist + g.p.stats.assist }),
       { kill: 0, death: 0, assist: 0 },
     );
-  const lpg = lpByGame(me, D, all);
-  app.innerHTML = `<div class="who">${icon(ic, 96)}<div><h1>${esc(me.name)}<span class="m">#${esc(me.tag)}</span></h1>${D.pro ? `<p style="margin-top:5px">${proTag(D.pro)}</p>` : ''}<p class="m" style="margin-top:4px">${region.toUpperCase()}, ${X('level', 'seviye')} ${D.level ?? '?'}${D.ladder_rank?.rank ? `, ${X('ladder', 'sıralama')} #${kn(D.ladder_rank.rank)}` : ''}</p></div><div class="row end"><button class="btn ${S.main && pk(S.main) == pk(me) ? 'on' : ''}" data-main>${S.main && pk(S.main) == pk(me) ? X('My account', 'Benim hesabım') : X('This is me', 'Bu benim')}</button><button class="btn ${fav ? 'on' : ''}" data-fav="1">${fav ? '★ ' + X('Saved', 'Kayıtlı') : '☆ ' + X('Save', 'Kaydet')}</button><button class="btn" data-pfresh>${X('Refresh', 'Yenile')}</button></div></div>
+  const lpg = lpByGame(me, D, all),
+    said = refreshNote(me, D, all, fresh);
+  app.innerHTML = `<div class="who">${icon(ic, 96)}<div><h1>${esc(me.name)}<span class="m">#${esc(me.tag)}</span></h1>${D.pro ? `<p style="margin-top:5px">${proTag(D.pro)}</p>` : ''}<p class="m" style="margin-top:4px">${region.toUpperCase()}, ${X('level', 'seviye')} ${D.level ?? '?'}${D.ladder_rank?.rank ? `, ${X('ladder', 'sıralama')} #${kn(D.ladder_rank.rank)}` : ''}</p></div><div class="row end">${said ? `<span class="m" id="said" role="status">${esc(said)}</span>` : ''}<button class="btn ${S.main && pk(S.main) == pk(me) ? 'on' : ''}" data-main>${S.main && pk(S.main) == pk(me) ? X('My account', 'Benim hesabım') : X('This is me', 'Bu benim')}</button><button class="btn ${fav ? 'on' : ''}" data-fav="1">${fav ? '★ ' + X('Saved', 'Kayıtlı') : '☆ ' + X('Save', 'Kaydet')}</button><button class="btn" data-pfresh>${X('Refresh', 'Yenile')}</button></div></div>
  <div class="prof"><div>${L.map(x => rankCard(x, D)).join('')}${roles(all) ? `<div class="panel"><p class="lab">${X('Lanes, click one to see only its games', 'Koridorlar, tıkla sadece onu gör')}</p>${roles(all, laneF)}</div>` : ''}
  ${duoPanel(me, all)}
  ${seasons(D)}

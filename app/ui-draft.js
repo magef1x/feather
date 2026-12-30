@@ -41,6 +41,9 @@ function guess(ids, shares, locks, lanes) {
   if (tot) P.forEach(p => LS.forEach(l => (p[l] /= tot)));
   return P;
 }
+// Rare picks are played by a few people who play little else, which lifts their win rate well above what anyone else gets.
+// Under one game in 200 a champion is only suggested when it is in your pool or professionals pick it there.
+const played = (r, l, P) => r.pr >= 0.5 || S.pool.includes(r.id) || proCount(P, l, r.id) > 0;
 const taken = () => [...S.enemies, ...S.allies, ...S.bans, ...S.used];
 function add(k, id) {
   if (!taken().includes(id) && S[k].length < MAX[k]) S[k].push(id);
@@ -187,7 +190,7 @@ async function draftView(my) {
       if (en.P.reduce((a, p) => a + p[l], 0) > 0.6) continue;
       const foe = al.base.map(b => new Map((b?.data?.enemy[l] || []).filter(x => x[5] >= 50).map(x => [x[0], x])));
       for (const r of tiers[l].rows) {
-        if (r.share < 5 || out.includes(r.id) || !M.champs[r.id]) continue;
+        if (r.share < 5 || !played(r, l, P) || out.includes(r.id) || !M.champs[r.id]) continue;
         const vs = foe.reduce((a, m) => a - shrink(m.get(r.id)), 0),
           sc = r.wr - tiers[l].avg + vs + proPoints(P, l, r.id);
         if (!(best.get(r.id)?.sc >= sc)) best.set(r.id, { id: r.id, l, sc, vs });
@@ -195,7 +198,7 @@ async function draftView(my) {
     }
     const top = [...best.values()].sort((a, b) => b.sc - a.sc).slice(0, 5);
     box.innerHTML =
-      `<b>${X('Ban these', 'Bunları banla')}</b>` +
+      `<b>${X('Good bans', 'İyi banlar')}</b>` +
       top
         .map(
           x =>
@@ -209,7 +212,7 @@ async function draftView(my) {
     const bad = sides.flatMap(s => s.ids.filter((_, i) => s.base[i]?.error || s.miss?.[i])),
       out = taken();
     let L = t.data.rows
-      .filter(r => r.share >= 5 && !out.includes(r.id) && (!S.poolOnly || S.pool.includes(r.id)))
+      .filter(r => r.share >= 5 && played(r, lane, P) && !out.includes(r.id) && (!S.poolOnly || S.pool.includes(r.id)))
       .map(r => {
         const v = en.ids.map((_, i) => rate(en, i, r.id)),
           a = al.ids.map((_, i) => rate(al, i, r.id));
@@ -260,7 +263,7 @@ async function draftView(my) {
                 : `<span>${pc(r.wr)} ${X('win rate overall', 'genel kazanma')}</span>`;
     const html =
       (L.length
-        ? `${comp ? `<b class="pickt">${X('Pick one of these', 'Bunlardan birini pickle')}</b>` : ''}<div class="cards">${L.slice(0, 5)
+        ? `${comp ? `<b class="pickt">${X('Good picks', 'İyi pickler')}</b>` : ''}<div class="cards">${L.slice(0, 5)
             .map(
               r =>
                 `<button class="card ${r == cur ? 'on' : ''}" data-sel="${r.id}" title="${esc(tip(r))}">${face(r.id, 46)}<div><b>${esc(nm(r.id))}</b>${note(r)}</div><i>${big(r)}</i></button>`,
@@ -280,18 +283,40 @@ async function draftView(my) {
     if (html != last) {
       const q = $('#qb')?.innerHTML;
       $('#pk').innerHTML = last = html;
-      if (q && $('#qb') && qid == cur?.id + lane + S.mode) $('#qb').innerHTML = q;
+      if (q && $('#qb') && qid == cur?.id + lane + S.mode + S.mix) $('#qb').innerHTML = q;
     }
     if (cur) {
       const time = s => s.base.map(b => b?.data?.time).filter(Boolean);
-      api('champion/' + M.champs[cur.id].s, { lane }).then(
-        r => {
-          if (my == seq && $('#gl') && want == cur.id) $('#gl').innerHTML = lengthRow([r.data.time, ...time(al)], time(en), cur.id);
-        },
-        () => {},
-      );
+      const facts = s =>
+          s.ids.map((id, i) => ({ id, time: s.base[i]?.data?.time, damage: s.base[i]?.data?.header.damage })).filter(x => x.time),
+        settled = sides.every(s => s.base.every(Boolean)),
+        // The other top picks are only looked at once both teams are known, so typing stays fast
+        others = settled && en.ids.length > 1 ? L.slice(0, 5) : [];
+      Promise.all(
+        [cur, ...others].map(x =>
+          api('champion/' + M.champs[x.id].s, { lane }).then(
+            r => ({ id: x.id, time: r.data.time, damage: r.data.header.damage }),
+            () => null,
+          ),
+        ),
+      ).then(([me, ...options]) => {
+        if (my != seq || !$('#gl') || want != cur.id || !me) return;
+        const versus = en.ids.map((id, i) => ({ id, d: cur.v[i]?.d ?? 0 }));
+        $('#gl').innerHTML =
+          lengthRow([me.time, ...time(al)], time(en), cur.id) +
+          (settled ? coachPanel(coachNotes({ cur: me, mine: facts(al), foes: facts(en), options: options.filter(Boolean), versus })) : '');
+      });
     }
-    if (cur) quick(cur.id, oi != null ? en.ids[oi] : 0, () => my == seq, al.base.map(b => b?.data?.header.damage).filter(Boolean));
+    if (cur)
+      quick(cur.id, {
+        opp: oi != null ? en.ids[oi] : 0,
+        ok: () => my == seq,
+        dmg: al.base.map(b => b?.data?.header.damage).filter(Boolean),
+        // Every enemy with the lane they are most likely in, once that is known
+        foes: en.base.every(b => b)
+          ? en.ids.map((id, i) => [id, LS.reduce((a, l) => (en.P[i][l] > en.P[i][a] ? l : a), LS[0])]).filter((x, i) => en.base[i].data)
+          : [],
+      });
     if (sides.every(s => s.base.every(Boolean))) L.slice(0, 5).forEach(r => api('champion/' + M.champs[r.id].s, { lane }).catch(() => {}));
   };
   const toMap = a => new Map(a.filter(x => x[5] >= 50).map(x => [x[0], x]));
@@ -370,17 +395,31 @@ const star = id =>
 const spell = (x, s = 38) => tipped(im(dd() + 'spell/' + M.spells[x]?.i + '.png', M.spells[x]?.n, s), 's', x);
 const coreOf = I => (I.core ? I.core.set : [I.item1, I.item2, I.item3].filter(Boolean).map(x => x.id));
 const letters = B => String(B.skillorder?.id || '').replace(/./g, c => 'QWER'[c - 1] || '');
-function strip(id, D, opp) {
+/**
+ * The build under the cards. src says what it is based on; mix has boots and later items for these enemies,
+ * and base the general build, to mark what changed.
+ */
+function strip(id, D, { opp, src = '', mix, base, foes }) {
   const B = D.summary[S.mode] || D.summary.pick,
     I = B.items,
     s = B.runes.set,
     R = {};
   M.runes.forEach(t => t.slots.forEach(z => z.forEach(r => (R[r.id] = r))));
   const rn = (x, k) => (R[x] ? tipped(im(CI + R[x].i, R[x].n, k, 'rn'), 'r', x) : ''),
-    later = [...new Set([...(I.item4 || []), ...(I.item5 || [])].map(x => x.id))].filter(x => !coreOf(I).includes(x)).slice(0, 3);
+    isBoots = x => (base || D).boots.some(b => +b[0] == x),
+    laterOf = (I, core) =>
+      fitting(
+        [...(I.item4 || []), ...(I.item5 || [])].map(x => x.id),
+        core,
+      ),
+    core = coreOf(I).map(x => (mix?.boots && isBoots(x) ? mix.boots : x)),
+    later = mix ? fitting(mix.later, core) : laterOf(I, core),
+    B0 = base && (base.summary[S.mode] || base.summary.pick).items,
+    usual = base ? [...coreOf(B0), ...laterOf(B0, coreOf(B0))] : null,
+    fresh = usual ? [...core, ...later].filter(x => !usual.includes(x)) : [];
   const g = (t, b) => `<div><p>${t}</p><div class="ic">${b}</div></div>`;
   return (
-    `<div class="row wrap sh">${face(id, 34)}<h2>${esc(nm(id))}</h2>${star(id)}<a class="lnk end" href="${link(id, S.lane, opp)}">${opp ? X('Open matchup vs ', '') + esc(nm(opp)) + X('', ' eşleşmesini aç') : X('Open details', 'Ayrıntıları aç')}</a>${tabs(MODE, S.mode, 'mode')}</div>` +
+    `<div class="row wrap sh">${face(id, 34)}<h2>${esc(nm(id))}</h2>${star(id)}${src ? `<span class="m src">${esc(src)}</span>` : ''}<a class="lnk end" href="${link(id, S.lane, opp)}">${opp ? X('Open matchup vs ', '') + esc(nm(opp)) + X('', ' eşleşmesini aç') : X('Open details', 'Ayrıntıları aç')}</a>${foes ? tabs({ 1: X('This draft', 'Bu draft'), 0: X('General', 'Genel') }, S.mix, 'mix') : ''}${tabs(MODE, S.mode, 'mode')}</div>` +
     g(
       X('Runes', 'Rünler'),
       s.pri.map((x, i) => rn(x, i ? 29 : 44)).join('') +
@@ -397,11 +436,9 @@ function strip(id, D, opp) {
         .map(x => item(x, 30))
         .join('') +
         '<span class="gap"></span>' +
-        coreOf(I)
-          .map(x => item(x, 44))
-          .join('') +
+        core.map(x => (fresh.includes(x) ? `<span class="fresh">${item(x, 44)}</span>` : item(x, 44))).join('') +
         '<span class="gap"></span>' +
-        later.map(x => item(x, 30)).join(''),
+        later.map(x => (fresh.includes(x) ? `<span class="fresh">${item(x, 30)}</span>` : item(x, 30))).join(''),
     ) +
     g(
       X('Skills', 'Yetenekler'),
@@ -423,14 +460,61 @@ function balance(a, me) {
           : '';
   return `<div style="flex-basis:100%"><p style="margin:0">${X('Team damage with this pick:', 'Takım hasarı bu pickle:')} <span style="color:var(--t)">${pc(p[0], 0)} AD, ${pc(p[1], 0)} AP, ${pc(p[2], 0)} ${X('true', 'gerçek')}</span>${w ? `. <span class="b">${w}</span>` : ''}</p></div>`;
 }
-async function quick(id, opp, ok, dmg) {
+const VS_GAMES = 1000; // fewer than this and a matchup build is mostly noise
+/**
+ * Loads and shows the build. "This draft" takes runes, skills and first items from the games against the lane opponent,
+ * and boots and later items from the games against every enemy. "General" is the build against everyone.
+ */
+async function quick(id, { opp, ok, dmg, foes }) {
   want = id;
+  const key = id + S.lane + S.mode + S.mix,
+    show = (D, o, me) => {
+      const box = $('#qb');
+      if (!ok() || !box || want != id) return;
+      box.innerHTML = strip(id, D, { opp, foes: foes.length, ...o }) + balance(dmg, me);
+      qid = key;
+    };
   try {
-    const r = await api('champion/' + M.champs[id].s, { lane: S.lane });
-    const q = $('#qb');
-    if (!ok() || !q || want != id) return;
-    q.innerHTML = strip(id, r.data, opp) + balance(dmg, r.data.header.damage);
-    qid = id + S.lane + S.mode;
+    const G = (await api('champion/' + M.champs[id].s, { lane: S.lane })).data,
+      me = G.header.damage,
+      general = X('General build', 'Genel build');
+    if (!foes.length || !S.mix) return show(G, { src: general }, me);
+    if (qid != key) show(G, { src: general }, me);
+    const vs = await Promise.all(
+        foes.map(([f, l]) =>
+          api('champion/' + M.champs[id].s + '/' + M.champs[f].s, { lane: S.lane, vslane: f == opp ? S.lane : l }).then(
+            r => r.data,
+            () => null,
+          ),
+        ),
+      ),
+      D = vs[foes.findIndex(x => x[0] == opp)],
+      own = D?.summary?.[S.mode] && D.header.n >= VS_GAMES,
+      mix = mixBuild(
+        G,
+        vs.filter(x => x?.items && x.boots),
+        S.mode == 'win',
+      );
+    const runes = own ? X(`Runes against ${nm(opp)}`, `Rünler ${nm(opp)} karşısında`) : X('General runes', 'Rünler genel'),
+      items = mix
+        ? foes.length == 1
+          ? X(`items against ${nm(foes[0][0])}`, `eşyalar ${nm(foes[0][0])} karşısında`)
+          : X(`items against ${mix.n} of ${foes.length} enemies`, `eşyalar ${foes.length} rakibin ${mix.n} tanesine göre`)
+        : X('general items', 'eşyalar genel');
+    show(
+      own ? D : G,
+      {
+        src:
+          own && mix && foes.length == 1
+            ? X(`Build against ${nm(opp)}`, `${nm(opp)} karşısındaki build`)
+            : own || mix
+              ? runes + ', ' + items
+              : general,
+        mix,
+        base: G,
+      },
+      me,
+    );
   } catch (e) {
     const q = $('#qb');
     if (ok() && q && want == id) q.innerHTML = `<p class="m">${X('Could not load the build:', 'Build alınamadı:')} ${esc(e.message)}</p>`;

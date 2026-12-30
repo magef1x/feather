@@ -134,6 +134,10 @@ document.addEventListener('click', e => {
         b.textContent = e.message;
       },
     );
+  } else if (d.mix) {
+    S.mix = +d.mix;
+    save();
+    draftView(++seq);
   } else if (d.mode) {
     S.mode = d.mode;
     save();

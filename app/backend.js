@@ -131,7 +131,8 @@ async function route(path, p) {
   const name = /^[a-z]{2,20}$/;
   if (!name.test(slug) || (vs && !name.test(vs))) throw new Error('Invalid champion');
   if (what === 'champion') {
-    if (vs && lane) q.vslane = lane;
+    // The lane the other champion plays, the same lane unless asked otherwise
+    if (vs && lane) q.vslane = pick(p.vslane, LANES, lane);
     return cached(`champ:${slug}:${vs || ''}:` + JSON.stringify(q), TTL, () => champion(slug, vs, q));
   }
   if (what === 'team' && q.lane && q.patch) return cached(`team:${slug}:` + JSON.stringify(q), TTL, () => team(slug, q));
