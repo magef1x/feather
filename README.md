@@ -14,6 +14,7 @@ A lightweight League of Legends draft helper. Type the enemy picks, see who to p
 - **Game length.** See whether a short or a long game favors your pick against the enemy team.
 - **Lane guessing.** Feather works out who is most likely in which lane. If it is wrong, change the lane under the portrait.
 - **Two modes.** Solo Q is for your own ranked game. Competitive is for five-stacks: it also counts your team and the bans.
+- **Pros by name.** Professional players show their name and team on the leaderboard, on profiles and in live games.
 - **Lanes and duos.** On a profile, see one lane at a time and who you keep winning with.
 - **Player profiles.** Search any `name#tag` for rank, champion pool and recent games, and open a game to see all ten players.
 - **Live game.** Once a match starts, see everyone's rank and how they do on their champion.

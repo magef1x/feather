@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.7.0
+
+- Professional players show their name and team on the leaderboard, on profiles and in live games
+
 ## 2.6.0
 
 - Drafts show whether short or long games favor you, for your pick against the enemy team

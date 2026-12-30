@@ -217,6 +217,19 @@ async function opgg(name, args, fields) {
 }
 const STATS =
   'stats.{kill,death,assist,champion_level,minion_kill,neutral_minion_kill,op_score,op_score_rank,result,total_damage_dealt_to_champions,largest_multi_kill}';
+// Which professional player an account belongs to, as OP.GG lists it
+export function pro(x) {
+  if (!x?.nickname) return null;
+  const t = x.current_pro_team,
+    team = t?.pro_team?.acronym ? t.pro_team : null; // players without a team get a nameless one
+  return {
+    nick: x.nickname,
+    pos: t?.position || '',
+    team: team?.acronym || '',
+    full: team?.name || '',
+    logo: team?.image_url_dark_mode || team?.image_url || '',
+  };
+}
 // The profile page knows more LP points than the MCP endpoint, and has new ones a few minutes earlier
 async function lpHistory(region, name, tag) {
   const html = await get(`https://op.gg/lol/summoners/${region.toLowerCase()}/${encodeURIComponent(name + '-' + tag)}`);
@@ -242,6 +255,9 @@ export async function player(region, game_name, tag_line, light) {
     opgg('lol_get_summoner_profile', who, [
       S + '{game_name,tagline,level,profile_image_url,updated_at,lp_histories}',
       S + 'ladder_rank.{rank,total}',
+      S + 'player.{nickname}',
+      S + 'player.current_pro_team.{position,role}',
+      S + 'player.current_pro_team.pro_team.{acronym,name,image_url,image_url_dark_mode}',
       S + 'league_stats[].{game_type,win,lose,is_hot_streak}',
       S + 'league_stats[].tier_info.{tier,division,lp}',
       S + 'previous_seasons[].season_id',
@@ -268,6 +284,7 @@ export async function player(region, game_name, tag_line, light) {
     light ? null : lpHistory(region, game_name, tag_line).catch(() => null),
   ]);
   if (lp?.length) addHistory(p.summoner, lp);
+  p.summoner.pro = pro(p.summoner.player);
   return { ...p.summoner, games: m?.game_history || [], gamesFailed: !m };
 }
 export const game = (region, game_id, created_at) =>

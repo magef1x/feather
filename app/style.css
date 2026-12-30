@@ -2267,14 +2267,27 @@ select.btn {
   white-space: nowrap;
 }
 .pro {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  vertical-align: middle;
   font-style: normal;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
-  color: #17161c;
-  background: var(--mix);
-  border-radius: 5px;
-  padding: 1px 5px;
+  line-height: 18px;
+  color: var(--mix);
+  background: #ffcf7021;
+  border-radius: 6px;
+  padding: 0 7px;
   margin-left: 7px;
+}
+.pro img {
+  object-fit: contain;
+}
+.who .pro {
+  margin-left: 0;
+  font-size: 14px;
+  line-height: 24px;
 }
 .cuts {
   display: flex;

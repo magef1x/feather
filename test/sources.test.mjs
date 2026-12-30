@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decode, parseReply, pageLists, parseLadder, addHistory } from '../app/sources.js';
+import { decode, parseReply, pageLists, parseLadder, addHistory, pro } from '../app/sources.js';
 
 test('decode follows base-36 references, shared objects and cycles', () => {
   const objs = [{ row: '1', cid: '2', self: '0' }, { wr: '3', tags: '4' }, 103, 52.9, ['5', '5'], 'S+'];
@@ -58,4 +58,17 @@ test('addHistory uses a rank that is newer than the profile', () => {
   ]);
   assert.equal(s.league_stats[0].tier_info.tier, 'DIAMOND');
   assert.equal(s.updated_at, '2026-01-02');
+});
+
+test('pro names a player, with or without a team', () => {
+  const t = { position: 'ADC', pro_team: { acronym: 'KC', name: 'Karmine Corp', image_url: 'a', image_url_dark_mode: 'b' } };
+  assert.deepEqual(pro({ nickname: 'Kaori', current_pro_team: t }), {
+    nick: 'Kaori',
+    pos: 'ADC',
+    team: 'KC',
+    full: 'Karmine Corp',
+    logo: 'b',
+  });
+  assert.equal(pro({ nickname: 'X', current_pro_team: { pro_team: { acronym: null, name: 'Progamer', image_url: 'c' } } }).logo, '');
+  assert.equal(pro(null), null);
 });

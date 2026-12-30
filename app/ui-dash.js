@@ -210,6 +210,37 @@ function dashboard(me, D) {
  ${others.length ? `<div class="panel"><h2>${X('Players', 'Oyuncular')}</h2>${others.map(p => `<a class="pr-l" href="${esc(plink(p))}">${icon(p.icon, 30)}<span class="nm">${esc(p.name)}</span>${S.favs.some(y => pk(y) == pk(p)) ? '<span class="m">★</span>' : ''}<span class="m">${p.region.toUpperCase()}</span></a>`).join('')}</div>` : ''}</div></div>`;
 }
 
+// ---------- professional players ----------
+/** Name and team of a pro, in one small tag */
+const proTag = x =>
+  x
+    ? `<em class="pro" title="${esc([x.nick, x.full, LN[POS[x.pos]]].filter(Boolean).join(', '))}">${x.logo ? `<img src="${esc(x.logo)}" width="16" height="16" alt="">` : ''}${x.team ? esc(x.team) + ' ' : ''}${esc(x.nick)}</em>`
+    : '';
+const pros = new Map();
+const proSlot = u => {
+  const k = pk(u);
+  return pros.has(k)
+    ? proTag(pros.get(k)) || '<em class="pro">PRO</em>'
+    : `<em class="pro" data-who="${esc(JSON.stringify([u.region, u.name, u.tag]))}">PRO</em>`;
+};
+/** The leaderboard only marks who is a pro, so ask for each name, a few at a time */
+async function namePros() {
+  const todo = [...document.querySelectorAll('[data-who]')];
+  todo.forEach(e => (e.who = JSON.parse(e.dataset.who)));
+  todo.forEach(e => delete e.dataset.who);
+  const work = async () => {
+    for (let e; (e = todo.shift());) {
+      if (!e.isConnected) continue;
+      const [region, name, tag] = e.who,
+        D = await ask('player', { region, name, tag, light: 1 }).catch(() => null);
+      if (!D) continue;
+      pros.set(pk({ region, name, tag }), D.data.pro);
+      if (D.data.pro && e.isConnected) e.outerHTML = proTag(D.data.pro);
+    }
+  };
+  await Promise.all([work(), work(), work()]);
+}
+
 // ---------- leaderboard ----------
 const lbRegion = () => (TAG[S.lb] ? S.lb : S.preg);
 const cuts = c =>
@@ -226,7 +257,7 @@ const cuts = c =>
         .join('')}</div>`
     : '';
 const lbRow = (p, r, full) =>
-  `<a class="lb" href="${esc(plink({ region: r, name: p.name, tag: p.tag }))}"><span class="no">${p.rank}</span>${icon(p.icon, full ? 38 : 34)}<span class="nm"><b>${esc(p.name)}</b>${p.pro ? '<em class="pro">PRO</em>' : ''}<small>#${esc(p.tag)}</small></span><span class="lbt" style="color:${RC[p.tier]}">${emblem(p.tier, 28)}<b>${kn(p.lp)} LP</b></span>${
+  `<a class="lb" href="${esc(plink({ region: r, name: p.name, tag: p.tag }))}"><span class="no">${p.rank}</span>${icon(p.icon, full ? 38 : 34)}<span class="nm"><b>${esc(p.name)}</b>${p.pro ? proSlot({ region: r, name: p.name, tag: p.tag }) : ''}<small>#${esc(p.tag)}</small></span><span class="lbt" style="color:${RC[p.tier]}">${emblem(p.tier, 28)}<b>${kn(p.lp)} LP</b></span>${
     full
       ? `<span class="ic">${p.champs
           .map(champByName)
@@ -255,6 +286,7 @@ async function ladderBox() {
         .map(p => lbRow(p, r))
         .join('') +
       cuts(data.cut);
+    namePros();
   } catch (e) {
     if (box.isConnected) box.innerHTML = head + `<p class="m" style="margin-top:14px">${esc(e.message)}</p>`;
   }
@@ -269,6 +301,7 @@ async function ladderView(my, more) {
   if (more) $('#lbl').insertAdjacentHTML('beforeend', rows);
   else
     app.innerHTML = `<div class="row wrap" style="margin:14px 0"><h1 style="font-size:34px">${X('Leaderboard', 'Sıralama')}</h1><span class="m">${REGION_NAMES()[r]}, Solo/Duo</span><div class="end">${cuts(data.cut)}</div></div>${tabs(Object.fromEntries(Object.keys(TAG).map(k => [k, flag(k, 20) + k.toUpperCase()])), r, 'lb')}<div class="panel full" id="lbl">${rows}</div><button class="btn" id="lbm" data-lbmore style="width:100%;margin-top:10px">${X('Show more', 'Daha fazla göster')}</button><p class="note">${X('The LP needed for Challenger and Grandmaster changes every day.', 'Challenger ve Grandmaster sınırı her gün değişir.')}</p>`;
+  namePros();
   $('#lbm').hidden = data.players.length < 100 || lbPage >= 10;
 }
 document.addEventListener('click', async e => {
