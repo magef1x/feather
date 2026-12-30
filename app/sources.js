@@ -70,8 +70,8 @@ export function decode(html) {
 }
 const page = async (p, q) => decode(await politeGet(`https://lolalytics.com/lol/${p}?${new URLSearchParams(q)}`));
 
-export async function tierlist(q) {
-  const o = await page('tierlist/', q);
+export async function tierlist(q, mode = '') {
+  const o = await page(`tierlist/${mode && mode + '/'}`, q);
   const nav = o.find(v => v.navStats)?.navStats;
   const rows = o
     .filter(v => v.row && v.cid && 'wr' in v.row)
@@ -111,6 +111,22 @@ export async function champion(slug, vs, q) {
     items: [1, 2, 3, 4, 5].map(i => cut(b['item' + i], 25)),
     graph: b.graph && { dates: b.graph.dates, wr: b.graph.wr },
     time: b.sidebar?.time && { n: b.sidebar.time.time, w: b.sidebar.time.timeWin },
+  };
+}
+
+// ARAM and Arena builds
+export async function modeBuild(mode, slug) {
+  const b = (await page(`${slug}/${mode}/build/`, {})).find(v => v.header?.n && v.analysed);
+  if (!b) throw new Error('Not enough games for these filters');
+  if (mode === 'aram') return { header: b.header, summary: b.summary };
+  const partners = Object.values(b.team || {})
+    .flat()
+    .filter(x => x[5] >= 60);
+  return {
+    header: b.header,
+    prismatic: (b.prismatic || []).slice(0, 30),
+    items: (b.items || []).slice(0, 40),
+    team: partners.sort((x, y) => y[1] - x[1]).slice(0, 16),
   };
 }
 
@@ -180,7 +196,7 @@ async function opgg(name, args, fields) {
       jsonrpc: '2.0',
       id: 1,
       method: 'tools/call',
-      params: { name, arguments: { ...args, desired_output_fields: fields, client_app: 'Feather/' + native.version } },
+      params: { name, arguments: { ...args, ...(fields && { desired_output_fields: fields }), client_app: 'Feather/' + native.version } },
     }),
   );
   const j = JSON.parse(reply.replace(/^(event:.*\n)?data: /, ''));
@@ -189,7 +205,7 @@ async function opgg(name, args, fields) {
     throw new Error(
       /not found/i.test(j.error?.message || text || '') ? 'Player not found' : 'OP.GG could not answer. Try again in a moment',
     );
-  return parseReply(text).data;
+  return text.startsWith('{') ? JSON.parse(text).data : parseReply(text).data;
 }
 const STATS =
   'stats.{kill,death,assist,champion_level,minion_kill,neutral_minion_kill,op_score,op_score_rank,result,total_damage_dealt_to_champions,largest_multi_kill}';
@@ -199,7 +215,7 @@ export async function player(region, game_name, tag_line, light) {
     G = 'data.game_history[].';
   const [p, m] = await Promise.all([
     opgg('lol_get_summoner_profile', who, [
-      S + '{game_name,tagline,level,profile_image_url,updated_at}',
+      S + '{game_name,tagline,level,profile_image_url,updated_at,lp_histories}',
       S + 'ladder_rank.{rank,total}',
       S + 'league_stats[].{game_type,win,lose,is_hot_streak}',
       S + 'league_stats[].tier_info.{tier,division,lp}',
@@ -227,6 +243,60 @@ export const game = (region, game_id, created_at) =>
     'data.game_detail.teams[].participants[].' + STATS,
     'data.game_detail.teams[].participants[].summoner.{game_name,tagline}',
   ]).then(d => d.game_detail);
+
+const plain = t =>
+  (t || '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+export async function augments(champion_id, lang) {
+  const d = await opgg('lol_list_aram_augments', { champion_id, lang }, ['data.augments[].{desc,id,name,performance,popular,tier}']);
+  const best = new Map();
+  for (const a of d.augments || []) if (!best.has(a.name)) best.set(a.name, { name: a.name, desc: plain(a.desc), score: a.performance });
+  return [...best.values()].sort((a, b) => b.score - a.score).slice(0, 24);
+}
+export async function tft(lang) {
+  const dd = 'https://ddragon.leagueoflegends.com';
+  const v = JSON.parse(await get(dd + '/api/versions.json'))[0];
+  const j = async f => JSON.parse(await get(`${dd}/cdn/${v}/data/${lang}/${f}.json`)).data;
+  const [decks, champs, items, traits] = await Promise.all([
+    opgg('tft_list_meta_decks', { limit: 30 }),
+    j('tft-champion'),
+    j('tft-item'),
+    j('tft-trait'),
+  ]);
+  // Data Dragon keys some champions by path, so look them up by id
+  const by = o => new Map(Object.values(o).map(x => [x.id, x]));
+  const C = by(champs),
+    I = by(items),
+    T = by(traits);
+  return decks.map(d => ({
+    name: d.name[lang] || d.name.en_US || Object.values(d.name)[0],
+    tier: d.stat.opTier,
+    place: d.stat.label.avgPlacement,
+    top4: d.stat.label.top4Rate * 100,
+    win: d.stat.label.winRate * 100,
+    traits: Object.entries(d.traits)
+      .map(([k, n]) => ({ n, name: T.get(k)?.name }))
+      .filter(t => t.name && t.n > 1)
+      .sort((a, b) => b.n - a.n)
+      .slice(0, 4),
+    units: d.units
+      .map(u => ({ c: C.get(u.key) || C.get(u.key.replace(/_[A-Za-z]+$/, '')), u }))
+      .filter(x => x.c)
+      .map(({ c, u }) => ({
+        name: c.name,
+        cost: c.cost ?? c.tier,
+        img: c.image.icon || c.image.full,
+        star: u.tier,
+        items: (u.items || [])
+          .map(k => I.get(k))
+          .filter(Boolean)
+          .map(i => ({ name: i.name, img: i.image.full })),
+      }))
+      .sort((a, b) => a.cost - b.cost),
+  }));
+}
 
 // ---------- live game ----------
 // Riot's Live Client Data API: the running game serves it on this computer only, read-only and without a login.

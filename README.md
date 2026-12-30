@@ -15,10 +15,11 @@ A lightweight League of Legends draft helper. Type the enemy picks, see who to p
 - **Two modes.** Solo Q and Competitive keep separate drafts and filters.
 - **Player profiles.** Search any `name#tag` for rank, champion pool and recent games, and open a game to see all ten players.
 - **Live game.** Once a match starts, see everyone's rank and how they do on their champion.
-- **Your day.** Mark your account and the home page shows today's wins, LP, KDA and champions.
+- **Your day.** Mark your account and the home page shows today's wins, KDA and champions, with a chart of your LP.
 - **Practice draft.** Run both teams in tournament order, with what each side is missing and what to pick or ban next. Works for fearless series.
 - **Esports drafts.** Recent professional games with picks and bans. Open any of them in practice.
 - **Patch notes** with buffs and nerfs marked, and a change history on every champion page.
+- **ARAM, Arena and TFT.** Tier lists and builds, ARAM: Mayhem augments, and the best TFT comps.
 - **Your pool.** Star the champions you play and limit suggestions to them.
 - **Builds, matchups and tier lists**, filtered by rank, patch and region.
 - **One key away.** Press F9 to show or hide Feather, even while League is open.
@@ -57,8 +58,8 @@ Matchups with few games are pulled toward zero. The parts are simply added toget
 
 - Statistics come from [Lolalytics](https://lolalytics.com). Data is cached for three hours and requests are spaced out. Please keep it that way, and support them by visiting the site.
 - Professional drafts come from [Leaguepedia](https://lol.fandom.com) (CC BY-SA 3.0). Patch notes come from the [League of Legends Wiki](https://wiki.leagueoflegends.com) (CC BY-SA 4.0).
-- Names and images come from Riot's Data Dragon.
-- LP changes are worked out on your computer from what Feather saw earlier, so they start with the first day you use it.
+- Names and images come from Riot's Data Dragon. ARAM augments and TFT comps come from OP.GG.
+- The LP chart joins the few points OP.GG keeps with the ones Feather notes on your computer, so it gets more detailed as you use it.
 - Player profiles come from [OP.GG](https://op.gg) through its public MCP endpoint. They are kept in memory only and never saved to disk.
 - The Live game page reads Riot's [Live Client Data API](https://developer.riotgames.com/docs/lol), which the running game serves on your own computer. Feather only asks while that page is open, never reads game memory, and keeps hidden players hidden. It does not connect to the League client, and it never clicks, picks, bans or accepts for you.
 - Your drafts, pool and recent searches stay on your computer.
@@ -95,6 +96,6 @@ The workflow signs updates with the `TAURI_SIGNING_PRIVATE_KEY` repository secre
 
 ## Legal
 
-The code is under the [MIT License](LICENSE). It does not cover data from Lolalytics, OP.GG, Leaguepedia or the wiki, or Riot Games artwork, including the artwork in the screenshots.
+The code is under the [MIT License](LICENSE). It does not cover data from Lolalytics, OP.GG, Leaguepedia or the wiki, or Riot Games artwork, including the artwork in the screenshots, the rank emblems in `app/ranks` and the league logos in `app/leagues`. The flags in `app/flags` come from [flag-icons](https://github.com/lipis/flag-icons) (MIT).
 
 Feather is not affiliated with or endorsed by Lolalytics, OP.GG, Leaguepedia or Riot Games. League of Legends and Riot Games are trademarks or registered trademarks of Riot Games, Inc.

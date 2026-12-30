@@ -257,6 +257,9 @@ const tabs = (o, on, at) =>
   `<div class="tabs">${Object.entries(o)
     .map(([k, v]) => `<button data-${at}="${k}" class="${k == on ? 'on' : ''}">${v}</button>`)
     .join('')}</div>`;
+const loader = () =>
+  `<div class="load" role="status" aria-label="${X('Loading', 'Yükleniyor')}"><svg viewBox="0 0 200 90"><path class="ln" pathLength="1" d="M6 62C24 34 36 34 40 54s18 18 30-6 24-12 24 6 18 14 30-6 24-10 26 6 18 12 32-4"/><g class="q"><path d="M0 0C3-14 14-34 38-42c-1 12-6 20-13 25l-7 1 4 1C14-6 7-4 3-4Z"/></g></svg></div>`;
+const MODES = ['tier', 'aram', 'arena', 'tft'];
 const sorry = r =>
   r.stale
     ? `<p class="m" style="margin-top:30px">${X('Lolalytics did not respond. Showing the last saved data.', 'Lolalytics yanıt vermedi, kayıtlı son veri gösteriliyor.')}</p>`
@@ -282,16 +285,21 @@ function chrome() {
   const { a } = route(),
     p = a[0] || '',
     dr = isDraft() || p == 'prac',
-    ch = p == 'c';
-  $('#sub').hidden = !(dr || ch || p == 'tier');
+    ch = p == 'c',
+    ti = MODES.includes(p) && !a[1];
+  $('#sub').hidden = !(dr || ch || ti);
   $('#sb').style.visibility = p ? '' : 'hidden';
   $('#modes').innerHTML = dr
     ? `<div class="tabs"><a href="#/solo" class="${p == 'solo' ? 'on' : ''}">Solo Q</a><a href="#/comp" class="${p == 'comp' ? 'on' : ''}">Competitive</a><a href="#/prac" class="${p == 'prac' ? 'on' : ''}">${X('Practice', 'Prac draft')}</a></div>`
-    : '';
+    : ti
+      ? `<div class="tabs">${Object.entries({ tier: "Summoner's Rift", aram: 'ARAM', arena: 'Arena', tft: 'TFT' })
+          .map(([k, t]) => `<a href="#/${k}" class="${k == p ? 'on' : ''}">${t}</a>`)
+          .join('')}</div>`
+      : '';
   if (!dr) $('#fx').innerHTML = '';
-  $('#lanes').innerHTML = p == 'prac' ? '' : tabs(LN, ch ? curLane : S.lane, 'lane');
+  $('#lanes').innerHTML = ch || isDraft() || p == 'tier' ? tabs(LN, ch ? curLane : S.lane, 'lane') : '';
   $('#nav').innerHTML =
-    `<a class="${dr ? 'on' : ''}" href="#/${S.play}">Draft</a><a class="${p == 'tier' ? 'on' : ''}" href="#/tier">Tier list</a><a class="${p == 'esports' ? 'on' : ''}" href="#/esports">${X('Esports', 'Espor')}</a><a class="${p == 'patch' ? 'on' : ''}" href="#/patch">${X('Patch notes', 'Yama notları')}</a><a class="${p == 'live' ? 'on' : ''}" href="#/live">${X('Live game', 'Canlı maç')}</a>${upd?.available ? `<a class="upd" href="#/settings">${X('Update ready', 'Güncelleme var')}</a>` : ''}`;
+    `<a class="${dr ? 'on' : ''}" href="#/${S.play}">Draft</a><a class="${MODES.includes(p) ? 'on' : ''}" href="#/tier">Tier list</a><a class="${p == 'esports' ? 'on' : ''}" href="#/esports">${X('Esports', 'Espor')}</a><a class="${p == 'patch' ? 'on' : ''}" href="#/patch">${X('Patch notes', 'Yama notları')}</a><a class="${p == 'live' ? 'on' : ''}" href="#/live">${X('Live game', 'Canlı maç')}</a>${upd?.available ? `<a class="upd" href="#/settings">${X('Update ready', 'Güncelleme var')}</a>` : ''}`;
   const cur = M.v.split('.').slice(0, 2),
     pa = [
       ['', X('Current', 'Güncel')],
@@ -306,7 +314,7 @@ function chrome() {
     E = Object.entries;
   $('#pop').innerHTML =
     sl('tier', E(TIER), X('Rank', 'Lig')) + sl('patch', pa, X('Patch', 'Yama')) + sl('region', E(REG), X('Region', 'Bölge'));
-  $('#sum').textContent = TIER[S.tier];
+  $('#sum').innerHTML = `${S.tier == 'all' ? '' : emblem(S.tier, 24)}${TIER[S.tier]}`;
   $('#gear').className = p == 'settings' ? 'on' : '';
   $('#gear').title = X('Settings', 'Ayarlar');
   $('#me').innerHTML = S.main

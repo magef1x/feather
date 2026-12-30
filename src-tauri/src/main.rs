@@ -165,6 +165,8 @@ fn main() {
         .danger_accept_invalid_certs(true)
         .no_proxy()
         .redirect(redirect::Policy::none())
+        // With no game on, Windows takes seconds to give up on its own
+        .connect_timeout(Duration::from_millis(400))
         .timeout(Duration::from_secs(3))
         .build()
         .expect("live game client");

@@ -10,7 +10,7 @@ test('every file the page names exists', () => {
 });
 
 test('no inline handlers, which the security rules would block', () => {
-  for (const f of fs.readdirSync(new URL('../app', import.meta.url)))
+  for (const f of fs.readdirSync(new URL('../app', import.meta.url)).filter(f => /\.(js|html)$/.test(f)))
     assert.doesNotMatch(read('app/' + f), /\son(click|error|load|change)="/, f);
 });
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.1.0
+
+- LP chart on your profile and home page. Hover it to see each point
+- ARAM, Arena and TFT pages, next to the tier list: tier lists, builds, ARAM: Mayhem augments and TFT comps
+- Region lists now show flags and full names, and rank lists show rank emblems
+- League logos on the Esports page
+- New scrollbar and loading animation
+- Live game opens at once instead of leaving the previous page on screen
+- Fixed: champion art was cut off at the top of the window
+
 ## 2.0.0
 
 - Feather is now a real Windows app with its own window and installer. Node.js is no longer needed

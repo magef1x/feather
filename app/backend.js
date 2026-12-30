@@ -1,5 +1,22 @@
 // Turns page requests into cached data. Runs in the page; only `native` can reach the network.
-import { LANES, TIERS, REGIONS, useNative, tierlist, champion, team, player, game, live, meta, esports, wiki } from './sources.js';
+import {
+  LANES,
+  TIERS,
+  REGIONS,
+  useNative,
+  tierlist,
+  champion,
+  team,
+  player,
+  game,
+  live,
+  meta,
+  esports,
+  wiki,
+  modeBuild,
+  augments,
+  tft,
+} from './sources.js';
 
 const HOUR = 3600e3;
 const TTL = 3 * HOUR; // how long stats stay cached
@@ -84,16 +101,19 @@ async function route(path, p) {
     return cached(key, p.fresh ? 30e3 : HOUR / 6, () => player(region, g('name'), g('tag'), p.light), false);
   }
   if (what === 'esports') return cached('esports', HOUR / 2, esports);
+  const lang = pick(p.lang, ['tr_TR', 'en_US'], 'en_US');
+  if (what === 'mode' && ['aram', 'arena'].includes(slug)) return cached('mode:' + slug, TTL, () => tierlist({}, slug));
+  if (what === 'modebuild' && ['aram', 'arena'].includes(slug) && /^[a-z]{2,20}$/.test(vs))
+    return cached(`mode:${slug}:${vs}`, TTL, () => modeBuild(slug, vs));
+  if (what === 'augments' && /^\d{1,4}$/.test(slug)) return cached(`aug:${slug}:${lang}`, 24 * HOUR, () => augments(+slug, lang));
+  if (what === 'tft') return cached('tft:' + lang, TTL, () => tft(lang));
   if (what === 'patch' && /^\d\d\.\d\d$/.test(slug)) return cached('patch:' + slug, 6 * HOUR, () => wiki('V' + slug));
   if (what === 'history' && /^[\w'. &]{2,30}$/.test(slug)) return cached('history:' + slug, 24 * HOUR, () => wiki(slug + '/Patch history'));
   if (what === 'live') return { data: await live() };
   if (what === 'update') return { data: await native.checkUpdate() };
   if (what === 'install') return { data: await native.installUpdate() };
   if (what === 'clear') return { data: await clear() };
-  if (what === 'meta') {
-    const lang = pick(p.lang, ['tr_TR', 'en_US'], 'en_US');
-    return cached('meta2:' + lang, 12 * HOUR, () => meta(lang));
-  }
+  if (what === 'meta') return cached('meta2:' + lang, 12 * HOUR, () => meta(lang));
   const q = { tier: pick(p.tier, TIERS, 'emerald_plus') };
   const region = pick(p.region, REGIONS, 'all');
   if (region !== 'all') q.region = region; // region=all makes matchup pages return 404
@@ -127,9 +147,15 @@ export function connect(n) {
         // native calls reject with plain strings
         const m = typeof e === 'string' ? e : e.message;
         if (m !== 'offline') throw new Error(m);
-        const source = { player: 'OP.GG', game: 'OP.GG', esports: 'Leaguepedia', patch: 'the LoL Wiki', history: 'the LoL Wiki' }[
-          path.split('/')[0]
-        ];
+        const source = {
+          player: 'OP.GG',
+          game: 'OP.GG',
+          tft: 'OP.GG',
+          augments: 'OP.GG',
+          esports: 'Leaguepedia',
+          patch: 'the LoL Wiki',
+          history: 'the LoL Wiki',
+        }[path.split('/')[0]];
         throw new Error('Could not reach ' + (source ?? 'Lolalytics or Riot'));
       }
     },

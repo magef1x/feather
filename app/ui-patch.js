@@ -60,7 +60,6 @@ async function patchView(my, want) {
     list.push(a + '.' + String(b).padStart(2, '0'));
   }
   const v = list.includes(want) ? want : list[0];
-  if ($('#pv')?.dataset.v != v) app.innerHTML = `<p class="m" style="padding:60px 0">${X('Loading…', 'Yükleniyor…')}</p>`;
   const r = await ask('patch/' + v);
   if (my != seq) return;
   const doc = wikiPage(r.data),

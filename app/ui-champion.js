@@ -63,7 +63,7 @@ async function champView(my, slug, vs, lane) {
  )}</div>
  <div class="it">${[4, 5, 6].map(n => g(X('Item ' + n, n + '. eşya'), (I['item' + n] || []).map(one).join(''))).join('')}</div><div><p class="lab">${X('Skill order', 'Yetenek sırası')}</p><p style="font-size:20px">${esc([...(B.skillpriority?.id || '')].join(' › '))} <span class="m" style="font-size:15px;margin-left:14px;letter-spacing:.28em">${esc(letters(B))}</span></p></div></div></div>
  ${vid ? '' : `<section><div class="row wrap" style="gap:26px"><h2>${X('Matchups', 'Rakipler')}</h2><div id="ml"></div></div><div id="mu"></div></section>`}
- ${vid ? '' : `<details class="more" id="hd"><summary>${X('Recent changes', 'Son değişiklikler')}</summary><div id="hist"><p class="m" style="margin-top:14px">${X('Loading…', 'Yükleniyor…')}</p></div></details>`}
+ ${vid ? '' : `<details class="more" id="hd"><summary>${X('Recent changes', 'Son değişiklikler')}</summary><div id="hist">${loader()}</div></details>`}
  <details class="more"><summary>${X('More items and charts', 'Diğer eşyalar ve grafikler')}</summary><div class="opt">${[
    [X('Boots', 'Ayakkabı'), D.boots],
    ...D.items.map((x, i) => [X('Item ' + (i + 1), i + 1 + '. eşya'), x]),

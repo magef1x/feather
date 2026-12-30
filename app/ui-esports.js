@@ -8,6 +8,8 @@ function champByName(n) {
   }
   return byName[norm(n)] || 0;
 }
+const LEAGUES = ['CBLOL', 'FST', 'LCK', 'LCP', 'LCS', 'LEC', 'LPL', 'MSI', 'WCS'];
+const league = l => (LEAGUES.includes(l) ? `<img src="/leagues/${l.toLowerCase()}.png" height="20" alt="">` : '');
 const esMatches = [];
 function esDraft(g, blue) {
   const picks = (blue ? g.ap : g.bp).map(champByName),
@@ -27,13 +29,13 @@ async function esportsView(my) {
   esMatches.splice(0, Infinity, ...L);
   const first = champByName(L[0]?.games.at(-1)?.ap[0] || '');
   if (first) ambc(first);
-  app.innerHTML = `<div class="es"><div class="row wrap" style="margin:14px 0"><h1 style="font-size:34px">${X('Esports drafts', 'Espor draftları')}</h1><div class="end">${tabs({ all: X('All', 'Hepsi'), ...Object.fromEntries(leagues.map(l => [l, esc(l == 'WCS' ? 'Worlds' : l)])) }, S.es, 'es')}</div></div>
+  app.innerHTML = `<div class="es"><div class="row wrap" style="margin:14px 0"><h1 style="font-size:34px">${X('Esports drafts', 'Espor draftları')}</h1><div class="end">${tabs({ all: X('All', 'Hepsi'), ...Object.fromEntries(leagues.map(l => [l, league(l) + esc(l == 'WCS' ? 'Worlds' : l)])) }, S.es, 'es')}</div></div>
  ${L.map((m, i) => {
    const g = m.games.at(-1),
      won = t => m.games.filter(x => x.win == t).length,
      A = m.games[0].a,
      B = m.games[0].b;
-   return `<details class="em" ${i ? '' : 'open'}><summary><span class="m">${new Date(m.date).toLocaleDateString(TR ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'short' })}</span><span class="tm ${won(A) > won(B) ? '' : 'm'}">${esc(teamName(A))}</span><b>${won(A)} – ${won(B)}</b><span class="tm ${won(B) > won(A) ? '' : 'm'}">${esc(teamName(B))}</span><span class="m ev">${esc(m.event)}</span></summary>
+   return `<details class="em" ${i ? '' : 'open'}><summary><span class="m">${new Date(m.date).toLocaleDateString(TR ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'short' })}</span><span class="tm ${won(A) > won(B) ? '' : 'm'}">${esc(teamName(A))}</span><b>${won(A)} – ${won(B)}</b><span class="tm ${won(B) > won(A) ? '' : 'm'}">${esc(teamName(B))}</span><span class="m ev">${league(m.league)}${esc(m.event)}</span></summary>
  ${m.games.map((g, k) => `<div class="eg"><div class="m">${X('Game', 'Maç')} ${g.n || k + 1}<small>${esc(g.length || '')}</small></div>${esDraft(g, true)}${esDraft(g, false)}<button class="btn" data-prac="${i}:${k}">${X('Open in practice', 'Prac’te aç')}</button></div>`).join('')}</details>`;
  }).join('')}
  <p class="m" style="font-size:13px;margin-top:18px">${X('Data: Leaguepedia, CC BY-SA 3.0. Champions are listed top to support, not in pick order.', 'Veri: Leaguepedia, CC BY-SA 3.0. Şampiyonlar pick sırasıyla değil, üstten desteğe dizili.')}</p>${sorry(r)}</div>`;

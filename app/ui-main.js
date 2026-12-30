@@ -1,14 +1,20 @@
 // Routing, clicks and startup. Loaded last
+let shown = '';
 async function render() {
   const my = ++seq,
     { a, q } = route();
   if (a[0] == 'solo') play('solo');
   else if (a[0] == 'comp') play('comp');
   if (a[0] == 'c') curLane = q.get('lane') || '';
-  document.body.classList.toggle('onart', a[0] == 'c');
+  document.body.classList.toggle('onart', a[0] == 'c' || (['aram', 'arena'].includes(a[0]) && !!a[1]));
   $('#drop').innerHTML = '';
   chrome();
   document.title = 'Feather';
+  // Never leave the previous page standing: a new page clears it at once, a filter change only dims it
+  const page = ['c', 'p', 'aram', 'arena', 'patch'].includes(a[0]) ? a.join('/') : a[0] || '';
+  if (page != shown) app.innerHTML = loader();
+  else app.classList.add('busy');
+  shown = page;
   try {
     if (a[0] == 'c') await champView(my, a[1], a[2] == 'vs' ? a[3] : '', q.get('lane'));
     else if (a[0] == 'tier') await tierView(my);
@@ -16,6 +22,8 @@ async function render() {
     else if (a[0] == 'live') await liveView(my);
     else if (a[0] == 'esports') await esportsView(my);
     else if (a[0] == 'patch') await patchView(my, a[1]);
+    else if (['aram', 'arena'].includes(a[0])) await (a[1] ? modeBuildView(my, a[0], a[1]) : modeView(my, a[0]));
+    else if (a[0] == 'tft') await tftView(my);
     else if (a[0] == 'prac') await practiceView(my);
     else if (a[0] == 'p') await playerView(my, a[1], decodeURIComponent(a[2] || ''), decodeURIComponent(a[3] || ''));
     else if (isDraft()) await draftView(my);
@@ -27,11 +35,13 @@ async function render() {
         (a[2] == 'vs' && bySlug[a[1]]
           ? `<p style="margin-top:12px"><a href="${link(bySlug[a[1]], q.get('lane'))}"><u>${X('Open the general ', '') + esc(nm(bySlug[a[1]])) + X(' build', ' genel build’ini aç')}</u></a></p>`
           : '');
+  } finally {
+    if (my == seq) app.classList.remove('busy');
   }
 }
 document.addEventListener('click', e => {
   const s = $('details.set');
-  if (s.open && !s.contains(e.target)) s.open = false;
+  if (s.open && !s.contains(e.target) && !e.target.closest('#menu')) s.open = false;
   const b = e.target.closest('button');
   if (!b) return;
   const d = b.dataset,

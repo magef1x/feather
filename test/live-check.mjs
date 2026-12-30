@@ -1,5 +1,5 @@
 // Asks the real services whether they still answer in the format Feather expects. Runs once a day on GitHub.
-import { useNative, tierlist, champion, team, player, meta, esports, wiki } from '../app/sources.js';
+import { useNative, tierlist, champion, team, player, meta, esports, wiki, modeBuild, augments, tft } from '../app/sources.js';
 
 process.env.NO_SERVER = '1';
 const { native } = await import('../scripts/dev.mjs');
@@ -18,6 +18,13 @@ const checks = {
   'OP.GG profile': async () => !!(await player('KR', 'Hide on bush', 'KR1', true)).game_name,
   Leaguepedia: async () => (await esports())[0].games[0].ap.length === 5,
   'LoL Wiki': async () => /Current version/.test(await wiki('Ahri/Patch history')),
+  'ARAM and Arena': async () =>
+    (await tierlist({}, 'aram')).rows.length > 100 &&
+    (await tierlist({}, 'arena')).rows.length > 100 &&
+    !!(await modeBuild('aram', 'ahri')).summary.pick &&
+    (await modeBuild('arena', 'ahri')).prismatic.length > 3,
+  'ARAM augments': async () => (await augments(103, 'en_US')).length > 5,
+  'TFT comps': async () => (await tft('en_US'))[0].units.length > 3,
   'Riot Data Dragon': async () => Object.keys((await meta('en_US')).champs).length > 150,
 };
 

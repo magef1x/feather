@@ -1,8 +1,15 @@
 // Live game page
 let lkey = '';
+const liveHead = () =>
+  `<div class="row wrap" style="margin:14px 0"><h1 style="font-size:34px">${X('Live game', 'Canlı maç')}</h1><label class="row m end">${X('Your region', 'Bölgen')} ${regSelect()}</label></div>`;
+const waiting = () =>
+  (app.innerHTML =
+    liveHead() +
+    `<div class="panel" id="lw" style="padding:44px 30px;text-align:center"><h2>${X('Waiting for a game', 'Maç bekleniyor')}</h2><p class="m" style="margin-top:8px">${X('Leave this open. Everyone in the match shows up here once the loading screen starts.', 'Bu sayfayı açık bırak. Yükleme ekranı başlayınca maçtaki herkes burada görünür.')}</p></div>`);
 async function liveView(my) {
-  let d;
-  d = (await ask('live')).data;
+  // Show the page at once; asking the game can take a moment
+  if (!$('#lw') && !$('.lt')) waiting();
+  const d = (await ask('live')).data;
   if (my != seq) return;
   setTimeout(
     () => {
@@ -10,13 +17,9 @@ async function liveView(my) {
     },
     d.on ? 20000 : 4000,
   );
-  const head = `<div class="row wrap" style="margin:14px 0"><h1 style="font-size:34px">${X('Live game', 'Canlı maç')}</h1><label class="row m end">${X('Your region', 'Bölgen')} <select data-preg class="btn">${regs()}</select></label></div>`;
   if (!d.on) {
     lkey = '';
-    if (!$('#lw'))
-      app.innerHTML =
-        head +
-        `<div class="panel" id="lw" style="padding:44px 30px;text-align:center"><h2>${X('Waiting for a game', 'Maç bekleniyor')}</h2><p class="m" style="margin-top:8px">${X('Leave this open. Everyone in the match shows up here once the loading screen starts.', 'Bu sayfayı açık bırak. Yükleme ekranı başlayınca maçtaki herkes burada görünür.')}</p></div>`;
+    if (!$('#lw')) waiting();
     return;
   }
   const key = S.preg + S.lang + d.players.map(p => p.name + p.tag + p.champ).join();
@@ -36,7 +39,7 @@ async function liveView(my) {
     return `<${ok ? `a href="${esc(plink(u))}"` : 'div'} class="lp ${p.me ? 'me' : ''}">${p.c ? face(p.c, 50) : '<span></span>'}<span class="nm"><b>${esc(p.bot ? nm(p.c) + ' bot' : p.name || X('Hidden player', 'Gizli oyuncu'))}</b><small>${p.c ? esc(nm(p.c)) : ''}${p.pos ? ', ' + LN[p.pos] : ''}</small></span><span class="lr" id="lr${p.i}">${ok ? '<small>…</small>' : ''}</span></${ok ? 'a' : 'div'}>`;
   };
   app.innerHTML =
-    head +
+    liveHead() +
     `<div class="lt">${[mine, mine == 'ORDER' ? 'CHAOS' : 'ORDER']
       .map(
         (t, k) =>

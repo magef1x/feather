@@ -7,7 +7,7 @@ const ROOT = new URL('../', import.meta.url);
 const PORT = Number(process.env.PORT) || 5123;
 const { version } = JSON.parse(await fs.readFile(new URL('package.json', ROOT), 'utf8'));
 const { csp } = JSON.parse(await fs.readFile(new URL('src-tauri/tauri.conf.json', ROOT), 'utf8')).app.security;
-const TYPES = { html: 'text/html', css: 'text/css', js: 'text/javascript', svg: 'image/svg+xml' };
+const TYPES = { html: 'text/html', css: 'text/css', js: 'text/javascript', svg: 'image/svg+xml', png: 'image/png' };
 const HOSTS = [
   'lolalytics.com',
   'a1.lolalytics.com',
@@ -67,7 +67,9 @@ const server = http.createServer(async (req, res) => {
     return;
   }
   const file = path === '/' ? 'index.html' : path.slice(1);
-  const data = /^[\w-]+\.(html|css|js|svg)$/.test(file) && (await fs.readFile(new URL('app/' + file, ROOT)).catch(() => null));
+  const data =
+    /^((flags|ranks|leagues)\/)?[\w-]+\.(html|css|js|svg|png)$/.test(file) &&
+    (await fs.readFile(new URL('app/' + file, ROOT)).catch(() => null));
   data ? send(200, TYPES[file.split('.').pop()], data) : send(404, 'text/plain', 'Not found');
 });
 if (!process.env.NO_SERVER) server.listen(PORT, '127.0.0.1', () => console.log(`Running at http://localhost:${PORT}`));

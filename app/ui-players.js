@@ -83,7 +83,7 @@ const regs = () =>
     .map(k => `<option value="${k}" ${k == S.preg ? 'selected' : ''}>${k.toUpperCase()}</option>`)
     .join('');
 async function homeView(my) {
-  app.innerHTML = `<div class="home"><h1>${X('Who are you playing?', 'Bugün kimi oynuyorsun?')}</h1><div class="big"><div class="find"><input id="hq" autocomplete="off" spellcheck="false" placeholder="${X('Player#tag or champion', 'Oyuncu#etiket veya şampiyon')}" aria-label="${X('Search', 'Ara')}"><div class="drop" id="hd"></div></div><select data-preg aria-label="${X('Region', 'Bölge')}">${regs()}</select></div>
+  app.innerHTML = `<div class="home"><h1>${X('Who are you playing?', 'Bugün kimi oynuyorsun?')}</h1><div class="big"><div class="find"><input id="hq" autocomplete="off" spellcheck="false" placeholder="${X('Player#tag or champion', 'Oyuncu#etiket veya şampiyon')}" aria-label="${X('Search', 'Ara')}"><div class="drop" id="hd"></div></div>${regSelect()}</div>
  <div class="chips">${[...S.favs, ...S.recent.filter(x => !S.favs.some(y => pk(y) == pk(x)))]
    .slice(0, 6)
    .map(p => `<a href="${esc(plink(p))}">${icon(p.icon, 28)}${esc(p.name)}<span class="m">${p.region.toUpperCase()}</span></a>`)
@@ -164,21 +164,80 @@ const lpValue = t => {
   const i = TIERS_UP.indexOf(t?.tier);
   return i < 0 ? null : i >= 7 ? 2800 + (t.lp || 0) : i * 400 + (4 - (t.division || 4)) * 100 + (t.lp || 0);
 };
-// OP.GG gives no LP history, so Feather notes your LP each time it looks and works out the change itself
-function trackLP(D) {
+// OP.GG keeps a few LP points. Feather adds one of its own each time it looks, so the chart gets finer as you play
+function trackLP(who, D) {
   const v = lpValue((D.league_stats || []).find(x => /SOLO/.test(x.game_type))?.tier_info),
-    k = pk(S.main),
+    k = pk(who),
     h = (S.lp[k] ??= []);
   if (v != null && h.at(-1)?.v !== v) h.push({ t: Date.now(), v });
   S.lp[k] = h.slice(-300);
   save();
 }
-function lpToday() {
-  const h = S.lp[pk(S.main)] || [],
-    today = dayKey(Date.now()),
-    before = h.filter(x => dayKey(x.t) != today).at(-1) || h[0];
-  return h.length > 1 && before ? h.at(-1).v - before.v : null;
+const lpPoints = (who, D) => {
+  const og = (D.lp_histories || []).map(x => ({ t: +new Date(x.created_at), v: lpValue(x.tier_info) })),
+    now = lpValue((D.league_stats || []).find(x => /SOLO/.test(x.game_type))?.tier_info),
+    own = S.lp[pk(who)] || [],
+    all = [...og, ...own, ...(now == null || own.length ? [] : [{ t: Date.now(), v: now }])]
+      .filter(x => x.v != null && x.t)
+      .sort((a, b) => a.t - b.t);
+  return all.filter((x, i) => !i || i == all.length - 1 || x.v != all[i - 1].v);
+};
+function lpToday(P) {
+  const today = dayKey(Date.now()),
+    before = P.filter(x => dayKey(x.t) != today).at(-1);
+  return before && P.length > 1 ? P.at(-1).v - before.v : null;
 }
+const lpName = v => {
+  if (v >= 2800) return `Master+ ${v - 2800} LP`;
+  const i = Math.floor(v / 400),
+    t = TIERS_UP[i];
+  return `${t[0]}${t.slice(1).toLowerCase()} ${4 - Math.floor((v % 400) / 100)}, ${v % 100} LP`;
+};
+function lpChart(P) {
+  if (P.length < 2)
+    return `<p class="m">${X('The LP chart starts after your next ranked game.', 'LP grafiği bir sonraki dereceli maçından sonra başlar.')}</p>`;
+  const W = 900,
+    H = 210,
+    lo = Math.floor((Math.min(...P.map(p => p.v)) - 20) / 100) * 100,
+    hi = Math.ceil((Math.max(...P.map(p => p.v)) + 20) / 100) * 100,
+    t0 = P[0].t,
+    t1 = P.at(-1).t,
+    x = t => 92 + ((t - t0) / (t1 - t0 || 1)) * (W - 112),
+    y = v => 12 + (1 - (v - lo) / (hi - lo)) * (H - 46),
+    step = (hi - lo) / 100 > 5 ? 200 : 100,
+    lines = [];
+  for (let v = lo; v <= hi; v += step) lines.push(v);
+  const col = v => RC[TIERS_UP[Math.min(7, Math.max(0, Math.floor(v / 400)))]],
+    day = t => new Date(t).toLocaleDateString(TR ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'short' });
+  return `<div class="lpc" data-pts='${JSON.stringify(P.map(p => [Math.round(x(p.t)), Math.round(y(p.v)), p.v, p.t]))}'><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${X('LP over time', 'Zamana göre LP')}">${lines
+    .map(v => `<line class="grid" x1="92" x2="${W}" y1="${y(v)}" y2="${y(v)}" vector-effect="non-scaling-stroke"/>`)
+    .join('')}${P.slice(1)
+    .map(
+      (p, i) =>
+        `<line x1="${x(P[i].t)}" y1="${y(P[i].v)}" x2="${x(p.t)}" y2="${y(p.v)}" stroke="${col(p.v)}" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`,
+    )
+    .join(
+      '',
+    )}</svg>${lines.map(v => `<em class="ax" style="top:${(y(v) / H) * 100}%">${lpName(v).replace(/,.*| 0 LP/, '')}</em>`).join('')}<em class="ax dt" style="left:${(92 / W) * 100}%">${day(t0)}</em><em class="ax dt" style="right:0">${day(t1)}</em><i class="pt" style="left:${(x(t1) / W) * 100}%;top:${(y(P.at(-1).v) / H) * 100}%;background:${col(P.at(-1).v)}"></i><div class="tip" hidden></div></div>`;
+}
+// Hovering the chart shows the nearest point
+document.addEventListener('mousemove', e => {
+  const c = e.target.closest?.('.lpc'),
+    open = document.querySelector('.lpc .tip:not([hidden])');
+  if (!c) {
+    if (open) open.hidden = true;
+    return;
+  }
+  const r = c.getBoundingClientRect(),
+    P = JSON.parse(c.dataset.pts),
+    px = ((e.clientX - r.left) / r.width) * 900,
+    p = P.reduce((a, b) => (Math.abs(b[0] - px) < Math.abs(a[0] - px) ? b : a)),
+    t = c.querySelector('.tip');
+  t.hidden = false;
+  t.style.left = Math.min(92, Math.max(12, (p[0] / 900) * 100)) + '%';
+  t.style.top = (p[1] / 210) * 100 + '%';
+  t.innerHTML = `${lpName(p[2])}<small>${new Date(p[3]).toLocaleString(TR ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small>`;
+});
 const gameSum = L => {
   const a = { n: 0, w: 0, kill: 0, death: 0, assist: 0, cs: 0, sec: 0 };
   for (const g of L) {
@@ -207,18 +266,19 @@ async function myDay() {
   try {
     const D = (await ask('player', { region: me.region, name: me.name, tag: me.tag })).data;
     if (S.main !== me || !box.isConnected) return;
-    trackLP(D);
+    trackLP(me, D);
     const t = (D.league_stats || []).find(x => /SOLO/.test(x.game_type))?.tier_info,
       G = playable(D).filter(g => dayKey(g.created_at) == dayKey(Date.now())),
       a = gameSum(G),
-      lp = lpToday(),
+      P = lpPoints(me, D),
+      lp = lpToday(P),
       cell = (v, l, c = '') => `<span class="dc"><b class="${c}">${v}</b><small>${l}</small></span>`,
       h = Math.floor(a.sec / 3600),
       mi = Math.round((a.sec % 3600) / 60);
     box.innerHTML = `<a class="panel day" href="${esc(plink(me))}">${icon(me.icon, 56)}<span><b>${esc(me.name)}</b><small style="color:${RC[t?.tier] || 'var(--m)'}">${rk(t)}${t?.tier ? `, ${t.lp ?? 0} LP` : ''}</small></span>${
       a.n
         ? cell(`${a.w}${X('W', 'G')} ${a.n - a.w}${X('L', 'M')}`, X('today', 'bugün'), cl(a.w * 2 - a.n)) +
-          (lp == null ? '' : cell(sg(lp, 0) + ' LP', X('today', 'bugün'), cl(lp))) +
+          (!lp ? '' : cell(sg(lp, 0) + ' LP', X('today', 'bugün'), cl(lp))) +
           cell(f(kda(a), 2), 'KDA') +
           cell(f(a.cs / (a.sec / 60)), X('CS per min', 'CS/dk')) +
           cell((h ? h + X('h ', 'sa ') : '') + mi + X('m', 'dk'), X('played', 'oynandı')) +
@@ -226,7 +286,7 @@ async function myDay() {
             .map(g => `<i class="${g.p.stats.result == 'WIN' ? 'gw' : 'gl'}">${face(g.p.champion_id, 34)}</i>`)
             .join('')}</span>`
         : `<span class="m">${X('No games today yet', 'Bugün henüz maç yok')}</span>`
-    }</a>`;
+    }</a>${P.length > 1 ? `<div class="panel lpp">${lpChart(P)}</div>` : ''}`;
   } catch (e) {
     if (box.isConnected)
       box.innerHTML = `<div class="panel day">${icon(me.icon, 56)}<span><b>${esc(me.name)}</b><small>${esc(e.message)}</small></span></div>`;
@@ -237,7 +297,6 @@ async function playerView(my, region, name, tag, fresh) {
   region = (region || '').toLowerCase();
   if (!TAG[region]) region = 'euw';
   document.title = name + '#' + tag + ' – Feather';
-  if (!fresh) app.innerHTML = `<p class="m" style="padding:60px 0">${X('Loading', 'Yükleniyor:')} ${esc(name)}…</p>`;
   let D;
   try {
     const j = await ask('player', { region, name, tag, ...(fresh ? { fresh: 1 } : {}) });
@@ -264,9 +323,8 @@ async function playerView(my, region, name, tag, fresh) {
   S.favs = S.favs.map(x => (pk(x) == pk(me) ? me : x));
   if (S.main && pk(S.main) == pk(me)) {
     S.main = me;
-    trackLP(D);
   }
-  save();
+  trackLP(me, D);
   const G = playable(D),
     C = (D.most_champions?.champion_stats || []).filter(c => M.champs[c.id]),
     fav = S.favs.some(x => pk(x) == pk(me));
@@ -282,7 +340,7 @@ async function playerView(my, region, name, tag, fresh) {
   app.innerHTML = `<div class="who">${icon(ic, 96)}<div><h1>${esc(me.name)}<span class="m">#${esc(me.tag)}</span></h1><p class="m" style="margin-top:4px">${region.toUpperCase()}, ${X('level', 'seviye')} ${D.level ?? '?'}${D.ladder_rank?.rank ? `, ${X('ladder', 'sıralama')} #${kn(D.ladder_rank.rank)}` : ''}</p></div><div class="row end"><button class="btn ${S.main && pk(S.main) == pk(me) ? 'on' : ''}" data-main>${S.main && pk(S.main) == pk(me) ? X('My account', 'Benim hesabım') : X('This is me', 'Bu benim')}</button><button class="btn ${fav ? 'on' : ''}" data-fav="1">${fav ? '★ ' + X('Saved', 'Kayıtlı') : '☆ ' + X('Save', 'Kaydet')}</button><button class="btn" data-pfresh>${X('Refresh', 'Yenile')}</button></div></div>
  <div class="prof"><div>${L.map(x => {
    const n = (x.win || 0) + (x.lose || 0);
-   return `<div class="panel rank"><p class="lab" style="margin-bottom:2px">${Q(x.game_type)}</p>${x.tier_info?.tier ? `<b style="color:${RC[x.tier_info.tier] || 'inherit'}">${rk(x.tier_info)}</b> <span class="m">${x.tier_info.lp ?? 0} LP</span><div class="bar"><i style="width:${wp(x.win, n)}%"></i></div><div class="row"><span>${pc(wp(x.win, n), 0)}</span><span class="m end">${x.win} ${X('W', 'G')} ${x.lose} ${X('L', 'M')}</span></div>` : `<b class="m">${rk()}</b>`}</div>`;
+   return `<div class="panel rank"><p class="lab" style="margin-bottom:2px">${Q(x.game_type)}</p>${x.tier_info?.tier ? `<div class="row">${emblem(x.tier_info.tier, 44)}<span><b style="color:${RC[x.tier_info.tier] || 'inherit'}">${rk(x.tier_info)}</b> <span class="m">${x.tier_info.lp ?? 0} LP</span></span></div><div class="bar"><i style="width:${wp(x.win, n)}%"></i></div><div class="row"><span>${pc(wp(x.win, n), 0)}</span><span class="m end">${x.win} ${X('W', 'G')} ${x.lose} ${X('L', 'M')}</span></div>` : `<b class="m">${rk()}</b>`}</div>`;
  }).join('')}
  ${past.length ? `<div class="panel"><p class="lab">${X('Past seasons', 'Geçmiş sezonlar')}</p><div class="row wrap" style="gap:6px 14px">${past.map(x => `<span style="color:${RC[x.tier_info.tier] || 'inherit'};font-weight:600">${rk(x.tier_info)}</span>`).join('')}</div></div>` : ''}
  ${
@@ -297,7 +355,7 @@ async function playerView(my, region, name, tag, fresh) {
          )}<button class="btn" style="width:100%;margin-top:12px" data-usepool="${C.slice(0, 8).map(c => c.id)}">${X('Use these as my pool', 'Bunları havuzuma ekle')}</button></div>`
      : ''
  }</div>
- <div>${done.length ? `<div class="panel row wrap" style="gap:10px 34px"><h2>${X(done.length == 1 ? 'Last game' : `Last ${done.length} games`, `Son ${done.length} maç`)}</h2><span><b class="${cl(wp(w, done.length) - 50)}">${pc(wp(w, done.length), 0)}</b> <span class="m">${w} ${X('W', 'G')} ${done.length - w} ${X('L', 'M')}</span></span><span><b>${f(kda(sum), 2)}</b> <span class="m">KDA</span></span></div>` : ''}
+ <div><div class="panel lpp">${lpChart(lpPoints(me, D))}</div>${done.length ? `<div class="panel row wrap" style="gap:10px 34px"><h2>${X(done.length == 1 ? 'Last game' : `Last ${done.length} games`, `Son ${done.length} maç`)}</h2><span><b class="${cl(wp(w, done.length) - 50)}">${pc(wp(w, done.length), 0)}</b> <span class="m">${w} ${X('W', 'G')} ${done.length - w} ${X('L', 'M')}</span></span><span><b>${f(kda(sum), 2)}</b> <span class="m">KDA</span></span></div>` : ''}
  ${
    G.map((g, i) => {
      const newDay = !i || dayKey(G[i - 1].created_at) != dayKey(g.created_at),
@@ -325,7 +383,7 @@ async function gameView(b) {
   const el = document.createElement('div'),
     me = S.last;
   el.className = 'det';
-  el.innerHTML = `<p class="m">${X('Loading…', 'Yükleniyor…')}</p>`;
+  el.innerHTML = loader();
   b.after(el);
   try {
     const j = await ask('game', { region: me.region, id: b.dataset.gid, at: b.dataset.at });
@@ -350,6 +408,8 @@ async function gameView(b) {
 app.addEventListener('change', e => {
   if ('preg' in e.target.dataset) {
     S.preg = e.target.value;
+    const g = e.target.previousElementSibling;
+    if (g?.matches('img')) g.src = `/flags/${S.preg}.png`;
     save();
     $('#hq') ? $('#hq').focus() : render();
   }
