@@ -64,7 +64,7 @@ function settingsView() {
      ['off', X('Off', 'Kapalı')],
    ]),
  )}
- ${line('lite', X('Reduce effects', 'Efektleri azalt'), X('Turns off the blurred background. Easier on the graphics card while you play', 'Bulanık arka planı kapatır, oyun oynarken ekran kartını rahatlatır'), `<input type="checkbox" id="s-lite" data-s="lite" ${S.lite ? 'checked' : ''}>`)}
+ ${line('fx', X('Background effects', 'Arka plan efektleri'), X('A blurred color wash behind every page except the draft', 'Draft dışındaki sayfaların arkasında bulanık renkler'), `<input type="checkbox" id="s-fx" data-s="fx" ${S.fx ? 'checked' : ''}>`)}
  ${line(
    'key',
    X('Show or hide with a key', 'Tuşla aç, kapat'),
@@ -111,7 +111,7 @@ app.addEventListener('change', async e => {
   if (!k) return;
   S[k] = e.target.type == 'checkbox' ? e.target.checked : k == 'weight' || k == 'size' ? +e.target.value : e.target.value;
   save();
-  document.body.classList.toggle('lite', S.lite);
+  document.body.classList.toggle('lite', !S.fx);
   winter();
   backend.onTop(S.top);
   backend.zoom(S.size);

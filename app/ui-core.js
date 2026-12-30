@@ -14,7 +14,7 @@ let LN,
   TR = false;
 const X = (en, tr) => (TR ? tr : en);
 function setLang() {
-  document.body.classList.toggle('lite', S.lite);
+  document.body.classList.toggle('lite', !S.fx);
   TR = S.lang == 'tr_TR';
   document.documentElement.lang = TR ? 'tr' : 'en';
   LN = TR
@@ -49,8 +49,8 @@ function setLang() {
     5013: ['Tenacity', X('Tenacity and slow resist', 'Sıkılık')],
   };
   PH = {
-    enemies: [X('Type enemies: yas lee jinx', 'Rakipleri yaz: yas lee jinx'), X('Enemies', 'Rakipler')],
-    allies: [X('Type your team: ahri leona', 'Takımını yaz: ahri leona'), X('Your team', 'Takımın')],
+    enemies: [X('Type: yas lee jinx', 'Yaz: yas lee jinx'), X('Enemies', 'Rakipler')],
+    allies: [X('Type names', 'İsim yaz'), X('Your team', 'Takımın')],
     bans: [X('Banned in this game', 'Bu maçta banlananlar'), X('Bans', 'Banlar')],
     used: [
       X('Fearless series only: picks here can’t be played again', 'Sadece Fearless seride: burada olan tekrar seçilemez'),
@@ -104,13 +104,13 @@ const S = Object.assign(
     favs: [],
     weight: 2,
     auto: true,
-    lite: false,
+    fx: false,
     top: false,
     key: 'F9',
     size: 1,
     main: null,
     lp: {},
-    winter: 'auto',
+    winter: 'off',
     prac: null,
     es: 'all',
     lb: '',
@@ -134,6 +134,13 @@ const S = Object.assign(
 if (!S.ui) {
   S.ui = 2;
   S.start = 'home';
+}
+if (S.ui < 3) {
+  // 2.10 starts without background effects. Turn them back on in Settings
+  S.ui = 3;
+  S.fx = false;
+  S.winter = 'off';
+  delete S.lite;
 }
 const save = () => {
   try {
@@ -327,6 +334,8 @@ function chrome() {
     E = Object.entries;
   $('#pop').innerHTML =
     sl('tier', E(TIER), X('Rank', 'Lig')) + sl('patch', pa, X('Patch', 'Yama')) + sl('region', E(REG), X('Region', 'Bölge'));
+  // Only these pages use the rank, patch and region filter
+  $('details.set').hidden = !(dr || ch || p == 'tier' || (!p && !S.main));
   $('#sum').innerHTML = `${S.tier == 'all' ? '' : emblem(S.tier, 24)}${TIER[S.tier]}`;
   $('#gear').className = p == 'settings' ? 'on' : '';
   $('#gear').title = X('Settings', 'Ayarlar');

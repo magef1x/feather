@@ -1187,15 +1187,13 @@ a.lp:hover,
   display: none;
 }
 
-/* Window bar of the installed app */
+/* Window buttons of the installed app */
 #bar {
-  position: sticky;
+  position: fixed;
   top: 0;
-  z-index: 20;
+  right: 0;
+  z-index: 30;
   display: flex;
-  justify-content: flex-end;
-  height: 32px;
-  margin-bottom: -10px;
   user-select: none;
 }
 #bar button {
@@ -2944,7 +2942,7 @@ section,
 .ring small,
 .game .ring small,
 .mg .ring small {
-  font-size: 10px;
+  font-size: 11px;
 }
 .prof {
   grid-template-columns: 280px 1fr;
@@ -3397,4 +3395,90 @@ button[data-rl].on {
 }
 .banrow img {
   border-radius: 50%;
+}
+
+/* The header stays in view, so its buttons can never end up under the window buttons */
+html {
+  scroll-padding-top: 70px;
+}
+header {
+  --side: max(28px, (100% - 1244px) / 2);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  max-width: none;
+  padding: 10px var(--side) 8px;
+}
+.scrolled header {
+  background: var(--bg);
+  box-shadow: 0 1px 0 var(--ln);
+}
+#sub {
+  padding-top: 6px;
+}
+.native header {
+  padding-right: max(150px, var(--side));
+}
+header .sb {
+  min-width: 90px;
+}
+#gear {
+  margin: 0 -8px;
+}
+/* Too narrow to share a row: the window buttons get a solid title bar of their own */
+@media (max-width: 1250px) {
+  .native #bar {
+    position: sticky;
+    justify-content: flex-end;
+    background: var(--bg);
+  }
+  header {
+    position: relative;
+    gap: 14px;
+  }
+  .native header {
+    padding-right: 28px;
+  }
+  .scrolled header {
+    background: none;
+    box-shadow: none;
+  }
+  .sb:after {
+    display: none;
+  }
+}
+@media (max-width: 1050px) {
+  header {
+    flex-wrap: wrap;
+  }
+  header,
+  .native header {
+    padding: 10px 16px 0;
+  }
+  #nav {
+    flex-wrap: wrap;
+  }
+  header .sb {
+    order: 9;
+    flex: 1 1 100%;
+    max-width: none;
+  }
+  #gear {
+    margin-left: auto;
+  }
+  .set:not([hidden]) {
+    margin-left: auto;
+  }
+  .set:not([hidden]) + #gear {
+    margin-left: -8px;
+  }
+}
+
+@media (max-width: 1400px) {
+  .native .sb:after {
+    display: none;
+  }
+  .native header .sb input {
+    padding-right: 10px;
+  }
 }

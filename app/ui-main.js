@@ -170,6 +170,8 @@ document.addEventListener(
   },
   true,
 );
+const onScroll = () => document.body.classList.toggle('scrolled', scrollY > 4);
+addEventListener('scroll', onScroll, { passive: true });
 addEventListener('hashchange', () => {
   if (!M) return; // still starting
   render();

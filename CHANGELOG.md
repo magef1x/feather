@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.10.0
+
+- Fixed: after scrolling a little, the top menu slid under an invisible window bar and stopped taking clicks
+- Fixed: the window buttons sat on top of the menu in smaller windows
+- Fixed: the draft could show the runes of a different champion than the selected card
+- The top menu stays in view while you scroll
+- Solo Q has a field for your team, and counts how each pick fits it
+- Background effects and the winter look are off by default. Both are in Settings
+- The rank and patch filter only shows on pages that use it
+
 ## 2.9.0
 
 - Fearless series in Competitive: Next game closes everything both teams picked and clears the draft, New series starts over

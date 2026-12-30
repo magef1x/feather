@@ -1,9 +1,9 @@
-// Winter look: cold colors and light snow. Off with "Reduce effects", and paused while Feather is not in front
+// Winter look: cold colors and light snow. Off unless chosen in Settings, and paused while Feather is not in front
 const isWinter = () => S.winter == 'on' || (S.winter == 'auto' && [11, 0, 1].includes(new Date().getMonth()));
 const snow = { flakes: [], timer: 0 };
 function winter() {
   const on = isWinter(),
-    fall = on && !S.lite && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    fall = on && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   document.body.classList.toggle('winter', on);
   let c = $('#snow');
   if (!fall) {

@@ -13,7 +13,7 @@ A lightweight League of Legends draft helper. Type the enemy picks, see who to p
 - **Fast entry.** Type `yas lee jinx ` and each space adds a champion. Keys 1–5 choose a card.
 - **Game length.** See whether a short or a long game favors your pick against the enemy team.
 - **Lane guessing.** Feather works out who is most likely in which lane. If it is wrong, change the lane under the portrait.
-- **Two modes.** Solo Q is for your own ranked game. Competitive is for five-stacks: it also counts your team and the bans.
+- **Two modes.** Solo Q is for your own ranked game. Competitive is for five-stacks: it adds bans, Fearless series and what pros really pick.
 - **Pros by name.** Professional players show their name and team on the leaderboard, on profiles and in live games.
 - **Lanes and duos.** On a profile, see one lane at a time and who you keep winning with.
 - **Player profiles.** Search any `name#tag` for rank, champion pool and recent games, and open a game to see all ten players.
@@ -43,16 +43,17 @@ The big number is an estimated edge over an average pick, in percentage points:
 
 - the champion's win rate in that lane, compared with the average
 - plus how much better or worse than expected it does against each enemy
-- plus, in Competitive, how well it does with each teammate and how often pros pick it
+- plus how well it does with each teammate
+- plus, in Competitive, how often pros pick it
 
-|                                     | Solo Q                                | Competitive                                     |
-| ----------------------------------- | ------------------------------------- | ----------------------------------------------- |
-| Lane opponent                       | Counts double (change it in Settings) | Counts like any other enemy                     |
-| Team synergy                        | Not used                              | Used                                            |
-| Bans                                | Not used                              | Own field, excluded, and bans are suggested too |
-| Played earlier, for Fearless series | Not used                              | Own field, excluded. Next game fills it for you |
-| Team damage split                   | Not shown                             | Shown, with a warning if it is one-sided        |
-| Default data                        | Emerald+, current patch               | Master+, last 30 days                           |
+|                                     | Solo Q                                   | Competitive                                     |
+| ----------------------------------- | ---------------------------------------- | ----------------------------------------------- |
+| Lane opponent                       | Counts double (change it in Settings)    | Counts like any other enemy                     |
+| Team synergy                        | Used                                     | Used                                            |
+| Bans                                | Not used                                 | Own field, excluded, and bans are suggested too |
+| Played earlier, for Fearless series | Not used                                 | Own field, excluded. Next game fills it for you |
+| Team damage split                   | Shown, with a warning if it is one-sided | Shown, with a warning if it is one-sided        |
+| Default data                        | Emerald+, current patch                  | Master+, last 30 days                           |
 
 Matchups with few games are pulled toward zero. The parts are simply added together, so use the number to rank picks and not as a predicted win rate. In Competitive, up to 3 points come from how often professional teams picked the champion in that lane in recent games, and a champion no team picked loses 3. The rest is high-rank solo queue data.
 

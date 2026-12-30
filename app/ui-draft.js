@@ -77,9 +77,9 @@ function drop(k, id) {
 async function draftView(my) {
   const comp = S.play == 'comp',
     lane = S.lane,
-    keys = comp ? ['allies', 'enemies', 'bans', 'used'] : ['enemies'];
+    keys = comp ? ['allies', 'enemies', 'bans', 'used'] : ['allies', 'enemies'];
   if ($('#dv')?.dataset.p != S.play) {
-    app.innerHTML = `<div id="dv" data-p="${S.play}" class="${comp ? 'comp' : ''}">${keys.map(k => `<div class="foe ${k == 'used' ? 'bans' : k}"><span class="m" ${k == 'used' ? `title="${X('Fearless is a best of 3 or 5 where a champion can be played once in the whole series. Playing a single game? Leave this empty.', 'Fearless, bir şampiyonun tüm seride bir kez oynanabildiği BO3 ya da BO5 formatıdır. Tek maç oynuyorsan boş bırak.')}"` : ''} id="l-${k}" style="padding-top:16px">${PH[k][1]}</span><div id="s-${k}" style="display:contents"></div><div class="find"><input id="i-${k}" autocomplete="off" aria-label="${PH[k][1]}, ${X('add', 'ekle')}"><div class="drop" id="d-${k}"></div></div></div>`).join('')}</div><p class="how" id="how"></p>${comp ? '<div class="banrow" id="bn"></div>' : ''}<div id="pk"></div>`;
+    app.innerHTML = `<div id="dv" data-p="${S.play}" class="comp">${keys.map(k => `<div class="foe ${k == 'used' ? 'bans' : k}"><span class="m" ${k == 'used' ? `title="${X('Fearless is a best of 3 or 5 where a champion can be played once in the whole series. Playing a single game? Leave this empty.', 'Fearless, bir şampiyonun tüm seride bir kez oynanabildiği BO3 ya da BO5 formatıdır. Tek maç oynuyorsan boş bırak.')}"` : ''} id="l-${k}" style="padding-top:16px">${PH[k][1]}</span><div id="s-${k}" style="display:contents"></div><div class="find"><input id="i-${k}" autocomplete="off" aria-label="${PH[k][1]}, ${X('add', 'ekle')}"><div class="drop" id="d-${k}"></div></div></div>`).join('')}</div><p class="how" id="how"></p>${comp ? '<div class="banrow" id="bn"></div>' : ''}<div id="pk"></div>`;
     for (const k of keys)
       finder($('#i-' + k), $('#d-' + k), id => add(k, id), {
         undo() {
@@ -100,7 +100,7 @@ async function draftView(my) {
     $('#i-enemies').focus();
   }
   const mk = (k, lanes) => {
-    const ids = comp || k == 'enemies' ? [...S[k]] : [];
+    const ids = [...S[k]];
     return { k, ids, lanes, base: ids.map(() => null), extra: ids.map(() => ({})), P: guess(ids, [], S[LK[k]], lanes) };
   };
   const en = mk('enemies', LS),
@@ -209,7 +209,7 @@ async function draftView(my) {
     const bad = sides.flatMap(s => s.ids.filter((_, i) => s.base[i]?.error || s.miss?.[i])),
       out = taken();
     let L = t.data.rows
-      .filter(r => r.share >= 5 && !(comp ? out : en.ids).includes(r.id) && (!S.poolOnly || S.pool.includes(r.id)))
+      .filter(r => r.share >= 5 && !out.includes(r.id) && (!S.poolOnly || S.pool.includes(r.id)))
       .map(r => {
         const v = en.ids.map((_, i) => rate(en, i, r.id)),
           a = al.ids.map((_, i) => rate(al, i, r.id));
@@ -229,7 +229,7 @@ async function draftView(my) {
     const li = (ids, v) => ids.map((e, k) => nm(e) + ' ' + (v[k] ? sg(v[k].d) : X('no data', 'veri yok'))),
       tip = r =>
         [
-          ...(comp && en.ids.length ? [X('Enemies:', 'Rakipler:')] : []),
+          ...(al.ids.length && en.ids.length ? [X('Enemies:', 'Rakipler:')] : []),
           ...li(en.ids, r.v),
           ...(al.ids.length ? [X('Team:', 'Takım:'), ...li(al.ids, r.a)] : []),
           ...(P ? [X(`Pro: ${r.pn} of ${P.n} games, ${sg(r.pr)}`, `Pro: ${P.n} maçın ${r.pn} tanesi, ${sg(r.pr)}`)] : []),
@@ -255,7 +255,9 @@ async function draftView(my) {
             ? `<span>${why(r)}</span>`
             : oi != null && r.v[oi]
               ? `<span class="${cl(r.v[oi].d)}">${X('vs ', '') + esc(nm(en.ids[oi])) + X('', ' karşısında')} ${sg(r.v[oi].d)}</span>`
-              : `<span>${pc(r.wr)} ${X('win rate overall', 'genel kazanma')}</span>`;
+              : al.ids.length
+                ? `<span>${why(r)}</span>`
+                : `<span>${pc(r.wr)} ${X('win rate overall', 'genel kazanma')}</span>`;
     const html =
       (L.length
         ? `${comp ? `<b class="pickt">${X('Pick one of these', 'Bunlardan birini pickle')}</b>` : ''}<div class="cards">${L.slice(0, 5)
@@ -284,14 +286,12 @@ async function draftView(my) {
       const time = s => s.base.map(b => b?.data?.time).filter(Boolean);
       api('champion/' + M.champs[cur.id].s, { lane }).then(
         r => {
-          if (my == seq && $('#gl') && (!sel || sel == cur.id || !L.some(x => x.id == sel)))
-            $('#gl').innerHTML = lengthRow([r.data.time, ...time(al)], time(en), cur.id);
+          if (my == seq && $('#gl') && want == cur.id) $('#gl').innerHTML = lengthRow([r.data.time, ...time(al)], time(en), cur.id);
         },
         () => {},
       );
     }
-    if (cur)
-      quick(cur.id, oi != null ? en.ids[oi] : 0, () => my == seq, comp ? al.base.map(b => b?.data?.header.damage).filter(Boolean) : null);
+    if (cur) quick(cur.id, oi != null ? en.ids[oi] : 0, () => my == seq, al.base.map(b => b?.data?.header.damage).filter(Boolean));
     if (sides.every(s => s.base.every(Boolean))) L.slice(0, 5).forEach(r => api('champion/' + M.champs[r.id].s, { lane }).catch(() => {}));
   };
   const toMap = a => new Map(a.filter(x => x[5] >= 50).map(x => [x[0], x]));
@@ -363,7 +363,8 @@ async function draftView(my) {
   );
 }
 const r_flex = r => r.share >= 15 && r.share <= 70;
-let qid = '';
+let qid = '',
+  want = 0; // the pick whose build should be on screen; slower answers for earlier ones are dropped
 const star = id =>
   `<button class="lnk" data-star="${id}" aria-label="${X('My pool', 'Havuz')}" title="${S.pool.includes(id) ? X('Remove from my pool', 'Havuzundan çıkar') : X('Add to my pool', 'Havuzuna ekle')}">${S.pool.includes(id) ? '★' : '☆'}</button>`;
 const spell = (x, s = 38) => tipped(im(dd() + 'spell/' + M.spells[x]?.i + '.png', M.spells[x]?.n, s), 's', x);
@@ -423,15 +424,16 @@ function balance(a, me) {
   return `<div style="flex-basis:100%"><p style="margin:0">${X('Team damage with this pick:', 'Takım hasarı bu pickle:')} <span style="color:var(--t)">${pc(p[0], 0)} AD, ${pc(p[1], 0)} AP, ${pc(p[2], 0)} ${X('true', 'gerçek')}</span>${w ? `. <span class="b">${w}</span>` : ''}</p></div>`;
 }
 async function quick(id, opp, ok, dmg) {
+  want = id;
   try {
     const r = await api('champion/' + M.champs[id].s, { lane: S.lane });
     const q = $('#qb');
-    if (!ok() || !q || (sel && sel != id)) return;
+    if (!ok() || !q || want != id) return;
     q.innerHTML = strip(id, r.data, opp) + balance(dmg, r.data.header.damage);
     qid = id + S.lane + S.mode;
   } catch (e) {
     const q = $('#qb');
-    if (ok() && q) q.innerHTML = `<p class="m">${X('Could not load the build:', 'Build alınamadı:')} ${esc(e.message)}</p>`;
+    if (ok() && q && want == id) q.innerHTML = `<p class="m">${X('Could not load the build:', 'Build alınamadı:')} ${esc(e.message)}</p>`;
   }
 }
 
@@ -439,12 +441,12 @@ async function quick(id, opp, ok, dmg) {
 const modeHelp = k =>
   ({
     solo: X(
-      'For your own ranked game. Pick your lane, then type enemies as they lock in. The best answers move to the front.',
-      'Kendi dereceli maçın için. Koridorunu seç, rakipler kilitledikçe yaz. En iyi cevaplar öne gelir.',
+      'For your own ranked game. Pick your lane, then type both teams as they lock in. The best answers move to the front.',
+      'Kendi dereceli maçın için. Koridorunu seç, iki takım kilitledikçe yaz. En iyi cevaplar öne gelir.',
     ),
     comp: X(
-      'For a five-stack: Flex, Clash or scrims. Type both teams and the bans. It also counts your team, and what pros really pick.',
-      'Beş kişilik takım için: Flex, Clash ya da scrim. İki takımı ve banları yaz. Takımına uyumu ve proların gerçekten ne seçtiğini de sayar.',
+      'For a five-stack: Flex, Clash or scrims. It also has bans, Fearless series, and what pros really pick.',
+      'Beş kişilik takım için: Flex, Clash ya da scrim. Fazladan banlar, Fearless seri ve proların gerçekten ne seçtiği var.',
     ),
     prac: X(
       'For preparing, not for a live game. Play out all 20 picks and bans for both teams and see what each side is missing.',
