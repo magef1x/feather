@@ -11,6 +11,4 @@ if "%~1"=="" (
   start "Feather" /min "%~f0" run
   exit /b
 )
-node server.mjs
-if errorlevel 1 pause
-exit
+(node server.mjs || pause) & exit

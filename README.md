@@ -13,13 +13,14 @@ A lightweight League of Legends draft helper. Type the enemy picks, see who to p
 - **Two modes.** Solo Q and Competitive keep separate drafts and filters.
 - **Your pool.** Star the champions you play and limit suggestions to them.
 - **Builds, matchups and tier lists**, filtered by rank, patch and region.
+- **Updates itself.** Open Settings, press one button, and Feather installs the new version and restarts.
 - **Light.** Two source files, no dependencies, no ads. English and Turkish.
 
 ## Run it
 
 You need [Node.js](https://nodejs.org) 18 or newer.
 
-**Windows:** download the repository and double-click `Feather.bat`.
+**Windows:** download `Feather.zip` from the [latest release](https://github.com/magef1x/feather/releases/latest), extract it and double-click `Feather.bat`.
 
 **Any system:**
 
@@ -41,7 +42,7 @@ The big number is an estimated edge over an average pick, in percentage points:
 
 | | Solo Q | Competitive |
 |---|---|---|
-| Lane opponent | Counts double | Counts like any other enemy |
+| Lane opponent | Counts double (change it in Settings) | Counts like any other enemy |
 | Team synergy | Not used | Used |
 | Bans and used picks | Not used | Excluded from suggestions |
 | Team damage split | Not shown | Shown, with a warning if it is one-sided |
@@ -56,7 +57,15 @@ Matchups with few games are pulled toward zero. The parts are simply added toget
 - Statistics come from [Lolalytics](https://lolalytics.com). Pages are cached for three hours and requests are spaced out. Please keep it that way, and support them by visiting the site.
 - Names and images come from Riot's Data Dragon.
 - Feather never touches the game or the League client. Your drafts and pool stay in your browser.
+- Feather asks GitHub for the latest version when it opens. You can turn this off in Settings.
 - Feather reads Lolalytics pages directly, so a change to their site can break it.
+
+## Releasing
+
+1. Change `version` in `package.json` and add a section for it to `CHANGELOG.md`.
+2. Push a matching tag, for example `v1.2.0`.
+
+GitHub Actions then builds `Feather.zip` and `update.json`, the file that installed copies use to update.
 
 ## Legal
 

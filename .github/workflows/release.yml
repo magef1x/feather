@@ -1,0 +1,17 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --check server.mjs
+      - run: node scripts/build.mjs "$GITHUB_REF_NAME"
+      - run: cd dist && zip -r Feather.zip Feather
+      - run: gh release create "$GITHUB_REF_NAME" dist/Feather.zip dist/update.json --verify-tag --title "Feather $GITHUB_REF_NAME" --notes-file dist/notes.md
+        env:
+          GH_TOKEN: ${{ github.token }}

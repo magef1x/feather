@@ -34,6 +34,8 @@ section{margin-top:46px}h2{font-size:22px;font-weight:300}.half{display:grid;gri
 svg{width:100%;height:150px;display:block}svg text{fill:var(--m);font-size:12px}
 @media(max-width:860px){header,main{padding-left:16px;padding-right:16px}.cards{grid-template-columns:repeat(5,170px);overflow-x:auto;padding:4px}.card{height:270px}.half{grid-template-columns:1fr}.opt{grid-template-columns:repeat(2,1fr)}.nums{margin-left:0;flex-wrap:wrap}.runes{flex-wrap:wrap}.hero{padding-top:170px}.tier{grid-template-columns:44px 1fr}.hero h1{font-size:44px}}
 .onart header{--m:#d3cfdd}.onart .nums .m{color:#d3cfdd}#sum:after{content:'';display:inline-block;width:6px;height:6px;border:solid;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 2px 3px 9px}#q{padding-left:24px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%239b97a8' stroke-width='1.6'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='m11 11 4 4'/%3E%3C/svg%3E") left center no-repeat}
+.settings{max-width:640px}.settings h1{font-size:36px;font-weight:300;margin-bottom:18px}.settings h2{margin:44px 0 8px}.opt-row{display:flex;justify-content:space-between;align-items:center;gap:30px;min-height:64px;padding:8px 0}.opt-row .m{display:block;font-size:13px}.opt-row>select{text-align:right}.opt-row>select:hover{color:var(--good)}.notes{white-space:pre-line;margin-top:8px}
+.btn{background:var(--up);padding:9px 16px;border-radius:10px;flex:none}.btn:hover{background:#3a3946}.btn.main{background:var(--t);color:var(--bg)}.btn.main:hover{background:#fff}.btn:disabled{opacity:.5;cursor:default}input[type=checkbox]{width:20px;height:20px;accent-color:var(--good)}.lnk.upd{color:var(--good)}
 #fx{display:grid;gap:4px;justify-items:end;margin-left:auto}[hidden]{display:none!important}
 .comp{display:grid;grid-template-columns:4fr 5fr;gap:14px 36px}.comp .foe{gap:12px 14px}.comp .foe .e{width:56px}.comp .foe .find{flex:1 1 120px}.comp .foe .find input{font-size:19px}.comp .bans{grid-column:1/-1;min-height:36px;gap:8px;align-items:center}.comp .bans>span{padding:0!important;margin-right:8px}.comp .bans .e{width:30px}.comp .bans .find{padding:0}.comp .bans .find input{font-size:15px}.comp+#pk .card{height:270px}
 @media(max-width:860px){.comp{grid-template-columns:1fr}}
@@ -52,11 +54,11 @@ function setLang(){TR=S.lang=='tr_TR';document.documentElement.lang=TR?'tr':'en'
  MODE={pick:X('Popular','Popüler'),win:X('Best win rate','Kazandıran')};
  MOD={5008:['AdaptiveForce',X('Adaptive force','Uyarlanabilir güç')],5005:['AttackSpeed',X('Attack speed','Saldırı hızı')],5007:['CDRScaling',X('Ability haste','Yetenek hızı')],5010:['MovementSpeed',X('Move speed','Hareket hızı')],5001:['HealthScaling',X('Scaling health','Seviyeyle artan can')],5011:['HealthPlus',X('Health','Can')],5013:['Tenacity',X('Tenacity and slow resist','Sıkılık')]};
  PH={enemies:[X('Type enemies: yas lee jinx','Rakipleri yaz: yas lee jinx'),X('Enemies','Rakipler')],allies:[X('Type your team: ahri leona','Takımını yaz: ahri leona'),X('Your team','Takımın')],bans:[X('Bans and used picks','Banlar ve kullanılanlar'),X('Unavailable','Kapalı')]};
- $('#q').placeholder=X('Find champion','Şampiyon ara');$('#q').setAttribute('aria-label',$('#q').placeholder);$('#sum').title=X('Rank, patch, region, language','Lig, yama, bölge, dil')}
+ $('#q').placeholder=X('Find champion','Şampiyon ara');$('#q').setAttribute('aria-label',$('#q').placeholder);$('#sum').title=X('Rank, patch, region','Lig, yama, bölge')}
 // Turkish versions of server messages
-const ERR={'No data for these filters':'Bu filtrelerle veri yok','Not enough games for these filters':'Bu filtrelerle yeterli maç yok','Lolalytics has too few games for this matchup':'Lolalytics bu eşleşme için yeterli maç bulamadı','Could not reach Lolalytics or Riot':'Lolalytics veya Riot sunucusuna ulaşılamadı','No data found on the page. Lolalytics may have changed its layout':'Sayfada veri bulunamadı. Lolalytics sayfa yapısını değiştirmiş olabilir','No synergy data':'Takım uyumu verisi yok'};
+const ERR={'No data for these filters':'Bu filtrelerle veri yok','Not enough games for these filters':'Bu filtrelerle yeterli maç yok','Lolalytics has too few games for this matchup':'Lolalytics bu eşleşme için yeterli maç bulamadı','Could not reach Lolalytics or Riot':'Lolalytics veya Riot sunucusuna ulaşılamadı','No data found on the page. Lolalytics may have changed its layout':'Sayfada veri bulunamadı. Lolalytics sayfa yapısını değiştirmiş olabilir','No synergy data':'Takım uyumu verisi yok','Could not reach GitHub':'GitHub’a ulaşılamadı','The update file is not valid':'Güncelleme dosyası geçerli değil','An update is already running':'Güncelleme zaten sürüyor','This copy is a git clone. Run git pull instead':'Bu kopya git ile indirilmiş. git pull komutunu kullan','Feather is already up to date':'Feather zaten güncel'};
 const err=m=>TR&&ERR[m]||m;
-const S=Object.assign({tier:'emerald_plus',patch:'',region:'all',lane:'middle',lang:'en_US',pool:[],poolOnly:false,play:'solo',saved:{},allies:[],bans:[],enemies:[],locks:{},alocks:{},mode:'pick'},(()=>{try{return JSON.parse(localStorage.feather)}catch{}})());
+const S=Object.assign({tier:'emerald_plus',patch:'',region:'all',lane:'middle',lang:'en_US',pool:[],poolOnly:false,play:'solo',start:'solo',weight:2,auto:true,saved:{},allies:[],bans:[],enemies:[],locks:{},alocks:{},mode:'pick'},(()=>{try{return JSON.parse(localStorage.feather)}catch{}})());
 const save=()=>{try{localStorage.feather=JSON.stringify(S)}catch{}};
 let M,bySlug={},seq=0,sel=0;
 const f=(x,k=1)=>Number(x||0).toLocaleString(TR?'tr-TR':'en-US',{minimumFractionDigits:k,maximumFractionDigits:k});
@@ -91,11 +93,11 @@ const route=()=>{const [p,q]=(location.hash.slice(2)||'').split('?');return{a:p.
 
 function chrome(){const {a}=route();
  $('#lanes').innerHTML=tabs(LN,a[0]=='c'?curLane:S.lane,'lane');
- $('#nav').innerHTML=`<a class="lnk ${!a[0]?'on':''}" href="#/">Solo Q</a><a class="lnk ${a[0]=='comp'?'on':''}" href="#/comp">Competitive</a><a class="lnk ${a[0]=='tier'?'on':''}" href="#/tier">Tier list</a>`;
+ $('#nav').innerHTML=`<a class="lnk ${!a[0]?'on':''}" href="#/">Solo Q</a><a class="lnk ${a[0]=='comp'?'on':''}" href="#/comp">Competitive</a><a class="lnk ${a[0]=='tier'?'on':''}" href="#/tier">Tier list</a>${upd?.available?`<a class="lnk upd" href="#/settings">${X('Update ready','Güncelleme var')}</a>`:''}`;
  const cur=M.v.split('.').slice(0,2),pa=[['',X('Current','Güncel')],['7',X('Last 7 days','Son 7 gün')],['14',X('Last 14 days','Son 14 gün')],['30',X('Last 30 days','Son 30 gün')]];if(cur[1]>1)pa.push([cur[0]+'.'+(cur[1]-1),cur[0]+'.'+(cur[1]-1)]);if(!pa.some(x=>x[0]==S.patch))S.patch='';
  const sl=(k,o,l)=>`<label>${l}<select data-f="${k}">${o.map(([v,t])=>`<option value="${v}" ${v==S[k]?'selected':''}>${t}</option>`).join('')}</select></label>`,E=Object.entries;
- $('#pop').innerHTML=sl('tier',E(TIER),X('Rank','Lig'))+sl('patch',pa,X('Patch','Yama'))+sl('region',E(REG),X('Region','Bölge'))+sl('lang',[['en_US','English'],['tr_TR','Türkçe']],X('Language','Eşya adları'));$('#sum').textContent=TIER[S.tier]}
-$('#pop').onchange=async e=>{S[e.target.dataset.f]=e.target.value;save();if(e.target.dataset.f=='lang'){await loadMeta();app.innerHTML=''}render()};
+ $('#pop').innerHTML=sl('tier',E(TIER),X('Rank','Lig'))+sl('patch',pa,X('Patch','Yama'))+sl('region',E(REG),X('Region','Bölge'))+`<a class="lnk" href="#/settings">${X('All settings','Tüm ayarlar')}</a>`;$('#sum').textContent=TIER[S.tier]}
+$('#pop').onchange=e=>{S[e.target.dataset.f]=e.target.value;save();render()};
 let curLane='';
 
 /* ---- draft ---- */
@@ -126,15 +128,15 @@ async function draftView(my){const comp=S.play=='comp',lane=S.lane,keys=comp?['a
  let last='';const any=en.ids.length+al.ids.length;
  const paint=()=>{if(my!=seq||!$('#pk'))return;const bad=sides.flatMap(s=>s.ids.filter((_,i)=>s.base[i]?.error||s.miss?.[i])),out=taken();
   let L=t.data.rows.filter(r=>r.share>=5&&!(comp?out:en.ids).includes(r.id)&&(!S.poolOnly||S.pool.includes(r.id))).map(r=>{const v=en.ids.map((_,i)=>rate(en,i,r.id)),a=al.ids.map((_,i)=>rate(al,i,r.id));
-   // In Solo Q the lane opponent counts double, scaled by how sure we are of their lane
-   const se=v.reduce((q,x,i)=>q+(x?x.d*(comp?1:1+en.P[i][lane]):0),0),sa=a.reduce((q,x)=>q+(x?x.d:0),0);return{...r,v,a,se,sa,sc:r.wr+se+sa}});
+   // In Solo Q the lane opponent gets extra weight (Settings), scaled by how sure we are of their lane
+   const se=v.reduce((q,x,i)=>q+(x?x.d*(comp?1:1+(S.weight-1)*en.P[i][lane]):0),0),sa=a.reduce((q,x)=>q+(x?x.d:0),0);return{...r,v,a,se,sa,sc:r.wr+se+sa}});
   L.sort((a,b)=>any?b.sc-a.sc:a.rank-b.rank);L=L.slice(0,19);
   const oi=en.ids.map((e,i)=>i).filter(i=>en.base[i]?.data&&en.P[i][lane]>.3).sort((a,b)=>en.P[b][lane]-en.P[a][lane])[0],cur=L.find(r=>r.id==sel)||L[0];
   const li=(ids,v)=>ids.map((e,k)=>nm(e)+' '+(v[k]?sg(v[k].d):X('no data','veri yok'))),tip=r=>[...(comp&&en.ids.length?[X('Enemies:','Rakipler:')]:[]),...li(en.ids,r.v),...(al.ids.length?[X('Team:','Takım:'),...li(al.ids,r.a)]:[])].join('\n');
   const big=r=>any?sg(r.sc-t.data.avg):pc(r.sc),fx=comp&&r_flex;
   const note=r=>!any?`<span>${X('win rate',X('win rate','kazanma'))}, ${TN[r.tier]||''} tier${fx&&fx(r)?', flex':''}</span>`:comp?`<span>${[en.ids.length?X('enemies ','rakip ')+sg(r.se):'',al.ids.length?X('team ','takım ')+sg(r.sa):'',fx(r)?'flex':''].filter(Boolean).join(', ')}</span>`:oi!=null&&r.v[oi]?`<span class="${cl(r.v[oi].d)}">${X('vs ','')+esc(nm(en.ids[oi]))+X('',' karşısında')} ${sg(r.v[oi].d)}</span>`:`<span>${pc(r.wr)} ${X('win rate overall','genel kazanma')}</span>`;
   const html=(L.length?`<div class="cards">${L.slice(0,5).map(r=>`<button class="card ${r==cur?'on':''}" data-sel="${r.id}" title="${esc(tip(r))}">${art(r.id,'loading')}<div><b>${esc(nm(r.id))}</b><i>${big(r)}</i>${note(r)}</div></button>`).join('')}</div><div class="strip" id="qb"></div><div class="rest">${L.slice(5).map(r=>`<button class="mini ${r==cur?'on':''}" data-sel="${r.id}" title="${esc(nm(r.id)+'\n'+tip(r))}">${face(r.id,46)}${big(r)}</button>`).join('')}</div>`
-   :`<p class="m" style="margin-top:30px">${S.poolOnly?X('Nobody in your pool fits this lane. Add champions with the ☆ next to their build.','Bu koridorda havuzunda uygun kimse yok. Bir şampiyonun yanındaki ☆ ile ekle.'):X('No champions match these settings.','Bu ayarlarla şampiyon yok.')}</p>`)+(bad.length?`<p class="b" style="margin-top:20px">${X('Could not load:','Verisi alınamadı:')} ${bad.map(nm).map(esc).join(', ')}</p>`:'')+`<p class="m" style="margin-top:28px;font-size:13px">${!any?X('Numbers are win rates, ordered by tier.','Sayılar kazanma oranı, sıra tier’a göre.'):comp?X('The big number adds up overall strength, matchups and team synergy. It comes from high-rank solo queue, not pro play.','Büyük sayı: genel güç, rakiplere karşı fark ve takım uyumunun toplamı. Veri yüksek lig solo Q’dan gelir, profesyonel maç verisi değildir.'):X('The big number is your estimated edge over an average pick. Your lane opponent counts double.','Büyük sayı, ortalama bir picke göre tahmini avantajın. Koridor rakibin 2 kat sayılır.')} ${X('Press 1–5 to choose a card.','1–5 tuşlarıyla kart seçebilirsin.')}</p>`+sorry(t);
+   :`<p class="m" style="margin-top:30px">${S.poolOnly?X('Nobody in your pool fits this lane. Add champions with the ☆ next to their build.','Bu koridorda havuzunda uygun kimse yok. Bir şampiyonun yanındaki ☆ ile ekle.'):X('No champions match these settings.','Bu ayarlarla şampiyon yok.')}</p>`)+(bad.length?`<p class="b" style="margin-top:20px">${X('Could not load:','Verisi alınamadı:')} ${bad.map(nm).map(esc).join(', ')}</p>`:'')+`<p class="m" style="margin-top:28px;font-size:13px">${!any?X('Numbers are win rates, ordered by tier.','Sayılar kazanma oranı, sıra tier’a göre.'):comp?X('The big number adds up overall strength, matchups and team synergy. It comes from high-rank solo queue, not pro play.','Büyük sayı: genel güç, rakiplere karşı fark ve takım uyumunun toplamı. Veri yüksek lig solo Q’dan gelir, profesyonel maç verisi değildir.'):X('The big number is your estimated edge over an average pick.','Büyük sayı, ortalama bir picke göre tahmini avantajın.')+(S.weight>1?X(` Your lane opponent counts ${S.weight}×.`,` Koridor rakibin ${f(S.weight,S.weight%1?1:0)} kat sayılır.`):'')} ${X('Press 1–5 to choose a card.','1–5 tuşlarıyla kart seçebilirsin.')}</p>`+sorry(t);
   if(html!=last){const q=$('#qb')?.innerHTML;$('#pk').innerHTML=last=html;if(q&&$('#qb')&&qid==cur?.id+lane+S.mode)$('#qb').innerHTML=q}
   if(cur)quick(cur.id,oi!=null?en.ids[oi]:0,()=>my==seq,comp?al.base.map(b=>b?.data?.header.damage).filter(Boolean):null);
   if(sides.every(s=>s.base.every(Boolean)))L.slice(0,5).forEach(r=>api('champion/'+M.champs[r.id].s,{lane}).catch(()=>{}))};
@@ -169,6 +171,25 @@ async function tierView(my){const r=await api('tierlist',{lane:S.lane});if(my!=s
  r.data.rows.filter(x=>x.share>=5).sort((a,b)=>a.rank-b.rank).forEach(x=>(G[(TN[x.tier]||'?')[0]+(x.tier==1?'+':'')]??=[]).push(x));
  app.innerHTML=Object.entries(G).map(([k,L])=>`<div class="tier"><h2>${k}</h2><div class="rest">${L.map(x=>`<a class="mini" href="${link(x.id,S.lane)}" title="${esc(nm(x.id))}\n${X('Picked','Seçilme')} ${pc(x.pr)}, ${X('banned',X('ban rate','ban'))} ${pc(x.br)}, ${kn(x.n)} ${X('games',X('games','maç'))}">${face(x.id,56)}<span>${esc(nm(x.id))}</span>${f(x.wr)}</a>`).join('')}</div></div>`).join('')+sorry(r)}
 
+/* ---- settings and updates ---- */
+let upd=null,ver='',ustate='';
+const post=async u=>{const j=await fetch(u,{method:'POST',headers:{'x-feather':'1'}}).then(r=>r.json(),()=>{throw Error(X('The Feather server is not running. Start it again','Panel sunucusu kapalı. Feather’ı yeniden aç'))});if(j.error)throw Error(err(j.error));return j.data};
+async function checkUpd(fresh){const j=await fetch('/api/update'+(fresh?'?fresh=1':'')).then(r=>r.json());if(j.error)throw Error(err(j.error));upd=j.data;return upd}
+function settingsView(){const o=(k,list)=>`<select data-s="${k}" id="s-${k}">${list.map(([v,t])=>`<option value="${v}" ${v==S[k]?'selected':''}>${t}</option>`).join('')}</select>`,line=(k,t,d,c)=>`<div class="opt-row"><label for="s-${k}">${t}${d?`<span class="m">${d}</span>`:''}</label>${c}</div>`;
+ app.innerHTML=`<div class="settings"><h1>${X('Settings','Ayarlar')}</h1>
+ ${line('lang',X('Language','Dil'),'',o('lang',[['en_US','English'],['tr_TR','Türkçe']]))}
+ ${line('start',X('Open in','Açılış modu'),'',o('start',[['solo','Solo Q'],['comp','Competitive']]))}
+ ${line('weight',X('Lane opponent weight','Koridor rakibinin ağırlığı'),X('How much your own matchup matters in Solo Q','Solo Q’da kendi eşleşmen ne kadar önemli olsun'),o('weight',[[1,X('Same as others','Diğerleriyle eşit')],[1.5,TR?'1,5×':'1.5×'],[2,'2×'],[3,'3×']]))}
+ ${line('clear',X('Saved statistics','Kayıtlı istatistikler'),X('Refreshed every 3 hours on their own','3 saatte bir kendiliğinden yenilenir'),`<button class="btn" id="s-clear" data-refresh>${X('Refresh now','Şimdi yenile')}</button>`)}
+ <h2>${X('Updates','Güncellemeler')}</h2>
+ ${line('auto',X('Check when Feather opens','Feather açılınca kontrol et'),X('Asks GitHub for the latest version','Son sürümü GitHub’a sorar'),`<input type="checkbox" id="s-auto" data-s="auto" ${S.auto?'checked':''}>`)}
+ <div class="opt-row"><div>${X('Version','Sürüm')} ${esc(ver)}<span class="m" role="status">${esc(ustate||(upd?upd.available?X(`Version ${upd.latest} is available`,`${upd.latest} sürümü çıktı`):X('You have the latest version','En güncel sürümü kullanıyorsun'):''))}</span>${upd?.available&&upd.notes?`<p class="m notes">${esc(upd.notes)}</p>`:''}</div>${upd?.available?`<button class="btn main" data-update>${X('Update and restart','Güncelle ve yeniden başlat')}</button>`:`<button class="btn" data-check>${X('Check for updates','Güncellemeleri kontrol et')}</button>`}</div></div>`}
+async function doCheck(){ustate=X('Checking…','Kontrol ediliyor…');settingsView();try{await checkUpd(1);ustate=''}catch(e){ustate=e.message}if(route().a[0]=='settings'){chrome();settingsView()}}
+async function doUpdate(){const b=$('[data-update]');b.disabled=true;ustate=X('Installing…','Kuruluyor…');$('.settings [role=status]').textContent=ustate;try{const {version}=await post('/api/update');
+  for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,500));try{if((await fetch('/api/version').then(r=>r.json())).data.version==version)return location.reload()}catch{}}
+  throw Error(X('Installed. Close Feather and open it again to finish','Kuruldu. Bitirmek için Feather’ı kapatıp yeniden aç'))}catch(e){ustate=e.message;settingsView()}}
+app.addEventListener('change',async e=>{const k=e.target.dataset.s;if(!k)return;S[k]=k=='auto'?e.target.checked:k=='weight'?+e.target.value:e.target.value;save();if(k=='lang'){await loadMeta();render()}});
+
 /* ---- champion ---- */
 const MR=[[5008,5005,5007],[5008,5010,5001],[5011,5013,5001]];
 
@@ -200,13 +221,14 @@ async function champView(my,slug,vs,lane){const id=bySlug[slug],vid=vs&&bySlug[v
  $('#gr').innerHTML=h}
 
 async function render(){const my=++seq,{a,q}=route();if(!a[0])play('solo');else if(a[0]=='comp')play('comp');if(a[0]=='c')curLane=q.get('lane')||'';document.body.classList.toggle('onart',a[0]=='c');chrome();document.title='Feather';
- try{if(a[0]=='c')await champView(my,a[1],a[2]=='vs'?a[3]:'',q.get('lane'));else if(a[0]=='tier')await tierView(my);else await draftView(my)}
+ try{if(a[0]=='c')await champView(my,a[1],a[2]=='vs'?a[3]:'',q.get('lane'));else if(a[0]=='tier')await tierView(my);else if(a[0]=='settings')settingsView();else await draftView(my)}
  catch(e){if(my==seq)app.innerHTML=fail(e)+(a[2]=='vs'&&bySlug[a[1]]?`<p style="margin-top:12px"><a href="${link(bySlug[a[1]],q.get('lane'))}"><u>${X('Open the general ','')+esc(nm(bySlug[a[1]]))+X(' build',' genel build’ini aç')}</u></a></p>`:'')}}
 document.addEventListener('click',e=>{const s=$('details.set');if(s.open&&!s.contains(e.target))s.open=false;const b=e.target.closest('button');if(!b)return;const d=b.dataset,draft=isDraft();
- if(d.lane){const {a}=route();S.lane=d.lane;sel=0;save();if(a[0]=='c')location.hash=link(bySlug[a[1]],d.lane);else render()}
+ if(d.lane){const {a}=route();S.lane=d.lane;sel=0;save();if(a[0]=='c')location.hash=link(bySlug[a[1]],d.lane);else if(a[0]=='settings')location.hash=S.play=='comp'?'#/comp':'#/';else render()}
  else if(d.sel){sel=+d.sel;draftView(++seq)}else if(d.rm){const [k,i]=d.rm.split(':');drop(k,+i)}
  else if('clear'in d){Object.assign(S,{enemies:[],allies:[],bans:[],locks:{},alocks:{}});sel=0;save();draftView(++seq);$('#i-enemies').focus()}
  else if('pool'in d){S.poolOnly=!S.poolOnly;sel=0;save();draftView(++seq)}
+ else if('check'in d)doCheck();else if('update'in d)doUpdate();else if('refresh'in d){b.disabled=true;post('/api/clear').then(()=>{jc.clear();b.textContent=X('Refreshed','Yenilendi')},e=>{b.disabled=false;b.textContent=e.message})}
  else if(d.mode){S.mode=d.mode;save();draft?draftView(++seq):render()}
  else if(d.star){const i=+d.star;S.pool=S.pool.includes(i)?S.pool.filter(x=>x!=i):[...S.pool,i];save();draft?draftView(++seq):render()}});
 app.addEventListener('change',e=>{const [s,k]=(e.target.dataset.lock||'').split(':'),v=e.target.value;if(!k)return;const K=S[LK[s]];if(v){for(const x in K)if(K[x]==v)delete K[x];K[k]=v}else delete K[k];e.target.blur();save();draftView(++seq)});
@@ -214,5 +236,6 @@ addEventListener('hashchange',()=>{render();scrollTo(0,0)});
 addEventListener('keydown',e=>{if(/^[1-5]$/.test(e.key)&&isDraft()&&document.activeElement.id!='q'){const c=document.querySelectorAll('.card')[e.key-1];if(c){e.preventDefault();sel=+c.dataset.sel;draftView(++seq)}return}if(e.key=='/'&&!/INPUT|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('#q').focus()}});
 async function loadMeta(){setLang();M=(await fetch('/api/meta?lang='+S.lang).then(r=>r.json()).then(j=>{if(j.error)throw Error(err(j.error));return j})).data;bySlug=Object.fromEntries(Object.entries(M.champs).map(([k,v])=>[v.s,+k]))}
 
-loadMeta().then(()=>{finder($('#q'),$('#drop'),id=>location.hash=link(id));render()}).catch(e=>app.innerHTML=`<p>${esc(e.message)}. <button onclick="location.reload()"><u>${X('Try again','Yeniden dene')}</u></button></p>`);
+loadMeta().then(()=>{finder($('#q'),$('#drop'),id=>location.hash=link(id));if(!location.hash&&S.start=='comp')history.replaceState(null,'','#/comp');render();
+ fetch('/api/version').then(r=>r.json()).then(j=>{ver=j.data.version;if(route().a[0]=='settings')settingsView();if(S.auto)return checkUpd().then(()=>{chrome();if(route().a[0]=='settings')settingsView()})}).catch(()=>{})}).catch(e=>app.innerHTML=`<p>${esc(e.message)}. <button onclick="location.reload()"><u>${X('Try again','Yeniden dene')}</u></button></p>`);
 </script></body></html>

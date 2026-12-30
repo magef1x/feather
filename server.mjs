@@ -4,12 +4,15 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { exec } from 'node:child_process';
+import { exec, execFile, spawn } from 'node:child_process';
+import { promisify } from 'node:util';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const CACHE = path.join(DIR, 'cache');
 const PORT = Number(process.env.PORT) || 5123;
 const HOUR = 3600e3;
+const VERSION = JSON.parse(await fs.readFile(path.join(DIR, 'package.json'), 'utf8')).version;
+const UPDATE_URL = 'https://github.com/magef1x/feather/releases/latest/download/update.json';
 const TTL = 3 * HOUR;   // how long stats stay cached
 const GAP = 250;        // minimum spacing between requests to the site (ms)
 await fs.mkdir(CACHE, { recursive: true });
@@ -116,10 +119,67 @@ async function meta(lang) {
   };
 }
 
+// ---------- updates ----------
+// Every release carries update.json: { version, notes, files: { name: base64 } }
+let release = { at: 0 };
+const newer = (a, b) => {
+  const [x, y] = [a, b].map(v => v.split('.').map(Number));
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i];
+  return false;
+};
+async function checkUpdate(force) {
+  if (force || Date.now() - release.at > 6 * HOUR) {
+    const j = await (await get(UPDATE_URL)).json();
+    if (!/^\d+\.\d+\.\d+$/.test(j.version)) throw new Error('The update file is not valid');
+    release = { at: Date.now(), ...j };
+  }
+  return { current: VERSION, latest: release.version, notes: release.notes, available: newer(release.version, VERSION) };
+}
+let updating = false;
+async function applyUpdate() {
+  if (updating) throw new Error('An update is already running');
+  if (await fs.stat(path.join(DIR, '.git')).catch(() => null)) throw new Error('This copy is a git clone. Run git pull instead');
+  updating = true;
+  try {
+    const { available } = await checkUpdate(true);
+    if (!available) throw new Error('Feather is already up to date');
+    const names = Object.keys(release.files);
+    if (!['server.mjs', 'index.html', 'package.json'].every(n => names.includes(n)) || !names.every(n => /^\w[\w-]*(\.\w+)?$/.test(n)))
+      throw new Error('The update file is not valid');
+    const tmp = path.join(DIR, 'cache', 'update'), old = path.join(DIR, 'cache', 'previous');
+    for (const d of [tmp, old]) { await fs.rm(d, { recursive: true, force: true }); await fs.mkdir(d, { recursive: true }); }
+    for (const n of names) await fs.writeFile(path.join(tmp, n), Buffer.from(release.files[n], 'base64'));
+    await promisify(execFile)(process.execPath, ['--check', path.join(tmp, 'server.mjs')]);
+    const had = [];
+    for (const n of names) if (await fs.copyFile(path.join(DIR, n), path.join(old, n)).then(() => true, () => false)) had.push(n);
+    try { for (const n of names) await fs.copyFile(path.join(tmp, n), path.join(DIR, n)); }
+    catch (e) { for (const n of had) await fs.copyFile(path.join(old, n), path.join(DIR, n)).catch(() => {}); throw e; }
+    return { version: release.version };
+  } finally { updating = false; }
+}
+// Start the new version in the same window; this process only waits for it.
+function restart() {
+  server.close(() => spawn(process.execPath, [path.join(DIR, 'server.mjs')], { stdio: 'inherit', env: { ...process.env, NO_OPEN: '1' } })
+    .on('exit', code => process.exit(code ?? 0)));
+  server.closeAllConnections?.();
+}
+async function clearCache() {
+  mem.clear();
+  for (const f of await fs.readdir(CACHE)) if (f.endsWith('.json')) await fs.rm(path.join(CACHE, f), { force: true });
+  return {};
+}
+
 // ---------- server ----------
 const pick = (v, list, def) => list.includes(v) ? v : def;
-async function api(u) {
+async function api(u, req) {
   const p = u.searchParams, parts = u.pathname.split('/').slice(2);
+  if (parts[0] === 'version') return { data: { version: VERSION } };
+  if (parts[0] === 'update' && req.method === 'GET') return { data: await checkUpdate(p.get('fresh')) };
+  if (parts[0] === 'update' || parts[0] === 'clear') {
+    // The custom header keeps other websites from triggering these
+    if (req.method !== 'POST' || req.headers['x-feather'] !== '1') throw new Error('Invalid request');
+    return { data: parts[0] === 'clear' ? await clearCache() : await applyUpdate(), restart: parts[0] === 'update' };
+  }
   if (parts[0] === 'meta') {
     const lang = pick(p.get('lang'), ['tr_TR', 'en_US'], 'en_US');
     return cached('meta4:' + lang, 12 * HOUR, () => meta(lang));
@@ -147,13 +207,17 @@ async function api(u) {
   throw new Error('Not found');
 }
 
-http.createServer(async (req, res) => {
+const server = http.createServer(async (req, res) => {
   const send = (code, type, body) => { res.writeHead(code, { 'content-type': type + '; charset=utf-8', 'cache-control': 'no-store' }); res.end(body); };
   if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host || '')) return send(403, 'text/plain', 'Forbidden');
   const u = new URL(req.url, 'http://localhost');
   if (u.pathname.startsWith('/api/')) {
-    try { send(200, 'application/json', JSON.stringify(await api(u))); }
-    catch (e) { send(502, 'application/json', JSON.stringify({ error: e.name === 'TimeoutError' || e.message === 'fetch failed' ? 'Could not reach Lolalytics or Riot' : e.message })); }
+    try {
+      const out = await api(u, req);
+      if (out.restart) res.on('finish', () => setTimeout(restart, 200));
+      send(200, 'application/json', JSON.stringify(out));
+    }
+    catch (e) { send(502, 'application/json', JSON.stringify({ error: e.name === 'TimeoutError' || e.message === 'fetch failed' ? u.pathname === '/api/update' ? 'Could not reach GitHub' : 'Could not reach Lolalytics or Riot' : e.message })); }
   } else if (u.pathname === '/icon.svg') send(200, 'image/svg+xml', await fs.readFile(path.join(DIR, 'icon.svg')));
   else if (u.pathname === '/') send(200, 'text/html', await fs.readFile(path.join(DIR, 'index.html')));
   else send(404, 'text/plain', 'Not found');
