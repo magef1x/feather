@@ -196,19 +196,70 @@ const norm = s =>
     .normalize('NFD')
     .replace(/ı/g, 'i')
     .replace(/[^a-z0-9]/g, '');
+// What players call champions when there is no time to type the name
+const NICK = Object.fromEntries(
+  `aatrox:aa atx|ahri:fox|akali:aka|akshan:aks|alistar:ali cow|amumu:mumu|anivia:bird|annie:tibbers|aphelios:aph phel|aurelionsol:asol as sol|azir:bird2|belveth:bv bel
+  blitzcrank:bc blitz bltz robot|caitlyn:cait cat|camille:cam|cassiopeia:cass casio|chogath:cho cg|darius:dar|diana:di|draven:drav|drmundo:mundo dm|ekko:ek|elise:spider
+  evelynn:eve evel|ezreal:ez ezz|fiddlesticks:fiddle fid fs|fizz:fish|galio:gal|gangplank:gp gank|garen:gar|gragas:grag gg|graves:gr|hecarim:hec heca|heimerdinger:heimer donger dinger
+  irelia:ire|jarvaniv:j4 jarvan jiv|jayce:jay|kaisa:ks2 kai|kalista:kali|karma:kar|karthus:karth|kassadin:kass kas|katarina:kat kata|kayle:kay|kennen:ken|khazix:kz kha k6 zix|kogmaw:kog km
+  ksante:ks santa|leblanc:lb|leesin:lee ls|leona:leo|lillia:lil|lissandra:liss lis|lucian:luc|malphite:malph rock|malzahar:malz mal|maokai:mao tree|masteryi:yi my|missfortune:mf
+  monkeyking:wukong wk wu|mordekaiser:mord morde|morgana:morg|nautilus:naut|nidalee:nid|nilah:nil|nocturne:noc|nunu:nw willump|olaf:ol|orianna:ori|ornn:orn|pantheon:panth|poppy:pop
+  qiyana:qi|quinn:qn|reksai:rek rs|renekton:renek rene croc|rengar:reng rgar|rumble:rum|samira:sam|sejuani:sej|senna:sen|seraphine:sera seraph|shaco:clown|shyvana:shyv|sivir:siv|skarner:skar
+  soraka:raka soka|syndra:syn|tahmkench:tk tahm kench|taliyah:tali|teemo:satan|tristana:trist|tryndamere:tryn trynd trynda|twistedfate:tf|twitch:rat|udyr:ud|varus:var|veigar:veig|velkoz:vk vel
+  viktor:vik|vladimir:vlad|volibear:voli bear|warwick:ww|xayah:xay|xerath:xer|xinzhao:xin xz|yasuo:yas|yone:yon|yunara:yun|zilean:zil|ziggs:zig|zyra:zy`
+    .split(/[|\n]/)
+    .flatMap(x => {
+      const [id, names] = x.trim().split(':');
+      return names.split(' ').map(n => [n, id]);
+    }),
+);
+/** One letter wrong, missing, doubled or swapped with its neighbor */
+function almost(a, b) {
+  if (a == b) return true;
+  let i = 0;
+  while (i < a.length && a[i] == b[i]) i++;
+  return (
+    a.slice(i + 1) == b.slice(i + 1) ||
+    a.slice(i + 1) == b.slice(i) ||
+    a.slice(i) == b.slice(i + 1) ||
+    (a[i] == b[i + 1] && a[i + 1] == b[i] && a.slice(i + 2) == b.slice(i + 2))
+  );
+}
+/** The letters of q in order, starting with the same one: bltz for Blitzcrank */
+function skips(q, n) {
+  if (q[0] != n[0]) return false;
+  let k = 0;
+  for (const c of n) if (c == q[k]) k++;
+  return k == q.length;
+}
 function match(q) {
   q = norm(q);
   if (!q) return [];
-  return Object.keys(M.champs)
-    .map(id => {
-      const n = norm(M.champs[id].n),
-        w = M.champs[id].n.split(/[ '.]+/).map(norm);
-      return [id, n.startsWith(q) ? 0 : w.some(x => x.startsWith(q)) ? 1 : n.includes(q) ? 2 : 9];
-    })
-    .filter(x => x[1] < 9)
-    .sort((a, b) => a[1] - b[1] || nm(a[0]).localeCompare(nm(b[0])))
-    .slice(0, 6)
-    .map(x => +x[0]);
+  const all = Object.keys(M.champs).map(id => ({
+      id: +id,
+      n: norm(M.champs[id].n),
+      w: M.champs[id].n.split(/[ '.&]+/).map(norm),
+      i: M.champs[id].i.toLowerCase(),
+    })),
+    rank = f =>
+      all
+        .map(c => [c, f(c)])
+        .filter(x => x[1] < 9)
+        .sort((a, b) => a[1] - b[1] || a[0].n.localeCompare(b[0].n))
+        .slice(0, 6)
+        .map(x => x[0].id),
+    sure = rank(c =>
+      c.n == q || NICK[q] == c.i ? 0 : c.n.startsWith(q) ? 1 : c.w.some(x => x.startsWith(q)) ? 2 : c.n.includes(q) ? 3 : 9,
+    );
+  if (sure.length || q.length < 2) return sure;
+  // Nothing fits as written: a typo first, then letters left out
+  return rank(c =>
+    q.length > 3 && [c.n, ...c.w].some(x => [q.length - 1, q.length, q.length + 1].some(k => almost(q, x.slice(0, k))))
+      ? 1
+      : skips(q, c.n)
+        ? 2 + c.n.length / 100
+        : 9,
+  );
 }
 function finder(inp, drop, go, fast) {
   let l = [],

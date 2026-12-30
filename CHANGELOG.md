@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.14.2
+
+- Type champions the way players call them: bc, mf, tf, j4, gp, ww, lb and many more. Small typos and left out letters work too
+
 ## 2.14.1
 
 - See and edit your pool and your saved players in Settings. A draft has an Edit pool button when it shows only your pool

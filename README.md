@@ -8,7 +8,7 @@ A lightweight League of Legends draft helper. Type the enemy picks, see who to p
 
 ## Features
 
-- **Fast entry.** Type `yas lee jinx ` and each space adds a champion. Keys 1–5 choose a card.
+- **Fast entry.** Type `yas lee jinx ` and each space adds a champion. Nicknames like `bc`, `mf` or `j4` and small typos work too. Keys 1–5 choose a card.
 - **Game length.** See whether a short or a long game favors your pick against the enemy team.
 - **Coach notes.** Once both teams take shape, short notes say who the late game favors, who fades, and what your team is missing.
 - **Builds for the matchup.** Runes and first items follow your lane opponent, boots and later items weigh every enemy. Switch to General to see the build against everyone.

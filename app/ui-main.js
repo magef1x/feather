@@ -233,7 +233,8 @@ addEventListener('keydown', e => {
   go(e.key == 'ArrowLeft' ? -1 : 1);
 });
 addEventListener('keydown', e => {
-  if (/^[1-5]$/.test(e.key) && isDraft() && !['q', 'hq'].includes(document.activeElement.id)) {
+  // 1 to 5 choose a card, but not in the middle of a name such as j4
+  if (/^[1-5]$/.test(e.key) && isDraft() && !['q', 'hq'].includes(document.activeElement.id) && !document.activeElement.value) {
     const c = document.querySelectorAll('.card')[e.key - 1];
     if (c) {
       e.preventDefault();
