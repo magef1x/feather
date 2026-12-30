@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Feather</title><link rel="icon" href="/icon.svg" type="image/svg+xml"><style>
+:root{--bg:#1c1b22;--up:#282731;--t:#f4f2f8;--m:#9b97a8;--good:#93e6c3;--bad:#ffa094;color-scheme:dark}
+*{box-sizing:border-box}html{overflow-x:clip;scrollbar-gutter:stable}
+body{margin:0;background:var(--bg);color:var(--t);font:15px/1.4 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button,select,input{font:inherit;color:inherit;background:none;border:0;padding:0}button,select{cursor:pointer}a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--t);outline-offset:3px;border-radius:6px}input:focus-visible{outline:0}
+body{overflow-x:clip}img{display:block}.face,.it img,.opt img,.ic img:not(.rn){object-view-box:inset(7%)}p,h1,h2{margin:0;font-weight:400}.m{color:var(--m)}.g{color:var(--good)}.b{color:var(--bad)}
+.row{display:flex;align-items:center;gap:12px}.wrap{flex-wrap:wrap}.end{margin-left:auto}
+header{display:flex;align-items:center;gap:8px 30px;flex-wrap:wrap;max-width:1240px;margin:auto;padding:20px 32px 0;position:relative;z-index:6}
+.tabs{display:flex;flex-wrap:wrap;gap:4px 22px}.tabs>*{color:var(--m);padding:7px 0}.tabs>*:hover,.lnk:hover{color:var(--t)}.tabs>.on{color:var(--t);box-shadow:0 2px 0 var(--t)}
+#lanes{font-size:18px}.lnk{color:var(--m);padding:7px 0}.lnk.on{color:var(--t)}
+.find{position:relative}.find input{width:100%;outline:0}.find input::placeholder{color:var(--m)}#q{width:130px}
+.drop{position:absolute;left:-10px;top:calc(100% + 8px);min-width:210px;background:var(--up);border-radius:12px;padding:6px;box-shadow:0 16px 40px #0007;z-index:9}.drop:empty{display:none}
+.drop button{display:flex;width:100%;gap:10px;align-items:center;padding:6px 8px;border-radius:8px}.drop button.on,.drop button:hover{background:#3a3946}.drop img,.face{border-radius:50%}
+details.set{position:relative}summary{cursor:pointer;list-style:none;color:var(--m)}summary::-webkit-details-marker{display:none}summary:hover,[open]>summary{color:var(--t)}
+.pop{position:absolute;right:0;top:calc(100% + 10px);background:var(--up);border-radius:14px;padding:16px 18px;display:grid;gap:12px;width:260px;box-shadow:0 16px 40px #0007}.pop label{display:flex;justify-content:space-between;color:var(--m)}select option{background:var(--up);color:var(--t)}.pop select{color:var(--t);text-align:right}
+main{max-width:1240px;margin:auto;padding:26px 32px 50px}
+.foe{display:flex;align-items:flex-start;gap:20px;min-height:84px;flex-wrap:wrap}.foe .e{text-align:center;width:66px}.foe .e button{display:block;margin:auto;border-radius:50%}.foe .e button{position:relative}.foe .e button:hover img{opacity:.3}.foe .e button:hover:after,.foe .e button:focus-visible:after{content:'×';position:absolute;inset:0;display:grid;place-items:center;font-size:28px}
+.foe select{appearance:none;color:var(--m);font-size:13px;margin-top:5px;width:100%;text-align:center;text-align-last:center}.foe select.lk{color:var(--t)}.foe select:hover{color:var(--t)}.foe .find{flex:1 1 220px;padding-top:10px}.foe .find input{font-size:24px;font-weight:300}
+.cards{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:18px 0 26px}
+.card{position:relative;height:330px;border-radius:14px;overflow:hidden;text-align:left;background:var(--up)}.card>img{width:100%;height:100%;object-fit:cover;object-position:50% 12%;filter:saturate(.7) brightness(.62)}
+.card:hover>img{filter:saturate(.9) brightness(.8)}.card.on>img{filter:none}.card.on{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--t)}
+.card div{position:absolute;inset:auto 0 0;padding:70px 16px 14px;background:linear-gradient(transparent,#121118e8)}.card b{display:block;font-weight:600;font-size:17px;line-height:1.2}.card i{font-style:normal;font-size:36px;font-weight:300;line-height:1.2;display:block}.card span{font-size:13px;color:#cfcbd8}.card span.g{color:var(--good)}.card span.b{color:var(--bad)}
+.strip{display:flex;flex-wrap:wrap;justify-content:space-between;gap:22px 26px;min-height:78px}.strip>div>p{color:var(--m);font-size:13px;margin-bottom:8px}.ic{display:flex;gap:7px;align-items:center}.ic img{border-radius:9px}.ic .rn{border-radius:50%}.gap{width:10px}
+.rest{display:flex;flex-wrap:wrap;gap:16px 14px;margin-top:30px}.mini{width:58px;text-align:center;font-size:13px;color:var(--m)}.mini img{margin:0 auto 4px;border-radius:50%}.mini:hover{color:var(--t)}.mini.on img{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--t)}
+.tier{display:grid;grid-template-columns:70px 1fr;padding:18px 0;align-items:start}.tier h2{font-size:38px;font-weight:300;line-height:56px}.tier .rest{margin:0;gap:18px 16px}.tier .mini{width:74px}.tier .mini span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--t)}
+.hero{position:relative;padding:230px 0 26px}.hero .art{position:absolute;z-index:-1;top:-90px;left:50%;width:100vw;height:480px;transform:translateX(-50%);overflow:hidden}.hero .art img{width:100%;height:100%;object-fit:cover;object-position:50% 18%}.hero .art:after{content:"";position:absolute;inset:0;background:linear-gradient(#1c1b22e6,#1c1b2200 34%,#1c1b2266 60%,var(--bg))}
+.hero h1{font-size:60px;font-weight:300;line-height:1;letter-spacing:-.02em}.nums{display:flex;gap:34px;margin-left:auto}.nums b{display:block;font-size:28px;font-weight:300}
+.body{display:flex;flex-wrap:wrap;gap:34px 60px;margin-top:26px}.runes{display:flex;gap:34px}.tree{display:grid;gap:9px;align-content:start}.tree>div{display:flex;gap:8px;justify-content:center}.tree img{border-radius:50%}.off{opacity:.2;filter:grayscale(1)}
+.col{display:grid;gap:22px;align-content:start;flex:1 1 380px}.lab{color:var(--m);font-size:13px;margin-bottom:8px}.it{display:flex;flex-wrap:wrap;gap:20px 34px}.it figure{margin:0;text-align:center;font-size:13px}.it figure img,.opt img{border-radius:9px;margin-bottom:3px}
+section{margin-top:46px}h2{font-size:22px;font-weight:300}.half{display:grid;grid-template-columns:1fr 1fr;gap:40px}.more>summary{margin-top:46px;font-size:17px}.opt{display:grid;grid-template-columns:repeat(6,1fr);gap:20px;margin-top:20px}.opt div div{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+svg{width:100%;height:150px;display:block}svg text{fill:var(--m);font-size:12px}
+@media(max-width:860px){header,main{padding-left:16px;padding-right:16px}.cards{grid-template-columns:repeat(5,170px);overflow-x:auto;padding:4px}.card{height:270px}.half{grid-template-columns:1fr}.opt{grid-template-columns:repeat(2,1fr)}.nums{margin-left:0;flex-wrap:wrap}.runes{flex-wrap:wrap}.hero{padding-top:170px}.tier{grid-template-columns:44px 1fr}.hero h1{font-size:44px}}
+.onart header{--m:#d3cfdd}.onart .nums .m{color:#d3cfdd}#sum:after{content:'';display:inline-block;width:6px;height:6px;border:solid;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 2px 3px 9px}#q{padding-left:24px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%239b97a8' stroke-width='1.6'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='m11 11 4 4'/%3E%3C/svg%3E") left center no-repeat}
+#fx{display:grid;gap:4px;justify-items:end;margin-left:auto}[hidden]{display:none!important}
+.comp{display:grid;grid-template-columns:4fr 5fr;gap:14px 36px}.comp .foe{gap:12px 14px}.comp .foe .e{width:56px}.comp .foe .find{flex:1 1 120px}.comp .foe .find input{font-size:19px}.comp .bans{grid-column:1/-1;min-height:36px;gap:8px;align-items:center}.comp .bans>span{padding:0!important;margin-right:8px}.comp .bans .e{width:30px}.comp .bans .find{padding:0}.comp .bans .find input{font-size:15px}.comp+#pk .card{height:270px}
+@media(max-width:860px){.comp{grid-template-columns:1fr}}
+</style></head><body>
+<header><div id="lanes"></div><div class="row end" id="nav" style="gap:24px"></div><div class="find"><input id="q" placeholder="Find champion" autocomplete="off" aria-label="Find champion"><div class="drop" id="drop"></div></div><details class="set"><summary id="sum" title="Settings">Settings</summary><div class="pop" id="pop"></div></details></header>
+<main id="app"></main>
+<script>const $=s=>document.querySelector(s),app=$('#app'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const LS=['top','jungle','middle','bottom','support'];
+const TN=['?','S+','S','S-','A+','A','A-','B+','B','B-','C+','C','C-','D+','D','D-'];
+// UI text: X(english, turkish). setLang() rebuilds the label tables when the language changes.
+let LN,TIER,REG,MODE,MOD,PH,TR=false;const X=(en,tr)=>TR?tr:en;
+function setLang(){TR=S.lang=='tr_TR';document.documentElement.lang=TR?'tr':'en';
+ LN=TR?{top:'Üst',jungle:'Orman',middle:'Orta',bottom:'Alt',support:'Destek'}:{top:'Top',jungle:'Jungle',middle:'Mid',bottom:'Bot',support:'Support'};
+ TIER={all:X('All ranks','Tüm ligler'),iron:'Iron',bronze:'Bronze',silver:'Silver',gold:'Gold',gold_plus:'Gold+',platinum:'Platinum',platinum_plus:'Platinum+',emerald:'Emerald',emerald_plus:'Emerald+',diamond:'Diamond',diamond_plus:'Diamond+',master_plus:'Master+',grandmaster_plus:'Grandmaster+',challenger:'Challenger'};
+ REG={all:X('All regions','Tüm bölgeler'),tr:'TR',euw:'EUW',eune:'EUNE',na:'NA',kr:'KR',br:'BR',vn:'VN'};
+ MODE={pick:X('Popular','Popüler'),win:X('Best win rate','Kazandıran')};
+ MOD={5008:['AdaptiveForce',X('Adaptive force','Uyarlanabilir güç')],5005:['AttackSpeed',X('Attack speed','Saldırı hızı')],5007:['CDRScaling',X('Ability haste','Yetenek hızı')],5010:['MovementSpeed',X('Move speed','Hareket hızı')],5001:['HealthScaling',X('Scaling health','Seviyeyle artan can')],5011:['HealthPlus',X('Health','Can')],5013:['Tenacity',X('Tenacity and slow resist','Sıkılık')]};
+ PH={enemies:[X('Type enemies: yas lee jinx','Rakipleri yaz: yas lee jinx'),X('Enemies','Rakipler')],allies:[X('Type your team: ahri leona','Takımını yaz: ahri leona'),X('Your team','Takımın')],bans:[X('Bans and used picks','Banlar ve kullanılanlar'),X('Unavailable','Kapalı')]};
+ $('#q').placeholder=X('Find champion','Şampiyon ara');$('#q').setAttribute('aria-label',$('#q').placeholder);$('#sum').title=X('Rank, patch, region, language','Lig, yama, bölge, dil')}
+// Turkish versions of server messages
+const ERR={'No data for these filters':'Bu filtrelerle veri yok','Not enough games for these filters':'Bu filtrelerle yeterli maç yok','Lolalytics has too few games for this matchup':'Lolalytics bu eşleşme için yeterli maç bulamadı','Could not reach Lolalytics or Riot':'Lolalytics veya Riot sunucusuna ulaşılamadı','No data found on the page. Lolalytics may have changed its layout':'Sayfada veri bulunamadı. Lolalytics sayfa yapısını değiştirmiş olabilir','No synergy data':'Takım uyumu verisi yok'};
+const err=m=>TR&&ERR[m]||m;
+const S=Object.assign({tier:'emerald_plus',patch:'',region:'all',lane:'middle',lang:'en_US',pool:[],poolOnly:false,play:'solo',saved:{},allies:[],bans:[],enemies:[],locks:{},alocks:{},mode:'pick'},(()=>{try{return JSON.parse(localStorage.feather)}catch{}})());
+const save=()=>{try{localStorage.feather=JSON.stringify(S)}catch{}};
+let M,bySlug={},seq=0,sel=0;
+const f=(x,k=1)=>Number(x||0).toLocaleString(TR?'tr-TR':'en-US',{minimumFractionDigits:k,maximumFractionDigits:k});
+const pc=(x,k=1)=>TR?'%'+f(x,k):f(x,k)+'%';
+const kn=n=>n>=1e6?f(n/1e6)+X('M',' Mn'):n>=1e4?f(n/1e3,0)+X('K',' B'):Number(n||0).toLocaleString(TR?'tr-TR':'en-US');
+const sg=(x,k=1)=>(x>=0?'+':'−')+f(Math.abs(x),k),cl=x=>x>0.3?'g':x<-0.3?'b':'m';
+const dd=()=>`https://ddragon.leagueoflegends.com/cdn/${M.v}/img/`,CI='https://ddragon.leagueoflegends.com/cdn/img/';
+const im=(src,n,s,c='')=>`<img src="${esc(src)}" width="${s}" height="${s}" alt="${esc(n)}" title="${esc(n)}" class="${c}" loading="lazy">`;
+const nm=id=>M.champs[id]?.n||'?';
+const champ=(id,s)=>im(dd()+'champion/'+(M.champs[id]?.i||'Ahri')+'.png',nm(id),s);
+const item=(id,s=40)=>im(dd()+'item/'+id+'.png',M.items[id]||id,s);
+const link=(id,lane,vs)=>`#/c/${M.champs[id]?.s}${vs?'/vs/'+M.champs[vs]?.s:''}${lane?'?lane='+lane:''}`;
+const jc=new Map();
+async function api(p,o={}){const q=new URLSearchParams({tier:S.tier,region:S.region});if(S.patch)q.set('patch',S.patch);for(const k in o)if(o[k])q.set(k,o[k]);const u='/api/'+p+'?'+q;
+ const h=jc.get(u);if(h&&Date.now()-h.t<6e5)return h.p;
+ const pr=fetch(u).then(async r=>{const j=await r.json();if(j.error)throw Error(err(j.error));return j},()=>{throw Error(X('The Feather server is not running. Start it again','Panel sunucusu kapalı. Baslat.bat dosyasını yeniden aç'))});
+ jc.set(u,{t:Date.now(),p:pr});pr.catch(()=>jc.delete(u));return pr}
+const norm=s=>s.toLocaleLowerCase('tr').normalize('NFD').replace(/ı/g,'i').replace(/[^a-z0-9]/g,'');
+function match(q){q=norm(q);if(!q)return[];return Object.keys(M.champs).map(id=>{const n=norm(M.champs[id].n),w=M.champs[id].n.split(/[ '.]+/).map(norm);return[id,n.startsWith(q)?0:w.some(x=>x.startsWith(q))?1:n.includes(q)?2:9]}).filter(x=>x[1]<9).sort((a,b)=>a[1]-b[1]||nm(a[0]).localeCompare(nm(b[0]))).slice(0,6).map(x=>+x[0])}
+function finder(inp,drop,go,fast){let l=[],i=0;const close=()=>{l=[];drop.innerHTML=''},draw=()=>drop.innerHTML=l.map((id,k)=>`<button data-k="${k}" class="${k==i?'on':''}" tabindex="-1">${champ(id,28)}${esc(nm(id))}</button>`).join('');
+ inp.oninput=()=>{l=match(inp.value);i=0;draw()};
+ inp.onkeydown=e=>{if(fast&&e.key==' '){e.preventDefault();const v=norm(inp.value);if(v.length<2)return;if(fast.rest(v)){inp.value='';close();return}if(l.length){const id=l[i];inp.value='';close();go(id)}return}if(fast&&e.key=='Backspace'&&!inp.value)return fast.undo();if(e.key=='ArrowDown'||e.key=='ArrowUp'){e.preventDefault();i=(i+(e.key=='ArrowDown'?1:l.length-1))%(l.length||1);draw()}else if(e.key=='Enter'&&l.length){const id=l[i];inp.value='';close();go(id)}else if(e.key=='Escape'){inp.value='';close()}};
+ drop.onmousedown=e=>{const b=e.target.closest('button');if(b){e.preventDefault();const id=l[b.dataset.k];inp.value='';close();go(id)}};inp.onblur=close}
+
+const art=(id,k)=>`<img src="${CI}champion/${k}/${esc(M.champs[id]?.i)}_0.jpg" alt="" onerror="this.onerror=null;this.src='${dd()}champion/${esc(M.champs[id]?.i)}.png'">`;
+const face=(id,s)=>im(dd()+'champion/'+(M.champs[id]?.i||'')+'.png',nm(id),s,'face');
+const fail=e=>`<p>${esc(e.message)}. <button onclick="render()"><u>${X('Try again','Yeniden dene')}</u></button></p>`;
+const tabs=(o,on,at)=>`<div class="tabs">${Object.entries(o).map(([k,v])=>`<button data-${at}="${k}" class="${k==on?'on':''}">${v}</button>`).join('')}</div>`;
+const sorry=r=>r.stale?`<p class="m" style="margin-top:30px">${X('Lolalytics did not respond. Showing the last saved data.','Lolalytics yanıt vermedi, kayıtlı son veri gösteriliyor.')}</p>`:'';
+const isDraft=()=>['','comp'].includes(route().a[0]||'');
+const route=()=>{const [p,q]=(location.hash.slice(2)||'').split('?');return{a:p.split('/'),q:new URLSearchParams(q)}};
+
+function chrome(){const {a}=route();
+ $('#lanes').innerHTML=tabs(LN,a[0]=='c'?curLane:S.lane,'lane');
+ $('#nav').innerHTML=`<a class="lnk ${!a[0]?'on':''}" href="#/">Solo Q</a><a class="lnk ${a[0]=='comp'?'on':''}" href="#/comp">Competitive</a><a class="lnk ${a[0]=='tier'?'on':''}" href="#/tier">Tier list</a>`;
+ const cur=M.v.split('.').slice(0,2),pa=[['',X('Current','Güncel')],['7',X('Last 7 days','Son 7 gün')],['14',X('Last 14 days','Son 14 gün')],['30',X('Last 30 days','Son 30 gün')]];if(cur[1]>1)pa.push([cur[0]+'.'+(cur[1]-1),cur[0]+'.'+(cur[1]-1)]);if(!pa.some(x=>x[0]==S.patch))S.patch='';
+ const sl=(k,o,l)=>`<label>${l}<select data-f="${k}">${o.map(([v,t])=>`<option value="${v}" ${v==S[k]?'selected':''}>${t}</option>`).join('')}</select></label>`,E=Object.entries;
+ $('#pop').innerHTML=sl('tier',E(TIER),X('Rank','Lig'))+sl('patch',pa,X('Patch','Yama'))+sl('region',E(REG),X('Region','Bölge'))+sl('lang',[['en_US','English'],['tr_TR','Türkçe']],X('Language','Eşya adları'));$('#sum').textContent=TIER[S.tier]}
+$('#pop').onchange=async e=>{S[e.target.dataset.f]=e.target.value;save();if(e.target.dataset.f=='lang'){await loadMeta();app.innerHTML=''}render()};
+let curLane='';
+
+/* ---- draft ---- */
+// Solo Q and Competitive each keep their own draft and rank/patch/region settings.
+const KEEP=['tier','patch','region','enemies','allies','bans','locks','alocks'];
+function play(m){if(m==S.play)return;S.saved[S.play]=Object.fromEntries(KEEP.map(k=>[k,S[k]]));Object.assign(S,{enemies:[],allies:[],bans:[],locks:{},alocks:{},...(m=='comp'?{tier:'master_plus',patch:'30',region:'all'}:{tier:'emerald_plus',patch:'',region:'all'}),...S.saved[m]});S.play=m;sel=0;save()}
+const MAX={enemies:5,allies:4,bans:40},LK={enemies:'locks',allies:'alocks'};
+// Who is in which lane? Weighs every possible assignment by how often each champion is played there.
+function guess(ids,shares,locks,lanes){const P=ids.map(()=>Object.fromEntries(LS.map(l=>[l,0])));let tot=0;
+ const go=(i,used,w,pick)=>{if(i==ids.length){tot+=w;pick.forEach((l,k)=>P[k][l]+=w);return}for(const l of lanes){if(used.includes(l))continue;const lk=locks[ids[i]];if(lk&&lanes.includes(lk)&&lk!=l)continue;go(i+1,[...used,l],w*(lk?1:Math.max(shares[i]?.[l]??20,.2)/100),[...pick,l])}};
+ go(0,[],1,[]);if(tot)P.forEach(p=>LS.forEach(l=>p[l]/=tot));return P}
+const taken=()=>[...S.enemies,...S.allies,...S.bans];
+function add(k,id){if(!taken().includes(id)&&S[k].length<MAX[k])S[k].push(id);sel=0;save();draftView(++seq)}
+function drop(k,id){S[k]=S[k].filter(x=>x!=id);if(LK[k])delete S[LK[k]][id];sel=0;save();draftView(++seq)}
+async function draftView(my){const comp=S.play=='comp',lane=S.lane,keys=comp?['allies','enemies','bans']:['enemies'];
+ if($('#dv')?.dataset.p!=S.play){app.innerHTML=`<div id="dv" data-p="${S.play}" class="${comp?'comp':''}">${keys.map(k=>`<div class="foe ${k}"><span class="m" id="l-${k}" style="padding-top:16px">${PH[k][1]}</span><div id="s-${k}" style="display:contents"></div><div class="find"><input id="i-${k}" autocomplete="off" aria-label="${PH[k][1]}, ${X('add','ekle')}"><div class="drop" id="d-${k}"></div></div>${k=='enemies'?'<div id="fx"></div>':''}</div>`).join('')}</div><div id="pk"></div>`;
+  for(const k of keys)finder($('#i-'+k),$('#d-'+k),id=>add(k,id),{undo(){const x=S[k].at(-1);if(x)drop(k,x)},rest(v){const x=S[k].at(-1);return x&&M.champs[x].n.split(/[ '.&]+/).slice(1).some(w=>norm(w)==v)}});$('#i-enemies').focus()}
+ const mk=(k,lanes)=>{const ids=comp||k=='enemies'?[...S[k]]:[];return{k,ids,lanes,base:ids.map(()=>null),extra:ids.map(()=>({})),P:guess(ids,[],S[LK[k]],lanes)}};
+ const en=mk('enemies',LS),al=mk('allies',LS.filter(l=>l!=lane)),sides=[en,al];let t;
+ for(const k of keys){$('#l-'+k).hidden=!S[k].length;const i=$('#i-'+k);i.placeholder=S[k].length?(k=='bans'?X('Add','Ekle'):X('Next','Sıradaki')):PH[k][0];i.parentNode.hidden=S[k].length>=MAX[k]}
+ if(comp)$('#s-bans').innerHTML=S.bans.map(id=>`<div class="e"><button data-rm="bans:${id}" title="${esc(nm(id))}${X(', remove',', çıkar')}" aria-label="${esc(nm(id))} ${X('remove','çıkar')}">${face(id,30)}</button></div>`).join('');
+ const slots=s=>{const box=$('#s-'+s.k);if(!box||box.contains(document.activeElement)&&document.activeElement.tagName=='SELECT')return;box.innerHTML=s.ids.map((id,i)=>{const lk=S[LK[s.k]][id],p=s.P[i],b=LS.reduce((a,l)=>p[l]>p[a]?l:a,s.lanes[0]),ok=s.base[i]?.data;return`<div class="e"><button data-rm="${s.k}:${id}" title="${esc(nm(id))}${X(', remove',', çıkar')}" aria-label="${esc(nm(id))} ${X('remove','çıkar')}">${face(id,54)}</button><select data-lock="${s.k}:${id}" class="${lk?'lk':''}" aria-label="${esc(nm(id))} ${X('lane','koridoru')}" title="${X('Lane guess','Koridor tahmini')}${ok?`: ${pc(p[b]*100,0)}`:''}${X('. Click to change','. Değiştirmek için tıkla')}"><option value="">${ok?LN[b]+(p[b]<.75?' ?':''):'…'}</option>${s.lanes.map(l=>`<option value="${l}" ${lk==l?'selected':''}>${LN[l]}</option>`).join('')}</select></div>`}).join('')};
+ sides.forEach(slots);
+ $('#fx').innerHTML=`<button class="lnk ${S.poolOnly?'on':''}" data-pool aria-pressed="${S.poolOnly}">${S.poolOnly?X('★ My pool','★ Havuzum'):X('☆ My pool','☆ Havuzum')}</button>${keys.some(k=>S[k].length)?`<button class="lnk" data-clear>${X('New draft','Yeni draft')}</button>`:''}`;
+ try{t=await api('tierlist',{lane})}catch(e){if(my==seq)$('#pk').innerHTML=fail(e);return}
+ if(my!=seq||!$('#pk'))return;
+ const rate=(s,i,cid)=>{let v=0,w=0,x0=null,bp=0;for(const l in s.extra[i]){const x=s.extra[i][l]?.get(cid),p=s.P[i][l];if(!x||!(p>0))continue;v+=p*x[3]*x[5]/(x[5]+500);w+=p;if(p>bp){bp=p;x0=x}}return w?{d:(s==en?-v:v)/w,x:x0}:null};
+ let last='';const any=en.ids.length+al.ids.length;
+ const paint=()=>{if(my!=seq||!$('#pk'))return;const bad=sides.flatMap(s=>s.ids.filter((_,i)=>s.base[i]?.error||s.miss?.[i])),out=taken();
+  let L=t.data.rows.filter(r=>r.share>=5&&!(comp?out:en.ids).includes(r.id)&&(!S.poolOnly||S.pool.includes(r.id))).map(r=>{const v=en.ids.map((_,i)=>rate(en,i,r.id)),a=al.ids.map((_,i)=>rate(al,i,r.id));
+   // In Solo Q the lane opponent counts double, scaled by how sure we are of their lane
+   const se=v.reduce((q,x,i)=>q+(x?x.d*(comp?1:1+en.P[i][lane]):0),0),sa=a.reduce((q,x)=>q+(x?x.d:0),0);return{...r,v,a,se,sa,sc:r.wr+se+sa}});
+  L.sort((a,b)=>any?b.sc-a.sc:a.rank-b.rank);L=L.slice(0,19);
+  const oi=en.ids.map((e,i)=>i).filter(i=>en.base[i]?.data&&en.P[i][lane]>.3).sort((a,b)=>en.P[b][lane]-en.P[a][lane])[0],cur=L.find(r=>r.id==sel)||L[0];
+  const li=(ids,v)=>ids.map((e,k)=>nm(e)+' '+(v[k]?sg(v[k].d):X('no data','veri yok'))),tip=r=>[...(comp&&en.ids.length?[X('Enemies:','Rakipler:')]:[]),...li(en.ids,r.v),...(al.ids.length?[X('Team:','Takım:'),...li(al.ids,r.a)]:[])].join('\n');
+  const big=r=>any?sg(r.sc-t.data.avg):pc(r.sc),fx=comp&&r_flex;
+  const note=r=>!any?`<span>${X('win rate',X('win rate','kazanma'))}, ${TN[r.tier]||''} tier${fx&&fx(r)?', flex':''}</span>`:comp?`<span>${[en.ids.length?X('enemies ','rakip ')+sg(r.se):'',al.ids.length?X('team ','takım ')+sg(r.sa):'',fx(r)?'flex':''].filter(Boolean).join(', ')}</span>`:oi!=null&&r.v[oi]?`<span class="${cl(r.v[oi].d)}">${X('vs ','')+esc(nm(en.ids[oi]))+X('',' karşısında')} ${sg(r.v[oi].d)}</span>`:`<span>${pc(r.wr)} ${X('win rate overall','genel kazanma')}</span>`;
+  const html=(L.length?`<div class="cards">${L.slice(0,5).map(r=>`<button class="card ${r==cur?'on':''}" data-sel="${r.id}" title="${esc(tip(r))}">${art(r.id,'loading')}<div><b>${esc(nm(r.id))}</b><i>${big(r)}</i>${note(r)}</div></button>`).join('')}</div><div class="strip" id="qb"></div><div class="rest">${L.slice(5).map(r=>`<button class="mini ${r==cur?'on':''}" data-sel="${r.id}" title="${esc(nm(r.id)+'\n'+tip(r))}">${face(r.id,46)}${big(r)}</button>`).join('')}</div>`
+   :`<p class="m" style="margin-top:30px">${S.poolOnly?X('Nobody in your pool fits this lane. Add champions with the ☆ next to their build.','Bu koridorda havuzunda uygun kimse yok. Bir şampiyonun yanındaki ☆ ile ekle.'):X('No champions match these settings.','Bu ayarlarla şampiyon yok.')}</p>`)+(bad.length?`<p class="b" style="margin-top:20px">${X('Could not load:','Verisi alınamadı:')} ${bad.map(nm).map(esc).join(', ')}</p>`:'')+`<p class="m" style="margin-top:28px;font-size:13px">${!any?X('Numbers are win rates, ordered by tier.','Sayılar kazanma oranı, sıra tier’a göre.'):comp?X('The big number adds up overall strength, matchups and team synergy. It comes from high-rank solo queue, not pro play.','Büyük sayı: genel güç, rakiplere karşı fark ve takım uyumunun toplamı. Veri yüksek lig solo Q’dan gelir, profesyonel maç verisi değildir.'):X('The big number is your estimated edge over an average pick. Your lane opponent counts double.','Büyük sayı, ortalama bir picke göre tahmini avantajın. Koridor rakibin 2 kat sayılır.')} ${X('Press 1–5 to choose a card.','1–5 tuşlarıyla kart seçebilirsin.')}</p>`+sorry(t);
+  if(html!=last){const q=$('#qb')?.innerHTML;$('#pk').innerHTML=last=html;if(q&&$('#qb')&&qid==cur?.id+lane+S.mode)$('#qb').innerHTML=q}
+  if(cur)quick(cur.id,oi!=null?en.ids[oi]:0,()=>my==seq,comp?al.base.map(b=>b?.data?.header.damage).filter(Boolean):null);
+  if(sides.every(s=>s.base.every(Boolean)))L.slice(0,5).forEach(r=>api('champion/'+M.champs[r.id].s,{lane}).catch(()=>{}))};
+ const toMap=a=>new Map(a.filter(x=>x[5]>=50).map(x=>[x[0],x]));
+ const settle=s=>{s.P=guess(s.ids,s.base.map(b=>b?.data?.lanes),S[LK[s.k]],s.lanes);if(my==seq)slots(s);paint()};
+ paint();
+ await Promise.all(sides.flatMap(s=>s.ids.map((id,i)=>api('champion/'+M.champs[id].s).then(r=>{s.base[i]=r;if(s==en)s.extra[i][r.data.header.lane]=toMap(r.data.enemy[lane])},()=>s.base[i]={error:1}).then(()=>{if(my==seq)settle(s)}))));
+ if(my!=seq)return;
+ // Second-guess lanes for flex picks, and synergy data for teammates
+ await Promise.all(sides.flatMap(s=>s.ids.flatMap((id,i)=>s.lanes.filter(l=>s.base[i].data&&s.P[i][l]>=.2&&!s.extra[i][l]).map(l=>(s==en?api('champion/'+M.champs[id].s,{lane:l}).then(r=>r.data.enemy[lane]):api('team/'+M.champs[id].s,{lane:l,patch:S.patch||s.base[i].data.header.patch}).then(r=>r.data.team[lane])).then(a=>{s.extra[i][l]=toMap(a);if(my==seq)paint()},()=>{if(s==al){(s.miss??=[])[i]=1;if(my==seq)paint()}})))));
+}
+const r_flex=r=>r.share>=15&&r.share<=70;
+let qid='';
+const star=id=>`<button class="lnk" data-star="${id}" aria-label="${X('My pool','Havuz')}" title="${S.pool.includes(id)?X('Remove from my pool','Havuzundan çıkar'):X('Add to my pool','Havuzuna ekle')}">${S.pool.includes(id)?'★':'☆'}</button>`;
+const spell=x=>im(dd()+'spell/'+M.spells[x]?.i+'.png',M.spells[x]?.n,38);
+const coreOf=I=>I.core?I.core.set:[I.item1,I.item2,I.item3].filter(Boolean).map(x=>x.id);
+const letters=B=>String(B.skillorder?.id||'').replace(/./g,c=>'QWER'[c-1]||'');
+function strip(id,D,opp){const B=D.summary[S.mode]||D.summary.pick,I=B.items,s=B.runes.set,R={};M.runes.forEach(t=>t.slots.forEach(z=>z.forEach(r=>R[r.id]=r)));
+ const rn=(x,k)=>R[x]?im(CI+R[x].i,R[x].n,k,'rn'):'',later=[...new Set([...(I.item4||[]),...(I.item5||[])].map(x=>x.id))].filter(x=>!coreOf(I).includes(x)).slice(0,3);
+ const g=(t,b)=>`<div><p>${t}</p><div class="ic">${b}</div></div>`;
+ return g(X('Runes','Rünler'),s.pri.map((x,i)=>rn(x,i?29:44)).join('')+'<span class="gap"></span>'+s.sec.map(x=>rn(x,29)).join('')+'<span class="gap"></span>'+s.mod.map(m=>MOD[m]?im(CI+'perk-images/StatMods/StatMods'+MOD[m][0]+'Icon.png',MOD[m][1],19,'rn'):'').join(''))
+ +g(X('Spells','Büyüler'),B.sums.ids.map(spell).join(''))+g(X('Items','Eşyalar'),I.start.setUnique.filter(x=>x!=2003).map(x=>item(x,30)).join('')+'<span class="gap"></span>'+coreOf(I).map(x=>item(x,44)).join('')+'<span class="gap"></span>'+later.map(x=>item(x,30)).join(''))
+ +g(X('Skills','Yetenekler'),`<span style="font-size:20px;line-height:46px" title="${X('First three levels:','İlk üç seviye:')} ${letters(B).slice(0,3).split('').join(', ')}">${esc([...(B.skillpriority?.id||'')].join(' › '))}</span>`)
+ +`<div class="end" style="text-align:right"><div class="row" style="justify-content:end;margin-bottom:10px">${star(id)}${tabs(MODE,S.mode,'mode')}</div><a class="lnk" href="${link(id,S.lane,opp)}">${opp?X('Open matchup vs ','')+esc(nm(opp))+X('',' eşleşmesini aç'):X('Open details','Ayrıntıları aç')}</a></div>`}
+// Team damage split including the selected pick
+function balance(a,me){if(!a?.length||!me)return'';const s=[...a,me].reduce((q,d)=>[q[0]+d.physical,q[1]+d.magic,q[2]+d.true],[0,0,0]),T=s[0]+s[1]+s[2],p=s.map(x=>x/T*100),w=p[0]>75?X('Too much AD, easy to stop with armor','Fazla AD, zırhla kolay durdurulur'):p[1]>75?X('Too much AP, easy to stop with magic resist','Fazla AP, büyü direnciyle kolay durdurulur'):'';
+ return`<div style="flex-basis:100%"><p style="margin:0">${X('Team damage with this pick:','Takım hasarı bu pickle:')} <span style="color:var(--t)">${pc(p[0],0)} AD, ${pc(p[1],0)} AP, ${pc(p[2],0)} ${X('true','gerçek')}</span>${w?`. <span class="b">${w}</span>`:''}</p></div>`}
+async function quick(id,opp,ok,dmg){try{const r=await api('champion/'+M.champs[id].s,{lane:S.lane});const q=$('#qb');if(!ok()||!q||sel&&sel!=id)return;q.innerHTML=strip(id,r.data,opp)+balance(dmg,r.data.header.damage);qid=id+S.lane+S.mode}catch(e){const q=$('#qb');if(ok()&&q)q.innerHTML=`<p class="m">${X('Could not load the build:','Build alınamadı:')} ${esc(e.message)}</p>`}}
+
+/* ---- tier list ---- */
+async function tierView(my){const r=await api('tierlist',{lane:S.lane});if(my!=seq)return;const G={};
+ r.data.rows.filter(x=>x.share>=5).sort((a,b)=>a.rank-b.rank).forEach(x=>(G[(TN[x.tier]||'?')[0]+(x.tier==1?'+':'')]??=[]).push(x));
+ app.innerHTML=Object.entries(G).map(([k,L])=>`<div class="tier"><h2>${k}</h2><div class="rest">${L.map(x=>`<a class="mini" href="${link(x.id,S.lane)}" title="${esc(nm(x.id))}\n${X('Picked','Seçilme')} ${pc(x.pr)}, ${X('banned',X('ban rate','ban'))} ${pc(x.br)}, ${kn(x.n)} ${X('games',X('games','maç'))}">${face(x.id,56)}<span>${esc(nm(x.id))}</span>${f(x.wr)}</a>`).join('')}</div></div>`).join('')+sorry(r)}
+
+/* ---- champion ---- */
+const MR=[[5008,5005,5007],[5008,5010,5001],[5011,5013,5001]];
+
+function runeTree(s){const T=(ids,sec)=>{const t=M.runes.find(t=>t.slots.some(z=>z.some(r=>ids.includes(r.id))));return t?t.slots.slice(sec?1:0).map((z,i)=>`<div>${z.map(r=>im(CI+r.i,r.n,!sec&&!i?46:34,ids.includes(r.id)?'':'off')).join('')}</div>`).join(''):''};
+ return`<div class="runes"><div class="tree">${T(s.pri)}</div><div class="tree">${T(s.sec,1)}<div></div>${MR.map((z,i)=>`<div>${z.map(m=>im(CI+'perk-images/StatMods/StatMods'+MOD[m][0]+'Icon.png',MOD[m][1],24,s.mod[i]==m?'':'off')).join('')}</div>`).join('')}</div></div>`}
+function line(d,y,lab,fm){const a=y.map(Number),lo=Math.min(...a),hi=Math.max(...a),p=(hi-lo)*.15||1,X=i=>42+i*548/(a.length-1||1),Y=v=>122-(v-lo+p)/(hi-lo+2*p)*112;
+ return`<svg viewBox="0 0 600 150" role="img" aria-label="${lab}"><g stroke="var(--up)"><path d="M42 ${Y(lo)}H590M42 ${Y(hi)}H590"/></g><text x="0" y="${Y(hi)+4}">${f(hi)}</text><text x="0" y="${Y(lo)+4}">${f(lo)}</text><polyline fill="none" stroke="var(--t)" stroke-width="2" stroke-linejoin="round" points="${a.map((v,i)=>X(i)+','+Y(v)).join(' ')}"/>${a.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="7" fill="transparent"><title>${esc(d[i])}: ${pc(v,2)}</title></circle>`).join('')}${fm(X)}</svg>`}
+
+async function champView(my,slug,vs,lane){const id=bySlug[slug],vid=vs&&bySlug[vs];if(!id||(vs&&!vid))throw Error(X('No such champion','Böyle bir şampiyon yok'));
+ const r=await api('champion/'+slug+(vs?'/'+vs:''),{lane});if(my!=seq)return;const D=r.data,H=D.header,L=H.lane;
+ if(!D.summary)throw Error(X(`${nm(id)} has only ${kn(H.n)} games against ${nm(vid)} (${pc(H.wr)} win rate). That is too few for a build`,`${nm(id)}, ${nm(vid)} karşısında yalnızca ${kn(H.n)} maç oynamış (${pc(H.wr)} kazanma). Build çıkarmaya yetmiyor`));
+ curLane=L;chrome();document.title=nm(id)+(vid?' vs '+nm(vid):'')+' – Feather';
+ const B=D.summary[S.mode]||D.summary.pick,I=B.items,one=x=>`<figure>${item(x.id,42)}${f(x.wr)}</figure>`,g=(t,b)=>b?`<div><p class="lab">${t}</p><div class="ic">${b}</div></div>`:'';
+ const num=(v,t,c='')=>`<div><b class="${c}">${v}</b><span class="m">${t}</span></div>`;
+ app.innerHTML=`<div class="hero"><div class="art">${art(id,'splash')}</div><div class="row wrap" style="align-items:end"><div><h1>${esc(nm(id))}</h1><p style="margin-top:10px;font-size:17px">${vid?`${X('vs ','')+esc(nm(vid))+X('',' karşısında')}. <a class="lnk" href="${link(id,L)}"><u>${X('General build','Genel build')}</u></a>`:H.tier!='?'?`${LN[L]}, ${esc(H.tier)} tier`:LN[L]} ${star(id)}</p></div>
+ <div class="nums">${num(pc(H.wr),X('win rate','kazanma'),cl(H.wr-H.avgWr))}${vid?num(sg(H.delta2),X('vs expected','beklenene göre'),cl(H.delta2)):num(pc(H.pr),X('pick rate','seçilme'))+num(pc(H.br),X('ban rate','ban'))}${num(kn(H.n),X('games','maç'))}</div></div></div>
+ ${tabs(MODE,S.mode,'mode')}
+ <div class="body">${runeTree(B.runes.set)}<div class="col"><div class="it">${g(X('Spells','Büyüler'),B.sums.ids.map(spell).join(''))}${g(X('Start','Başlangıç'),I.start.set.map(x=>item(x,38)).join(''))}${g(X('Core items','Ana eşyalar'),coreOf(I).map(x=>item(x,52)).join(''))}</div>
+ <div class="it">${[4,5,6].map(n=>g(X('Item '+n,n+'. eşya'),(I['item'+n]||[]).map(one).join(''))).join('')}</div><div><p class="lab">${X('Skill order','Yetenek sırası')}</p><p style="font-size:20px">${esc([...(B.skillpriority?.id||'')].join(' › '))} <span class="m" style="font-size:15px;margin-left:14px;letter-spacing:.28em">${esc(letters(B))}</span></p></div></div></div>
+ ${vid?'':`<section><div class="row wrap" style="gap:26px"><h2>${X('Matchups','Rakipler')}</h2><div id="ml"></div></div><div id="mu"></div></section>`}
+ <details class="more"><summary>${X('More items and charts','Diğer eşyalar ve grafikler')}</summary><div class="opt">${[[X('Boots','Ayakkabı'),D.boots],...D.items.map((x,i)=>[X('Item '+(i+1),i+1+'. eşya'),x])].map(([t,a])=>`<div><p class="lab">${t}</p>${(a||[]).filter(x=>M.items[x[0]]&&x[3]>=(vid?20:100)).slice(0,6).map(x=>`<div title="${esc(M.items[x[0]])}, ${X('picked','seçilme')} ${pc(x[2])}, ${kn(x[3])} ${X('games','maç')}">${item(x[0],34)}<span>${f(x[1])}</span></div>`).join('')}</div>`).join('')}</div><div class="half" id="gr" style="margin-top:30px"></div></details>${sorry(r)}`;
+ if(!vid){let ol=L;const mu=()=>{$('#ml').innerHTML=tabs(LN,ol,'ol');const a=(D.enemy[ol]||[]).filter(x=>x[5]>=Math.max(50,H.n*.002)).sort((a,b)=>a[3]-b[3]);
+  const m=x=>`<a class="mini" style="width:66px" href="${ol==L?link(id,L,x[0]):link(x[0],ol)}" title="${esc(nm(x[0]))}\n${pc(x[1])} ${X('win rate','kazanma')}, ${kn(x[5])} ${X('games','maç')}">${face(x[0],50)}<span class="${cl(x[3])}">${sg(x[3])}</span></a>`,k=Math.min(12,a.length>>1);
+  $('#mu').innerHTML=a.length>1?`<div class="half" style="margin-top:20px"><div><p class="lab">${X('Struggles against','Zorlandıkları')}</p><div class="rest" style="margin:0">${a.slice(0,k).map(m).join('')}</div></div><div><p class="lab">${X('Does well against','Rahat ettikleri')}</p><div class="rest" style="margin:0">${a.slice(-k).reverse().map(m).join('')}</div></div></div>`:`<p class="m" style="margin-top:16px">${X('Not enough games.','Yeterli maç yok.')}</p>`};mu();
+  $('#ml').onclick=e=>{const k=e.target.dataset.ol;if(k){ol=k;mu()}}}
+ let h='';const tk=S.tier.replace('_plus',''),W=D.graph?.wr||{},gk=tk in W?tk:S.tier in W?S.tier:'all';
+ if(!vid&&W[gk]?.length>2){const d=D.graph.dates,q=x=>esc(x.slice(5).split('-').reverse().join('.'));h+=`<div><p class="lab">${X('Daily win rate,','Günlük kazanma oranı,')} ${TIER[gk]}</p>${line(d,W[gk],X('Daily win rate','Günlük kazanma oranı'),()=>`<text x="42" y="146">${q(d[0])}</text><text x="590" y="146" text-anchor="end">${q(d.at(-1))}</text>`)}</div>`}
+ if(D.time?.n){const K=['0–15','15–20','20–25','25–30','30–35','35–40','40+'],i=[1,2,3,4,5,6,7].filter(k=>D.time.n[k]>=30);if(i.length>2)h+=`<div><p class="lab">${X('Win rate by game length, minutes','Maç süresine göre kazanma oranı, dakika')}</p>${line(i.map(k=>K[k-1]),i.map(k=>D.time.w[k]/D.time.n[k]*100),X('Win rate by game length','Maç süresine göre kazanma'),X=>i.map((k,j)=>`<text x="${X(j)}" y="146" text-anchor="${j==i.length-1?'end':'middle'}">${K[k-1]}</text>`).join(''))}</div>`}
+ $('#gr').innerHTML=h}
+
+async function render(){const my=++seq,{a,q}=route();if(!a[0])play('solo');else if(a[0]=='comp')play('comp');if(a[0]=='c')curLane=q.get('lane')||'';document.body.classList.toggle('onart',a[0]=='c');chrome();document.title='Feather';
+ try{if(a[0]=='c')await champView(my,a[1],a[2]=='vs'?a[3]:'',q.get('lane'));else if(a[0]=='tier')await tierView(my);else await draftView(my)}
+ catch(e){if(my==seq)app.innerHTML=fail(e)+(a[2]=='vs'&&bySlug[a[1]]?`<p style="margin-top:12px"><a href="${link(bySlug[a[1]],q.get('lane'))}"><u>${X('Open the general ','')+esc(nm(bySlug[a[1]]))+X(' build',' genel build’ini aç')}</u></a></p>`:'')}}
+document.addEventListener('click',e=>{const s=$('details.set');if(s.open&&!s.contains(e.target))s.open=false;const b=e.target.closest('button');if(!b)return;const d=b.dataset,draft=isDraft();
+ if(d.lane){const {a}=route();S.lane=d.lane;sel=0;save();if(a[0]=='c')location.hash=link(bySlug[a[1]],d.lane);else render()}
+ else if(d.sel){sel=+d.sel;draftView(++seq)}else if(d.rm){const [k,i]=d.rm.split(':');drop(k,+i)}
+ else if('clear'in d){Object.assign(S,{enemies:[],allies:[],bans:[],locks:{},alocks:{}});sel=0;save();draftView(++seq);$('#i-enemies').focus()}
+ else if('pool'in d){S.poolOnly=!S.poolOnly;sel=0;save();draftView(++seq)}
+ else if(d.mode){S.mode=d.mode;save();draft?draftView(++seq):render()}
+ else if(d.star){const i=+d.star;S.pool=S.pool.includes(i)?S.pool.filter(x=>x!=i):[...S.pool,i];save();draft?draftView(++seq):render()}});
+app.addEventListener('change',e=>{const [s,k]=(e.target.dataset.lock||'').split(':'),v=e.target.value;if(!k)return;const K=S[LK[s]];if(v){for(const x in K)if(K[x]==v)delete K[x];K[k]=v}else delete K[k];e.target.blur();save();draftView(++seq)});
+addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+addEventListener('keydown',e=>{if(/^[1-5]$/.test(e.key)&&isDraft()&&document.activeElement.id!='q'){const c=document.querySelectorAll('.card')[e.key-1];if(c){e.preventDefault();sel=+c.dataset.sel;draftView(++seq)}return}if(e.key=='/'&&!/INPUT|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('#q').focus()}});
+async function loadMeta(){setLang();M=(await fetch('/api/meta?lang='+S.lang).then(r=>r.json()).then(j=>{if(j.error)throw Error(err(j.error));return j})).data;bySlug=Object.fromEntries(Object.entries(M.champs).map(([k,v])=>[v.s,+k]))}
+
+loadMeta().then(()=>{finder($('#q'),$('#drop'),id=>location.hash=link(id));render()}).catch(e=>app.innerHTML=`<p>${esc(e.message)}. <button onclick="location.reload()"><u>${X('Try again','Yeniden dene')}</u></button></p>`);
+</script></body></html>
