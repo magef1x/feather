@@ -13,6 +13,7 @@ if (tauri) {
     installUpdate: () => call('install_update'),
     onTop: on => call('on_top', { on }),
     hotkey: key => call('hotkey', { key }),
+    zoom: scale => call('zoom', { scale }),
   };
   document.body.classList.add('native');
   document.querySelector('#bar').hidden = false;
@@ -34,6 +35,7 @@ if (tauri) {
     },
     onTop: () => {},
     hotkey: async () => {},
+    zoom: () => {},
   };
 }
 window.backend = connect(native);

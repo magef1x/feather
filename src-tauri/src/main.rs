@@ -137,6 +137,12 @@ fn hotkey(app: AppHandle, key: String) -> Result<(), String> {
     keys.register(key).map_err(|_| "Another app already uses this key".into())
 }
 
+/// Size of everything on the page, 1.0 being normal.
+#[tauri::command]
+fn zoom(window: WebviewWindow, scale: f64) {
+    let _ = window.set_zoom(scale.clamp(0.7, 1.5));
+}
+
 #[tauri::command]
 fn window_button(window: WebviewWindow, button: String) {
     let _ = match button.as_str() {
@@ -198,7 +204,7 @@ fn main() {
         .manage(Web(web))
         .manage(Live(game))
         .invoke_handler(tauri::generate_handler![
-            http, live, version, check_update, install_update, on_top, hotkey, window_button
+            http, live, version, check_update, install_update, on_top, hotkey, zoom, window_button
         ])
         // The window starts hidden so nobody sees it empty
         .on_page_load(|view, load| {

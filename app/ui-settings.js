@@ -43,6 +43,18 @@ function settingsView() {
    ]),
  )}
  ${line(
+   'size',
+   X('Size', 'Boyut'),
+   X('Makes everything smaller or larger', 'Her şeyi küçültür ya da büyütür'),
+   o('size', [
+     [0.85, X('Smallest', 'En küçük')],
+     [0.92, X('Small', 'Küçük')],
+     [1, X('Normal', 'Normal')],
+     [1.12, X('Large', 'Büyük')],
+     [1.25, X('Largest', 'En büyük')],
+   ]),
+ )}
+ ${line(
    'winter',
    X('Winter look', 'Kış modu'),
    X('Snow and cold colors. Automatic means December to February', 'Kar ve soğuk renkler. Otomatik, aralık–şubat demek'),
@@ -97,11 +109,12 @@ async function doUpdate() {
 app.addEventListener('change', async e => {
   const k = e.target.dataset.s;
   if (!k) return;
-  S[k] = e.target.type == 'checkbox' ? e.target.checked : k == 'weight' ? +e.target.value : e.target.value;
+  S[k] = e.target.type == 'checkbox' ? e.target.checked : k == 'weight' || k == 'size' ? +e.target.value : e.target.value;
   save();
   document.body.classList.toggle('lite', S.lite);
   winter();
   backend.onTop(S.top);
+  backend.zoom(S.size);
   if (k == 'key') {
     keyError = '';
     await backend.hotkey(S.key).catch(e => (keyError = String(e)));

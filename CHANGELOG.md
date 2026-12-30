@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.0
+
+- Smaller boxes, rows and pictures everywhere, so more fits on one screen
+- Size setting: make everything smaller or larger
+
 ## 2.4.0
 
 - Every past season with its rank and LP, and your highest rank

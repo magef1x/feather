@@ -103,6 +103,7 @@ const S = Object.assign(
     lite: false,
     top: false,
     key: 'F9',
+    size: 1,
     main: null,
     lp: {},
     winter: 'auto',

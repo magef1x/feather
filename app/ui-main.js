@@ -200,6 +200,7 @@ async function start() {
     save();
   }
   backend.onTop(S.top);
+  backend.zoom(S.size);
   winter();
   backend.hotkey(S.key).catch(e => (keyError = String(e)));
   try {

@@ -147,6 +147,7 @@ export function connect(n) {
     version: n.version,
     onTop: on => n.onTop(!!on),
     hotkey: key => n.hotkey(key),
+    zoom: scale => n.zoom(scale),
     async ask(path, params = {}) {
       try {
         return await route(path, params);
