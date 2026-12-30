@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.12.1
+
+- Live game says Streamer mode for players who hide their name
+
 ## 2.12.0
 
 - New setting, off by default: mark your pool and show your own win rate among the draft suggestions. It never changes the order

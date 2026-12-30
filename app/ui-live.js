@@ -36,7 +36,7 @@ async function liveView(my) {
   const card = p => {
     const u = { region: S.preg, name: p.name, tag: p.tag },
       ok = p.name && p.tag && !p.bot;
-    return `<${ok ? `a href="${esc(plink(u))}"` : 'div'} class="lp ${p.me ? 'me' : ''}">${p.c ? face(p.c, 50) : '<span></span>'}<span class="nm"><b>${esc(p.bot ? nm(p.c) + ' bot' : p.name || X('Hidden player', 'Gizli oyuncu'))}</b><span id="pr${p.i}"></span><small>${p.c ? esc(nm(p.c)) : ''}${p.pos ? ', ' + LN[p.pos] : ''}</small></span><span class="lr" id="lr${p.i}">${ok ? '<small>…</small>' : ''}</span></${ok ? 'a' : 'div'}>`;
+    return `<${ok ? `a href="${esc(plink(u))}"` : 'div'} class="lp ${p.me ? 'me' : ''}">${p.c ? face(p.c, 50) : '<span></span>'}<span class="nm"><b>${esc(p.bot ? nm(p.c) + ' bot' : p.name || X('Streamer mode', 'Yayıncı modu'))}</b><span id="pr${p.i}"></span><small>${p.c ? esc(nm(p.c)) : ''}${p.pos ? ', ' + LN[p.pos] : ''}</small></span><span class="lr" id="lr${p.i}">${ok ? '<small>…</small>' : ''}</span></${ok ? 'a' : 'div'}>`;
   };
   app.innerHTML =
     liveHead() +
