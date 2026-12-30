@@ -1,5 +1,6 @@
 // Feather: a lightweight League of Legends draft helper. No dependencies, Node 18+: node server.mjs
 import http from 'node:http';
+import https from 'node:https';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -23,16 +24,16 @@ const REGIONS = ['all','tr','euw','eune','na','kr','br','jp','lan','las','oce','
 
 // ---------- cache ----------
 const mem = new Map(), inflight = new Map();
-async function cached(key, ttl, load) {
+async function cached(key, ttl, load, disk = true) {
   const file = path.join(CACHE, createHash('sha1').update(key).digest('hex') + '.json');
   let hit = mem.get(key);
-  if (!hit) { try { hit = JSON.parse(await fs.readFile(file, 'utf8')); } catch {} }
+  if (!hit && disk) { try { hit = JSON.parse(await fs.readFile(file, 'utf8')); } catch {} }
   if (hit && Date.now() - hit.at < ttl) { mem.set(key, hit); return { ...hit }; }
   if (!inflight.has(key)) inflight.set(key, (async () => {
     const fresh = { at: Date.now(), data: await load() };
     mem.set(key, fresh);
     if (mem.size > 150) mem.delete(mem.keys().next().value);
-    await fs.writeFile(file, JSON.stringify(fresh)).catch(() => {});
+    if (disk) await fs.writeFile(file, JSON.stringify(fresh)).catch(() => {});
     return fresh;
   })().finally(() => inflight.delete(key)));
   try { return { ...(await inflight.get(key)) }; }
@@ -101,6 +102,70 @@ async function team(slug, q) {
   const j = JSON.parse(await politeGet('https://a1.lolalytics.com/mega/?' + new URLSearchParams({ ep: 'build-team', v: 1, queue: 'ranked', region: 'all', ...q, c: slug })));
   if (!j.team) throw new Error('No synergy data');
   return { team: Object.fromEntries(LANES.map(l => [l, (j.team[l] || []).filter(x => x[5] >= 30)])) };
+}
+
+// ---------- OP.GG: player profiles ----------
+// OP.GG's public MCP endpoint answers with class definitions followed by nested constructor calls, e.g.
+//   class TierInfo: tier,division,lp
+//   TierInfo("GOLD",2,40)
+function parseReply(text) {
+  const split = text.indexOf('\n\n'), defs = {};
+  for (const l of text.slice(0, split).split('\n')) { const m = l.match(/^class (\w+): (.*)$/); if (m) defs[m[1]] = m[2].split(','); }
+  const t = text.slice(split).trim(), tok = /\s*("(?:[^"\\]|\\.)*"|[\w.+-]+|[()[\],])/y;
+  let cur;
+  const next = () => { const m = tok.exec(t); cur = m && m[1]; };
+  const list = end => { const a = []; next(); while (cur !== end) { a.push(value()); if (cur === ',') next(); else if (cur !== end) throw new Error('OP.GG sent an unexpected reply'); } next(); return a; };
+  const value = () => {
+    if (cur == null) throw new Error('OP.GG sent an unexpected reply');
+    if (cur === '[') return list(']');
+    if (cur[0] === '"') { const v = JSON.parse(cur); next(); return v; }
+    const w = cur; next();
+    if (cur === '(') { const a = list(')'); return Object.fromEntries((defs[w] || []).map((k, i) => [k, a[i] ?? null])); }
+    return { null: null, None: null, true: true, True: true, false: false, False: false }[w] ?? (isNaN(w) ? null : Number(w));
+  };
+  next(); return value();
+}
+async function opgg(name, args, fields) {
+  const r = await fetch('https://mcp-api.op.gg/mcp', {
+    method: 'POST', signal: AbortSignal.timeout(20000),
+    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: { ...args, desired_output_fields: fields, client_app: 'Feather/' + VERSION } } }),
+  });
+  if (!r.ok) throw new Error('op.gg ' + r.status);
+  const j = JSON.parse((await r.text()).replace(/^(event:.*\n)?data: /, ''));
+  const text = j.result?.content?.[0]?.text;
+  if (j.error || j.result?.isError || !text) throw new Error(/not found/i.test(j.error?.message || text || '') ? 'Player not found' : 'OP.GG could not answer. Try again in a moment');
+  return parseReply(text).data;
+}
+const STATS = 'stats.{kill,death,assist,champion_level,minion_kill,neutral_minion_kill,op_score,op_score_rank,result,total_damage_dealt_to_champions,largest_multi_kill}';
+async function player(region, game_name, tag_line, light) {
+  const who = { region, game_name, tag_line }, S = 'data.summoner.', G = 'data.game_history[].';
+  const [p, m] = await Promise.all([
+    opgg('lol_get_summoner_profile', who, [S + '{game_name,tagline,level,profile_image_url,updated_at}', S + 'ladder_rank.{rank,total}', S + 'league_stats[].{game_type,win,lose,is_hot_streak}',
+      S + 'league_stats[].tier_info.{tier,division,lp}', S + 'previous_seasons[].season_id', S + 'previous_seasons[].tier_info.{tier,division,lp}', S + 'most_champions.champion_stats[].{id,play,win,lose,kill,death,assist}']),
+    light ? null : opgg('lol_list_summoner_matches', { ...who, limit: 20 }, [G + '{id,created_at,game_length_second,game_type}', G + 'average_tier_info.{tier,division}', G + 'participants[].{champion_id,items[],spells[],position}', G + 'participants[].rune.{primary_rune_id,secondary_page_id}', G + 'participants[].' + STATS]).catch(() => null),
+  ]);
+  return { ...p.summoner, games: m?.game_history || [], gamesFailed: !m };
+}
+const game = (region, game_id, created_at) => opgg('lol_get_summoner_game_detail', { region, game_id, created_at }, ['data.game_detail.teams[].{key}', 'data.game_detail.teams[].game_stat.{is_win,champion_kill,dragon_kill,baron_kill,tower_kill}',
+  'data.game_detail.teams[].participants[].{champion_id,items[],position}', 'data.game_detail.teams[].participants[].' + STATS, 'data.game_detail.teams[].participants[].summoner.{game_name,tagline}']).then(d => d.game_detail);
+
+// ---------- live game ----------
+// Riot's Live Client Data API: the running game serves it on this computer only, read-only and without a login.
+// Players who hide their name stay hidden; Feather shows only what the game itself reports.
+async function live() {
+  const d = await new Promise(ok => {
+    const req = https.get({ host: '127.0.0.1', port: 2999, path: '/liveclientdata/allgamedata', timeout: 3000, rejectUnauthorized: false /* Riot's self-signed certificate, loopback only */ }, r => {
+      let b = ''; r.setEncoding('utf8'); r.on('data', x => b += x).on('end', () => { try { ok(r.statusCode === 200 ? JSON.parse(b) : null); } catch { ok(null); } });
+    });
+    req.on('timeout', () => req.destroy()).on('error', () => ok(null));
+  });
+  if (!d?.allPlayers?.length) return { on: false };
+  const id = p => ({ name: p.riotIdGameName || (p.riotId || '').split('#')[0] || '', tag: p.riotIdTagLine || (p.riotId || '').split('#')[1] || '' });
+  const me = id(d.activePlayer || {});
+  const list = d.allPlayers.map(p => ({ ...id(p), bot: !!p.isBot, team: p.team, champ: (p.rawChampionName || '').split('_').pop() || p.championName, pos: { TOP: 'top', JUNGLE: 'jungle', MIDDLE: 'middle', BOTTOM: 'bottom', UTILITY: 'support' }[p.position] || '' }))
+    .map(p => ({ ...p, me: !!me.name && p.name === me.name && p.tag === me.tag }));
+  return { on: true, mode: d.gameData?.gameMode || '', time: d.gameData?.gameTime || 0, players: list };
 }
 
 // ---------- Riot Data Dragon: names and image paths ----------
@@ -173,6 +238,14 @@ async function clearCache() {
 const pick = (v, list, def) => list.includes(v) ? v : def;
 async function api(u, req) {
   const p = u.searchParams, parts = u.pathname.split('/').slice(2);
+  if (parts[0] === 'player' || parts[0] === 'game') {
+    const region = pick((p.get('region') || '').toLowerCase(), REGIONS.slice(1), 'euw').toUpperCase(), g = k => (p.get(k) || '').trim().slice(0, 60);
+    // Kept in memory only: other people's profiles are never written to disk
+    if (parts[0] === 'game') return cached(`g:${region}:${g('id')}`, 24 * HOUR, () => game(region, g('id'), g('at')), false);
+    if (!g('name') || !g('tag')) throw new Error('Player not found');
+    return cached(`p${p.get('light') ? 'l' : ''}:${region}:${g('name')}#${g('tag')}`.toLowerCase(), p.get('fresh') ? 30e3 : HOUR / 6, () => player(region, g('name'), g('tag'), p.get('light')), false);
+  }
+  if (parts[0] === 'live') return { data: await live() };
   if (parts[0] === 'version') return { data: { version: VERSION } };
   if (parts[0] === 'update' && req.method === 'GET') return { data: await checkUpdate(p.get('fresh')) };
   if (parts[0] === 'update' || parts[0] === 'clear') {
@@ -217,7 +290,7 @@ const server = http.createServer(async (req, res) => {
       if (out.restart) res.on('finish', () => setTimeout(restart, 200));
       send(200, 'application/json', JSON.stringify(out));
     }
-    catch (e) { send(502, 'application/json', JSON.stringify({ error: e.name === 'TimeoutError' || e.message === 'fetch failed' ? u.pathname === '/api/update' ? 'Could not reach GitHub' : 'Could not reach Lolalytics or Riot' : e.message })); }
+    catch (e) { send(502, 'application/json', JSON.stringify({ error: e.name === 'TimeoutError' || e.message === 'fetch failed' ? u.pathname === '/api/update' ? 'Could not reach GitHub' : /player|game/.test(u.pathname) ? 'Could not reach OP.GG' : 'Could not reach Lolalytics or Riot' : e.message })); }
   } else if (u.pathname === '/icon.svg') send(200, 'image/svg+xml', await fs.readFile(path.join(DIR, 'icon.svg')));
   else if (u.pathname === '/') send(200, 'text/html', await fs.readFile(path.join(DIR, 'index.html')));
   else send(404, 'text/plain', 'Not found');

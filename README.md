@@ -6,11 +6,15 @@ A lightweight League of Legends draft helper. Type the enemy picks, see who to p
 
 ![Solo Q draft with five enemies entered](docs/solo-q.jpg)
 
+![Home page with search and the best picks for every lane](docs/home.jpg)
+
 ## Features
 
 - **Fast entry.** Type `yas lee jinx ` and each space adds a champion. Keys 1–5 choose a card.
 - **Lane guessing.** Feather works out who is most likely in which lane. If it is wrong, change the lane under the portrait.
 - **Two modes.** Solo Q and Competitive keep separate drafts and filters.
+- **Player profiles.** Search any `name#tag` for rank, champion pool and recent games, and open a game to see all ten players.
+- **Live game.** Once a match starts, see everyone's rank and how they do on their champion.
 - **Your pool.** Star the champions you play and limit suggestions to them.
 - **Builds, matchups and tier lists**, filtered by rank, patch and region.
 - **Updates itself.** Open Settings, press one button, and Feather installs the new version and restarts.
@@ -56,19 +60,21 @@ Matchups with few games are pulled toward zero. The parts are simply added toget
 
 - Statistics come from [Lolalytics](https://lolalytics.com). Pages are cached for three hours and requests are spaced out. Please keep it that way, and support them by visiting the site.
 - Names and images come from Riot's Data Dragon.
-- Feather never touches the game or the League client. Your drafts and pool stay in your browser.
+- Player profiles come from [OP.GG](https://op.gg) through its public MCP endpoint. They are kept in memory only and never saved to disk.
+- The Live game page reads Riot's [Live Client Data API](https://developer.riotgames.com/docs/lol), which the running game serves on your own computer. Feather only asks while that page is open, never reads game memory, and keeps hidden players hidden. It does not connect to the League client.
+- Your drafts, pool and recent searches stay in your browser.
 - Feather asks GitHub for the latest version when it opens. You can turn this off in Settings.
 - Feather reads Lolalytics pages directly, so a change to their site can break it.
 
 ## Releasing
 
 1. Change `version` in `package.json` and add a section for it to `CHANGELOG.md`.
-2. Push a matching tag, for example `v1.2.0`.
+2. On GitHub open **Actions → Release → Run workflow**, or push a matching tag such as `v1.2.0`.
 
 GitHub Actions then builds `Feather.zip` and `update.json`, the file that installed copies use to update.
 
 ## Legal
 
-The code is under the [MIT License](LICENSE). It does not cover Lolalytics data or Riot Games artwork, including the artwork in the screenshots.
+The code is under the [MIT License](LICENSE). It does not cover Lolalytics or OP.GG data or Riot Games artwork, including the artwork in the screenshots.
 
-Feather is not affiliated with or endorsed by Lolalytics or Riot Games. League of Legends and Riot Games are trademarks or registered trademarks of Riot Games, Inc.
+Feather is not affiliated with or endorsed by Lolalytics, OP.GG or Riot Games. League of Legends and Riot Games are trademarks or registered trademarks of Riot Games, Inc.
