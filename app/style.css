@@ -3578,3 +3578,43 @@ header .sb {
   top: -5px;
   right: -4px;
 }
+
+/* The update button stays at the top however long the notes are */
+.opt-row.ver {
+  align-items: flex-start;
+}
+.opt-row.ver .btn {
+  flex: none;
+}
+
+/* More suggestions while you scroll */
+.banrow {
+  flex-wrap: nowrap;
+}
+.banrow b {
+  flex: none;
+}
+.banrow > div {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding: 6px 40px 6px 0;
+  scrollbar-width: none;
+  -webkit-mask: linear-gradient(90deg, #000 calc(100% - 50px), #0000);
+  mask: linear-gradient(90deg, #000 calc(100% - 50px), #0000);
+}
+.banrow button {
+  flex: none;
+}
+.banrow .rare:after {
+  right: -2px;
+}
+.psl {
+  max-height: 420px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin-right: -10px;
+  padding-right: 10px;
+}

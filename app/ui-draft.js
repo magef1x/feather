@@ -201,15 +201,21 @@ async function draftView(my) {
         if (!(best.get(r.id)?.sc >= sc)) best.set(r.id, { id: r.id, l, sc, vs, rare: isRare(r, l, P) && r.pr });
       }
     }
-    const top = [...best.values()].sort((a, b) => b.sc - a.sc).slice(0, 5);
+    const top = [...best.values()]
+        .filter(x => x.sc > 0)
+        .sort((a, b) => b.sc - a.sc)
+        .slice(0, 40),
+      at = box.querySelector('div')?.scrollLeft || 0;
     box.innerHTML =
-      `<b>${X('Good bans', 'İyi banlar')}</b>` +
+      `<b>${X('Good bans', 'İyi banlar')}</b><div tabindex="0" aria-label="${X('Good bans, scroll for more', 'İyi banlar, devamı için kaydır')}">` +
       top
         .map(
           x =>
             `<button data-ban="${x.id}" class="${x.rare ? 'rare' : ''}" title="${esc(`${x.rare ? rareTip(x.rare) + '. ' : ''}${LN[x.l]}, ${sg(x.sc)}${al.ids.length ? X(`, against your team ${sg(x.vs)}`, `, takımına karşı ${sg(x.vs)}`) : ''}. ${X('Click when it is banned', 'Banlanınca tıkla')}`)}">${face(x.id, 26)}${esc(nm(x.id))}</button>`,
         )
-        .join('');
+        .join('') +
+      '</div>';
+    box.querySelector('div').scrollLeft = at;
   };
   const any = en.ids.length + al.ids.length;
   const paint = () => {
@@ -228,7 +234,6 @@ async function draftView(my) {
         return { ...r, rare: isRare(r, lane, P) && r.pr, v, a, se, sa, pr, pn: proCount(P, lane, r.id), sc: r.wr + se + sa + pr };
       });
     L.sort((a, b) => (any ? b.sc - a.sc : P ? b.pn - a.pn || a.rank - b.rank : a.rank - b.rank));
-    L = L.slice(0, 19);
     const oi = en.ids
         .map((e, i) => i)
         .filter(i => en.base[i]?.data && en.P[i][lane] > 0.3)
@@ -267,6 +272,7 @@ async function draftView(my) {
               : al.ids.length
                 ? `<span>${why(r)}</span>`
                 : `<span>${pc(r.wr)} ${X('win rate overall', 'genel kazanma')}</span>`;
+    const about = `<p class="m" style="margin:12px 0 0;font-size:13px">${!any ? (P ? X('Ordered by how often pros pick them in this lane.', 'Proların bu koridorda ne sıklıkla seçtiğine göre dizili.') : X('Numbers are win rates, ordered by tier.', 'Sayılar kazanma oranı, sıra tier’a göre.')) : comp ? X('The number adds up strength, matchups and synergy from high-rank solo queue, plus up to 3 points for how often pros pick it.', 'Sayı; yüksek lig solo Q’daki güç, eşleşme ve uyumun toplamı, artı proların seçme sıklığına göre en fazla 3 puan.') : X('The number is your estimated edge over an average pick.', 'Sayı, ortalama bir picke göre tahmini avantajın.') + (S.weight > 1 ? X(` Your lane opponent counts ${S.weight}×.`, ` Koridor rakibin ${f(S.weight, S.weight % 1 ? 1 : 0)} kat sayılır.`) : '')} ${X('Press 1–5 to choose a card.', '1–5 tuşlarıyla kart seçebilirsin.')}</p>`;
     const html =
       (L.length
         ? `${comp ? `<b class="pickt">${X('Good picks', 'İyi pickler')}</b>` : ''}<div class="cards">${L.slice(0, 5)
@@ -274,7 +280,7 @@ async function draftView(my) {
               r =>
                 `<button class="card ${r == cur ? 'on' : ''}" data-sel="${r.id}" title="${esc(tip(r))}">${r.rare ? `<em>${X('Rare pick', 'Nadir pick')}</em>` : ''}${face(r.id, 46)}<div><b>${esc(nm(r.id))}</b>${note(r)}</div><i>${big(r)}</i></button>`,
             )
-            .join('')}</div><div class="strip" id="qb"></div><div id="gl"></div><div class="rest">${L.slice(5)
+            .join('')}</div><div class="strip" id="qb"></div><div id="gl"></div>${about}<div class="rest">${L.slice(5)
             .map(
               r =>
                 `<button class="mini ${r == cur ? 'on' : ''} ${r.rare ? 'rare' : ''}" data-sel="${r.id}" title="${esc(nm(r.id) + '\n' + tip(r))}">${face(r.id, 46)}${big(r)}</button>`,
@@ -284,7 +290,6 @@ async function draftView(my) {
       (bad.length
         ? `<p class="b" style="margin-top:20px">${X('Could not load:', 'Verisi alınamadı:')} ${bad.map(nm).map(esc).join(', ')}</p>`
         : '') +
-      `<p class="m" style="margin-top:28px;font-size:13px">${!any ? (P ? X('Ordered by how often pros pick them in this lane.', 'Proların bu koridorda ne sıklıkla seçtiğine göre dizili.') : X('Numbers are win rates, ordered by tier.', 'Sayılar kazanma oranı, sıra tier’a göre.')) : comp ? X('The number adds up strength, matchups and synergy from high-rank solo queue, plus up to 3 points for how often pros pick it.', 'Sayı; yüksek lig solo Q’daki güç, eşleşme ve uyumun toplamı, artı proların seçme sıklığına göre en fazla 3 puan.') : X('The number is your estimated edge over an average pick.', 'Sayı, ortalama bir picke göre tahmini avantajın.') + (S.weight > 1 ? X(` Your lane opponent counts ${S.weight}×.`, ` Koridor rakibin ${f(S.weight, S.weight % 1 ? 1 : 0)} kat sayılır.`) : '')} ${X('Press 1–5 to choose a card.', '1–5 tuşlarıyla kart seçebilirsin.')}</p>` +
       sorry(t);
     if (html != last) {
       const q = $('#qb')?.innerHTML;
@@ -547,3 +552,16 @@ const modeHelp = k =>
       'Maç sırasında değil, hazırlık için. İki takımın 20 pick ve banını sırayla oyna, kimde ne eksik gör.',
     ),
   })[k];
+
+// The ban row scrolls sideways with the mouse wheel, and gives the wheel back to the page at either end
+document.addEventListener(
+  'wheel',
+  e => {
+    const d = e.target.closest?.('.banrow > div');
+    if (!d || !e.deltaY || e.ctrlKey || e.deltaX) return;
+    const x = d.scrollLeft;
+    d.scrollLeft += e.deltaY;
+    if (d.scrollLeft != x) e.preventDefault();
+  },
+  { passive: false },
+);

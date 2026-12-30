@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.11.2
+
+- Every champion in the lane is in the draft suggestions: scroll down for more picks, scroll the ban row sideways for more bans, and scroll the list in practice
+- Fixed: the update button moved down when the release notes were long
+
 ## 2.11.1
 
 - Rarely played champions are suggested again, now with a warning that shows how rare they are in that lane

@@ -160,10 +160,11 @@ async function practiceView(my) {
       ]
         .filter(Boolean)
         .join(', ');
+    const top = $('#ps .psl')?.scrollTop || 0;
     $('#ps').innerHTML = now
-      ? `<p class="lab">${now.ban ? X('Strongest champions for the other team', 'Karşı takımın işine en çok yarayanlar') : X('Best picks right now', 'Şu an en iyi pickler')}</p>${L.slice(
+      ? `<p class="lab">${now.ban ? X('Strongest champions for the other team', 'Karşı takımın işine en çok yarayanlar') : X('Best picks right now', 'Şu an en iyi pickler')}</p><div class="psl">${L.slice(
           0,
-          7,
+          60,
         )
           .map(
             x =>
@@ -171,13 +172,14 @@ async function practiceView(my) {
           )
           .join(
             '',
-          )}${L.length ? '' : `<p class="m">${X('Loading…', 'Yükleniyor…')}</p>`}<button class="lnk" data-padd="-1">${now.ban ? X('Skip this ban', 'Bu banı geç') : X('Skip this pick', 'Bu picki geç')}</button>`
+          )}${L.length ? '' : `<p class="m">${X('Loading…', 'Yükleniyor…')}</p>`}</div><button class="lnk" data-padd="-1">${now.ban ? X('Skip this ban', 'Bu banı geç') : X('Skip this pick', 'Bu picki geç')}</button>`
       : ['b', 'r']
           .map((s, i) => {
             const bad = (needs(sideOf(s, false)) || []).filter(n => !n.ok);
             return `<p style="margin-bottom:10px"><b>${esc(names[i])}</b><br><span class="${bad.length ? 'b' : 'g'}">${bad.length ? bad.map(n => n.no).join('. ') : X('No obvious gaps', 'Belirgin eksik yok')}</span></p>`;
           })
           .join('');
+    if ($('#ps .psl')) $('#ps .psl').scrollTop = top;
     $('#pu').innerHTML =
       `${p.used.length ? `<div class="foe bans" style="margin-top:10px;min-height:0"><span class="m">${X('Used earlier', 'Önceden kullanılan')}</span>${p.used.map(id => face(id, 30)).join('')}</div>` : ''}<p class="m" style="font-size:13px;margin-top:14px">${X('Scores add lane strength, matchups, synergy, filling a gap and how often pros pick it. Frontline and engage come from champion roles, so treat them as a hint.', 'Puan; koridor gücü, eşleşme, takım uyumu, eksik kapatma ve proların seçme sıklığının toplamı. Ön hat ve savaş başlatma şampiyon rollerine göre, ipucu olarak bak.')}</p>`;
   };
