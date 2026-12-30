@@ -36,7 +36,7 @@ async function esportsView(my) {
      A = m.games[0].a,
      B = m.games[0].b;
    return `<details class="em" ${i ? '' : 'open'}><summary><span class="m">${new Date(m.date).toLocaleDateString(TR ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'short' })}</span><span class="tm ${won(A) > won(B) ? '' : 'm'}">${esc(teamName(A))}</span><b>${won(A)} – ${won(B)}</b><span class="tm ${won(B) > won(A) ? '' : 'm'}">${esc(teamName(B))}</span><span class="m ev">${league(m.league)}${esc(m.event)}</span></summary>
- ${m.games.map((g, k) => `<div class="eg"><div class="m">${X('Game', 'Maç')} ${g.n || k + 1}<small>${esc(g.length || '')}</small></div>${esDraft(g, true)}${esDraft(g, false)}<button class="btn" data-prac="${i}:${k}">${X('Open in practice', 'Prac’te aç')}</button></div>`).join('')}</details>`;
+ ${m.games.map((g, k) => `<div class="eg"><div class="m">${X('Game', 'Maç')} ${g.n || k + 1}<small>${esc(g.length || '')}</small></div>${esDraft(g, true)}${esDraft(g, false)}<button class="btn" data-prac="${i}:${k}">${X('Open in simulator', 'Simülatörde aç')}</button></div>`).join('')}</details>`;
  }).join('')}
  <p class="m" style="font-size:13px;margin-top:18px">${X('Champions are listed top to support, not in pick order.', 'Şampiyonlar pick sırasıyla değil, üstten desteğe dizili.')}</p>${sorry(r)}</div>`;
 }

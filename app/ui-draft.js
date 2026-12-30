@@ -42,13 +42,26 @@ function guess(ids, shares, locks, lanes) {
   return P;
 }
 // Rare picks are played by a few people who play little else, which lifts their win rate above what most would get.
-// Under one game in 200 a suggestion carries a warning, unless it is in your pool or professionals pick it there.
-const isRare = (r, l, P) => r.pr < 0.5 && !S.pool.includes(r.id) && !proCount(P, l, r.id);
+// Under one game in 200 a suggestion carries a warning, unless professionals pick it there.
+// Your own champions only matter when "My champions in suggestions" is on in Settings.
+const inPool = id => S.own && S.pool.includes(id);
+const isRare = (r, l, P) => r.pr < 0.5 && !inPool(r.id) && !proCount(P, l, r.id);
 const rareTip = pr =>
   X(
     `Rare pick: ${pc(pr, 2)} of games in this lane. Mostly played by people who play little else, so expect less than the number says`,
     `Nadir pick: bu koridordaki maçların ${pc(pr, 2)} kadarı. Çoğunlukla onu ana şampiyonu yapanlar oynuyor, sayının altında kalabilirsin`,
   );
+// Your own ranked games this season on each champion, from the account marked as yours
+let own = { of: '', m: new Map() };
+async function loadOwn() {
+  const who = S.own && S.main ? pk(S.main) : '';
+  if (own.of != who) own = { of: who, m: new Map() };
+  if (!who) return;
+  const { region, name, tag } = S.main,
+    r = await ask('player', { region, name, tag, light: 1 }).catch(() => null);
+  if (r && own.of == who) own.m = new Map((r.data.most_champions?.champion_stats || []).filter(c => c.play >= 5).map(c => [c.id, c]));
+}
+const ownRate = c => (c.win / c.play) * 100;
 const taken = () => [...S.enemies, ...S.allies, ...S.bans, ...S.used];
 function add(k, id) {
   if (!taken().includes(id) && S[k].length < MAX[k]) S[k].push(id);
@@ -231,7 +244,19 @@ async function draftView(my) {
         const se = v.reduce((q, x, i) => q + (x ? x.d * (comp ? 1 : 1 + (S.weight - 1) * en.P[i][lane]) : 0), 0),
           sa = a.reduce((q, x) => q + (x ? x.d : 0), 0);
         const pr = proPoints(P, lane, r.id);
-        return { ...r, rare: isRare(r, lane, P) && r.pr, v, a, se, sa, pr, pn: proCount(P, lane, r.id), sc: r.wr + se + sa + pr };
+        const mine = S.own ? own.m.get(r.id) : null;
+        return {
+          ...r,
+          mine,
+          rare: isRare(r, lane, P) && !(mine?.play >= 10) && r.pr,
+          v,
+          a,
+          se,
+          sa,
+          pr,
+          pn: proCount(P, lane, r.id),
+          sc: r.wr + se + sa + pr,
+        };
       });
     L.sort((a, b) => (any ? b.sc - a.sc : P ? b.pn - a.pn || a.rank - b.rank : a.rank - b.rank));
     const oi = en.ids
@@ -247,6 +272,14 @@ async function draftView(my) {
           ...(al.ids.length ? [X('Team:', 'Takım:'), ...li(al.ids, r.a)] : []),
           ...(P ? [X(`Pro: ${r.pn} of ${P.n} games, ${sg(r.pr)}`, `Pro: ${P.n} maçın ${r.pn} tanesi, ${sg(r.pr)}`)] : []),
           ...(fx && fx(r) ? ['Flex'] : []),
+          ...(r.mine
+            ? [
+                X(
+                  `You: ${pc(ownRate(r.mine), 0)} in ${r.mine.play} games this season`,
+                  `Sen: bu sezon ${r.mine.play} maçta ${pc(ownRate(r.mine), 0)}`,
+                ),
+              ]
+            : []),
           ...(r.rare ? [rareTip(r.rare)] : []),
         ].join('\n');
     const big = r => (any ? sg(r.sc - t.data.avg) : P ? pc((r.pn / P.n) * 100, 0) : pc(r.sc)),
@@ -278,12 +311,12 @@ async function draftView(my) {
         ? `${comp ? `<b class="pickt">${X('Good picks', 'İyi pickler')}</b>` : ''}<div class="cards">${L.slice(0, 5)
             .map(
               r =>
-                `<button class="card ${r == cur ? 'on' : ''}" data-sel="${r.id}" title="${esc(tip(r))}">${r.rare ? `<em>${X('Rare pick', 'Nadir pick')}</em>` : ''}${face(r.id, 46)}<div><b>${esc(nm(r.id))}</b>${note(r)}</div><i>${big(r)}</i></button>`,
+                `<button class="card ${r == cur ? 'on' : ''}" data-sel="${r.id}" title="${esc(tip(r))}">${r.rare ? `<em>${X('Rare pick', 'Nadir pick')}</em>` : r.mine ? `<em class="me">${X('You', 'Sen')} ${pc(ownRate(r.mine), 0)}</em>` : ''}${face(r.id, 46)}<div><b>${esc(nm(r.id))}${inPool(r.id) ? ' <span class="st">★</span>' : ''}</b>${note(r)}</div><i>${big(r)}</i></button>`,
             )
             .join('')}</div><div class="strip" id="qb"></div><div id="gl"></div>${about}<div class="rest">${L.slice(5)
             .map(
               r =>
-                `<button class="mini ${r == cur ? 'on' : ''} ${r.rare ? 'rare' : ''}" data-sel="${r.id}" title="${esc(nm(r.id) + '\n' + tip(r))}">${face(r.id, 46)}${big(r)}</button>`,
+                `<button class="mini ${r == cur ? 'on' : ''} ${r.rare ? 'rare' : inPool(r.id) ? 'inpool' : ''}" data-sel="${r.id}" title="${esc(nm(r.id) + '\n' + tip(r))}">${face(r.id, 46)}${big(r)}</button>`,
             )
             .join('')}</div>`
         : `<p class="m" style="margin-top:30px">${S.poolOnly ? X('Nobody in your pool fits this lane. Add champions with the ☆ next to their build.', 'Bu koridorda havuzunda uygun kimse yok. Bir şampiyonun yanındaki ☆ ile ekle.') : X('No champions match these settings.', 'Bu ayarlarla şampiyon yok.')}</p>`) +
@@ -317,7 +350,15 @@ async function draftView(my) {
           lengthRow([me.time, ...time(al)], time(en), cur.id) +
           (settled
             ? coachPanel(
-                coachNotes({ rare: cur.rare, cur: me, mine: facts(al), foes: facts(en), options: options.filter(Boolean), versus }),
+                coachNotes({
+                  rare: cur.rare,
+                  record: cur.mine,
+                  cur: me,
+                  mine: facts(al),
+                  foes: facts(en),
+                  options: options.filter(Boolean),
+                  versus,
+                }),
               )
             : '');
       });
@@ -357,6 +398,8 @@ async function draftView(my) {
     ).then(paintBans);
   }
   paint();
+  // Never waited for: the draft works the same without it
+  loadOwn().then(() => my == seq && paint());
   await Promise.all(
     sides.flatMap(s =>
       s.ids.map((id, i) =>
@@ -548,8 +591,8 @@ const modeHelp = k =>
       'Beş kişilik takım için: Flex, Clash ya da scrim. Fazladan banlar, Fearless seri ve proların gerçekten ne seçtiği var.',
     ),
     prac: X(
-      'For preparing, not for a live game. Play out all 20 picks and bans for both teams and see what each side is missing.',
-      'Maç sırasında değil, hazırlık için. İki takımın 20 pick ve banını sırayla oyna, kimde ne eksik gör.',
+      'Try a draft before the game. You play both teams through all 20 picks and bans and see what each side is missing.',
+      'Maçtan önce draft dene. İki takımın 20 pick ve banını sen oynarsın, kimde ne eksik görürsün.',
     ),
   })[k];
 

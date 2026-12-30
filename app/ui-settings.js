@@ -42,6 +42,7 @@ function settingsView() {
      [3, '3×'],
    ]),
  )}
+ ${line('own', X('My champions in suggestions', 'Önerilerde benim şampiyonlarım'), X('Marks your pool and shows your own win rate. Never changes the order', 'Havuzunu işaretler, kendi kazanma oranını gösterir. Sıralamayı değiştirmez'), `<input type="checkbox" id="s-own" data-s="own" ${S.own ? 'checked' : ''}>`)}
  ${line(
    'size',
    X('Size', 'Boyut'),

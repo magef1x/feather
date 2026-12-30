@@ -20,8 +20,9 @@ A lightweight League of Legends draft helper. Type the enemy picks, see who to p
 - **Live game.** Once a match starts, see everyone's rank and how they do on their champion.
 - **Your home page.** Mark your account to see trends, your rank and LP, LP per game, latest games, champions and lanes.
 - **Leaderboard.** The top 1,000 players of every server, and the LP needed for Challenger and Grandmaster.
-- **Practice draft.** Run both teams in tournament order, with what each side is missing and what to pick or ban next. Works for fearless series.
-- **Esports drafts.** Recent professional games with picks and bans. Open any of them in practice.
+- **Your champions, if you want them.** Suggestions judge the draft, not you. A setting can mark your pool and show your own win rate next to them.
+- **Draft simulator.** Run both teams in tournament order, with what each side is missing and what to pick or ban next. Works for fearless series.
+- **Esports drafts.** Recent professional games with picks and bans. Open any of them in the simulator.
 - **Patch notes** with buffs and nerfs marked, and a change history on every champion page.
 - **ARAM, ARAM: Mayhem, Arena and TFT.** Separate tier lists and builds, every augment, and the best TFT comps.
 - **Item details.** Hover any item, rune, spell or augment for its price, stats and effect.
@@ -57,7 +58,7 @@ The big number is an estimated edge over an average pick, in percentage points:
 
 Matchups with few games are pulled toward zero. The parts are simply added together, so use the number to rank picks and not as a predicted win rate. In Competitive, up to 3 points come from how often professional teams picked the champion in that lane in recent games, and a champion no team picked loses 3. The rest is high-rank solo queue data.
 
-Champions in fewer than one game in 200 carry a warning, because a handful of dedicated players lift their win rate. Your own pool and professional picks do not get one.
+Champions in fewer than one game in 200 carry a warning, because a handful of dedicated players lift their win rate. Professional picks do not get one.
 
 ### How the build is mixed
 
@@ -66,7 +67,7 @@ Champions in fewer than one game in 200 carry a warning, because a handful of de
 - Enemies with fewer than 300 games are left out, and small samples count less.
 - Your own team only changes the damage split shown under the build, because there is no build data by teammate.
 
-![Practice draft with both teams](docs/practice.jpg)
+![Draft simulator with both teams](docs/practice.jpg)
 
 ![Professional drafts](docs/esports.jpg)
 

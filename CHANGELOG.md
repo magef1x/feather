@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.12.0
+
+- New setting, off by default: mark your pool and show your own win rate among the draft suggestions. It never changes the order
+- Practice is now called Simulator, to tell it apart from Competitive
+
 ## 2.11.2
 
 - Every champion in the lane is in the draft suggestions: scroll down for more picks, scroll the ban row sideways for more bans, and scroll the list in practice

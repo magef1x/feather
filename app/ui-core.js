@@ -125,6 +125,7 @@ const S = Object.assign(
     alocks: {},
     mode: 'pick',
     mix: 1,
+    own: false,
   },
   (() => {
     try {
@@ -311,7 +312,7 @@ function chrome() {
   $('#sub').hidden = !(dr || ch || ti);
   $('#sb').style.visibility = p || S.main ? '' : 'hidden';
   $('#modes').innerHTML = dr
-    ? `<div class="tabs"><a href="#/solo" class="${p == 'solo' ? 'on' : ''}">Solo Q</a><a href="#/comp" class="${p == 'comp' ? 'on' : ''}">Competitive</a><a href="#/prac" class="${p == 'prac' ? 'on' : ''}">${X('Practice', 'Prac draft')}</a></div>`
+    ? `<div class="tabs"><a href="#/solo" class="${p == 'solo' ? 'on' : ''}">Solo Q</a><a href="#/comp" class="${p == 'comp' ? 'on' : ''}">Competitive</a><a href="#/prac" class="${p == 'prac' ? 'on' : ''}">${X('Simulator', 'Simülatör')}</a></div>`
     : ti
       ? `<div class="tabs">${Object.entries({ tier: "Summoner's Rift", aram: 'ARAM', mayhem: 'ARAM: Mayhem', arena: 'Arena', tft: 'TFT' })
           .map(([k, t]) => `<a href="#/${k}" class="${k == p ? 'on' : ''}">${t}</a>`)

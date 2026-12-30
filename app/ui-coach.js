@@ -11,10 +11,11 @@ const mostly = (list, span, sign) =>
 
 /**
  * cur, mine, foes and options are { id, time, damage }: the selected pick, teammates, enemies and the other top picks.
+ * record is your own { play, win } on the pick, if any.
  * rare is the pick rate of a rarely played pick, otherwise false.
  * versus is how the selected pick does against each enemy: { id, d }.
  */
-function coachNotes({ rare, cur, mine, foes, options, versus }) {
+function coachNotes({ rare, record, cur, mine, foes, options, versus }) {
   const out = [],
     note = (head, text, warn) => out.push({ head, text, warn }),
     ours = teamLength([cur, ...mine].map(x => x.time)),
@@ -27,6 +28,14 @@ function coachNotes({ rare, cur, mine, foes, options, versus }) {
         `Bu koridordaki maçların ${pc(rare, 2)} kadarı, çoğunlukla onu ana şampiyonu yapanlar. Sayının altında kalabilirsin`,
       ),
       true,
+    );
+  if (record)
+    note(
+      X('Your record', 'Senin durumun'),
+      X(
+        `${pc(ownRate(record), 0)} in ${record.play} games on ${nm(cur.id)} this season`,
+        `Bu sezon ${nm(cur.id)} ile ${record.play} maçta ${pc(ownRate(record), 0)}`,
+      ),
     );
   if (ours && theirs) {
     const edge = ours.map((v, i) => v - theirs[i]),
@@ -96,7 +105,7 @@ function coachNotes({ rare, cur, mine, foes, options, versus }) {
       X('Hardest opponent', 'En zor rakip'),
       X(`${nm(hard.id)}, ${sg(hard.d)} for ${nm(cur.id)}`, `${nm(hard.id)}, ${nm(cur.id)} için ${sg(hard.d)}`),
     );
-  return out.slice(0, rare ? 5 : 4);
+  return out.slice(0, 4 + !!rare + !!record);
 }
 const coachPanel = N =>
   N.length
