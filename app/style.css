@@ -3757,6 +3757,33 @@ div.game {
   cursor: default;
 }
 
+/* Three or more kills in a row, after the items */
+.mk {
+  align-self: center;
+  margin-left: 8px;
+  font-size: 13px;
+  color: var(--mix);
+  font-style: normal;
+  font-weight: 700;
+}
+
+/* Most played doubles as a filter */
+button.pl {
+  width: calc(100% + 16px);
+  margin: 0 -8px;
+  padding: 4px 8px;
+  text-align: left;
+  border-radius: 8px;
+}
+button.pl:hover,
+button.pl.on {
+  background: var(--s2);
+}
+.cfb {
+  display: flex;
+  gap: 8px;
+}
+
 /* Riot API key in Settings */
 .rk {
   display: flex;
@@ -3874,4 +3901,31 @@ div.game {
 }
 .send b {
   color: var(--mix);
+}
+
+/* A menu with a search field */
+#menu [hidden] {
+  display: none;
+}
+#menu.find {
+  padding-top: 0;
+}
+#menu input {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: block;
+  width: calc(100% + 12px);
+  margin: 0 -6px 6px;
+  padding: 12px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--ln);
+  border-radius: 0;
+  background: var(--solid);
+  color: var(--t);
+  font: inherit;
+  outline: none;
+}
+#menu .none {
+  padding: 10px;
 }

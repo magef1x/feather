@@ -84,6 +84,7 @@ What is planned, including League of Legends: New Dawn, is in [ROADMAP.md](ROADM
 - Names and images come from Riot's Data Dragon. ARAM: Mayhem, Arena augments, the leaderboard and TFT comps come from OP.GG.
 - The LP chart joins the few points OP.GG keeps with the ones Feather notes on your computer, so it gets more detailed as you use it.
 - Player profiles come from [OP.GG](https://op.gg) through its public MCP endpoint. They are kept in memory only and never saved to disk, apart from your own LP.
+- Ranks and games OP.GG does not have yet come from [Olymps](https://olymps.gg), with permission from their team, for EUW, EUNE and NA. Feather reads a public player page only when you open that player, and the same player at most once every five minutes. Please keep that limit if you fork Feather.
 - The Live game page reads Riot's [Live Client Data API](https://developer.riotgames.com/docs/lol), which the running game serves on your own computer. Feather asks while that page is open, and, if you turn on Note my games in Settings, every few seconds in the background to note how your own games end. It never reads game memory, saves only your own numbers on your computer, and keeps hidden players hidden. It never clicks, picks, bans or accepts for you.
 - Feather does not contact the League client. Code for reading champion select is in the project but switched off for everyone, and releases are built without it, until Riot has answered whether Feather may do it.
 - With your own [Riot API](https://developer.riotgames.com) key in Settings, profiles get the newest games and rank from Riot. The key is stored unencrypted on your computer and is only ever sent to Riot.
@@ -120,6 +121,6 @@ Updates are signed with the `TAURI_SIGNING_PRIVATE_KEY` repository secret.
 
 ## Legal
 
-The code is under the [MIT License](LICENSE). It does not cover data from Lolalytics, OP.GG, Leaguepedia or the wiki, or Riot Games artwork, including the artwork in the screenshots, the rank emblems in `app/ranks` and the league logos in `app/leagues`. The flags in `app/flags` come from [flag-icons](https://github.com/lipis/flag-icons) (MIT).
+The code is under the [MIT License](LICENSE). It does not cover data from Lolalytics, OP.GG, Olymps, Leaguepedia or the wiki, or Riot Games artwork, including the artwork in the screenshots, the rank emblems in `app/ranks` and the league logos in `app/leagues`. The flags in `app/flags` come from [flag-icons](https://github.com/lipis/flag-icons) (MIT).
 
-Feather is not affiliated with or endorsed by Lolalytics, OP.GG, Leaguepedia or Riot Games. League of Legends and Riot Games are trademarks or registered trademarks of Riot Games, Inc.
+Feather is not affiliated with or endorsed by Lolalytics, OP.GG, Olymps, Leaguepedia or Riot Games. League of Legends and Riot Games are trademarks or registered trademarks of Riot Games, Inc.

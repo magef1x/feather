@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.17.0
+
+- Click a champion under Most played on a profile to see only its games, with its win rate, KDA and trends
+- Choosing an opponent on a champion page has a search field and offers every champion. Nicknames such as bc and j4 work there too. Before, champions with few games were missing from the list
+- Triple, quadra and penta kills are marked in the game list, next to the items
+- On EUW, EUNE and NA, games and ranks OP.GG does not have yet are filled in from [Olymps](https://olymps.gg), with permission from their team. These games have no time or items until OP.GG has them. Each player is looked up there at most once every five minutes
+
 ## 2.16.0
 
 - Home and your own profile look for new games on their own every five minutes, so there is no need to press Refresh. A new game waits until you are back at the top of the page, so nothing jumps while you read

@@ -1,10 +1,12 @@
 // Everything Feather reads from the outside: Lolalytics, OP.GG, Leaguepedia, the LoL Wiki, the running game and Riot's Data Dragon.
 // The page itself never touches the network. native.http() does, and it only accepts these services.
 import * as riot from './riot.js';
+import * as olymps from './olymps.js';
 const native = { http: null, live: null, version: '0' };
 export const useNative = n => {
   Object.assign(native, n);
   riot.useHttp((...a) => native.http(...a));
+  olymps.useHttp((...a) => native.http(...a));
 };
 const GAP = 250; // minimum spacing between requests to Lolalytics (ms)
 
@@ -260,17 +262,24 @@ export async function player(region, game_name, tag_line, light) {
   } catch (e) {
     failed = e;
   }
+  const more = () => withOlymps(base, region, game_name, tag_line);
   if (light || !riot.hasKey()) {
     if (failed) throw failed;
-    return base;
+    return light ? base : more();
   }
   try {
     return await riot.addTo(base, region.toLowerCase(), game_name, tag_line);
   } catch (e) {
     if (failed) throw failed;
-    return { ...base, riot: e.message };
+    return { ...(await more()), riot: e.message };
   }
 }
+// Olymps only adds to the answer, so it is never waited for long
+const withOlymps = async (base, region, name, tag) =>
+  olymps.addTo(
+    base,
+    await Promise.race([olymps.look(region, base.game_name || name, base.tagline || tag), new Promise(r => setTimeout(r, 5000, null))]),
+  );
 async function opggPlayer(region, game_name, tag_line, light) {
   const who = { region, game_name, tag_line },
     S = 'data.summoner.',

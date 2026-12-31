@@ -61,15 +61,23 @@ async function tooFew(my, id, vid, lane, H) {
   );
 }
 /** Opponents in this lane, the most common first. rows are [id, , , difference, , games] */
-const vsOptions = (vid, rows) => {
-  const list = (rows || []).filter(x => M.champs[x[0]] && (x[5] >= 100 || x[0] == vid)).sort((a, b) => b[5] - a[5]);
+const vsOptions = (vid, rows, id) => {
+  const list = (rows || []).filter(x => M.champs[x[0]] && x[0] != id).sort((a, b) => b[5] - a[5]);
   if (vid && !list.some(x => x[0] == vid)) list.unshift([vid]);
-  return `<option value="">${vid ? X('General build', 'Genel build') : X('Choose an opponent', 'Rakip seç')}</option>${list
-    .map(x => `<option value="${x[0]}" data-d="${x[3] ?? ''}" ${x[0] == vid ? 'selected' : ''}>${esc(nm(x[0]))}</option>`)
+  // Everyone else is found by typing only
+  const rest = Object.keys(M.champs)
+    .filter(k => k != id && !list.some(x => x[0] == k))
+    .map(k => [+k, , , , , -1]);
+  const few = n => (n < 0 ? X('no games', 'maç yok') : n < 100 ? X(`${n} ${n == 1 ? 'game' : 'games'}`, `${n} maç`) : '');
+  return `<option value="">${vid ? X('General build', 'Genel build') : X('Choose an opponent', 'Rakip seç')}</option>${[...list, ...rest]
+    .map(
+      x =>
+        `<option value="${x[0]}" data-d="${x[5] < 100 ? '' : (x[3] ?? '')}" data-few="${few(x[5])}" ${x[5] < 0 ? 'data-more' : ''} ${x[0] == vid ? 'selected' : ''}>${esc(nm(x[0]))}</option>`,
+    )
     .join('')}`;
 };
 const vsSelect = (id, vid, lane, rows) =>
-  `<span class="vs">${vid ? X('vs', '') + face(vid, 30) : ''}<select data-vs="${id}:${lane}" aria-label="${X('Opponent', 'Rakip')}">${vsOptions(vid, rows)}</select>${vid ? X('', ' karşısında') : ''}</span>`;
+  `<span class="vs">${vid ? X('vs', '') + face(vid, 30) : ''}<select data-vs="${id}:${lane}" aria-label="${X('Opponent', 'Rakip')}">${vsOptions(vid, rows, id)}</select>${vid ? X('', ' karşısında') : ''}</span>`;
 async function champView(my, slug, vs, lane) {
   const id = bySlug[slug],
     vid = vs && bySlug[vs];

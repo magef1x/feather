@@ -200,13 +200,17 @@ addEventListener('hashchange', async () => {
   places.set(step, {
     y: scrollY,
     lane: laneF,
+    champ: champF,
     open: [...document.querySelectorAll('[data-gid][aria-expanded=true]')].map(b => b.dataset.gid),
   });
   const known = history.state?.i,
     was = known == null ? null : places.get(known),
     move = moves;
   markStep(known ?? step + 1);
-  if (was) laneF = was.lane;
+  if (was) {
+    laneF = was.lane;
+    champF = was.champ;
+  }
   scrollTo(0, 0);
   await render();
   if (!was || move != moves) return;
