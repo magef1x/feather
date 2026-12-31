@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.19.2
+
+- The line under a champion's name is evenly aligned
+
 ## 2.19.1
 
 - Champion pages use the skin chosen in Settings as well

@@ -128,7 +128,7 @@ async function champView(my, slug, vs, lane) {
     one = x => `<figure>${item(x.id, 42)}${f(x.wr)}</figure>`,
     g = (t, b) => (b ? `<div><p class="lab">${t}</p><div class="ic">${b}</div></div>` : '');
   const num = (v, t, c = '') => `<div><b class="${c}">${v}</b><span class="m">${t}</span></div>`;
-  app.innerHTML = `<div class="hero">${heroArt(id)}<div class="row wrap" style="align-items:end"><div><h1>${esc(nm(id))}</h1><p style="margin-top:10px;font-size:17px">${vid ? '' : H.tier != '?' ? `${badge(H.tier)} ${LN[L]} ` : LN[L] + ' '}${vsSelect(id, vid, L, all)}${vid ? ` <a class="lnk" href="${link(id, L)}"><u>${X('General build', 'Genel build')}</u></a>` : ''} ${star(id)}</p></div>
+  app.innerHTML = `<div class="hero">${heroArt(id)}<div class="row wrap" style="align-items:end"><div><h1>${esc(nm(id))}</h1><p class="hl">${vid ? '' : H.tier != '?' ? `${badge(H.tier)}<span>${LN[L]}</span>` : `<span>${LN[L]}</span>`}${vsSelect(id, vid, L, all)}${vid ? ` <a class="lnk" href="${link(id, L)}"><u>${X('General build', 'Genel build')}</u></a>` : ''} ${star(id)}</p></div>
  <div class="nums">${
    row
      ? num(pc(row[1]), X('win rate', 'kazanma'), cl(row[1] - H.avgWr)) +

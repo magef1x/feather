@@ -3985,3 +3985,19 @@ img[src*='flags'][src$='svg'] {
 .hero .art.skin:after {
   background: linear-gradient(#15141aeb, #15141a40 38%, #15141ae6 82%);
 }
+
+/* Tier, lane, opponent and pool under a champion's name, all on one middle line */
+.hl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 10px;
+  font-size: 17px;
+  line-height: 24px;
+}
+.hl > *,
+.hl select {
+  margin: 0;
+  line-height: 24px;
+}
