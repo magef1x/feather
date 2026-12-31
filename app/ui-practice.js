@@ -32,8 +32,9 @@ function needs(ids) {
   ];
 }
 const pdata = { tier: {}, base: new Map(), team: new Map() };
-// Matchups with few games are pulled toward zero. 250 did better than 500 on finished games (see README)
-const shrink = x => (x ? (x[3] * x[5]) / (x[5] + 250) : 0);
+// Matchups with few games are pulled toward zero. With 2000 one point is worth about one percentage point of win rate:
+// measured on games of one patch with the numbers of the patch before (see README)
+const shrink = x => (x ? (x[3] * x[5]) / (x[5] + 2000) : 0);
 
 /** Best champions for a team given both drafts: lane strength, matchups, synergy, and filling a gap. */
 function suggest(me, opp) {

@@ -58,7 +58,7 @@ The big number is an estimated edge over an average pick, in percentage points:
 
 Matchups with few games are pulled toward zero. The parts are simply added together.
 
-**Does it work?** Tested in December 2026 on 1,662 finished ranked games from Emerald to Master that the numbers were not made from. The team with the better score won 58% of them, and one point was worth about 1.2 percentage points of win rate. Draft decides some games, most are decided by playing. The same test removed two hand-picked numbers that did not help: counting the lane opponent double, and a bonus for filling a gap such as a frontline.
+**Does it work?** A little, as a draft can. Tested in December 2026 on 1,662 finished ranked games from Emerald to Master, using only the numbers of the patch before, so no game was part of its own prediction. The team with the better score won 56% of them, and one point was worth about one percentage point of win rate. Champion strength is the most reliable part, single matchups the least. Counting the lane opponent double, or a bonus for filling a gap such as a frontline, did not make it better. Most games are decided by playing.
 
 The number is about the average player. In Competitive, champions that professional teams picked in that lane recently are listed first. That only changes the order: over 5,044 professional games, how often a champion had been picked said nothing about who won. The numbers come from high-rank solo queue and mean much less between professional teams, where one point was worth about 0.3 percentage points. Use them there to compare matchups, not to predict a result.
 

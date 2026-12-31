@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.22.3
+
+- Correction to 2.22.0: that test was too kind, because the statistics could already contain the games it was checked on. Tested again with the numbers of the patch before, the better draft won 56%, not 58%
+- The same mistake made matchups with few games count too much. They now count much less, and one point is again worth about one percentage point
+
 ## 2.22.2
 
 - Every hint that opens under the mouse now has Feather's own look instead of the box Windows draws. In a draft, points against each enemy and with each teammate line up in green and red
