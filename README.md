@@ -26,6 +26,7 @@ A lightweight League of Legends draft helper. Type the enemy picks, see who to p
 - **Patch notes** with buffs and nerfs marked, and a change history on every champion page.
 - **ARAM, ARAM: Mayhem, Arena and TFT.** Separate tier lists and builds, every augment, and the best TFT comps.
 - **Item details.** Hover any item, rune, spell or augment for its price, stats and effect.
+- **Compare.** Type both teams, or bring them over from your draft, and see who is ahead, lane by lane, what each side is missing and when to fight.
 - **Training.** Three short games for the time between matches: dodge skillshots, kite, and Smite on time, with the speeds and ranges of the live game.
 - **Your pool.** Star the champions you play and limit suggestions to them.
 - **Builds, matchups and tier lists**, filtered by rank, patch and region.

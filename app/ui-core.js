@@ -113,6 +113,7 @@ const S = Object.assign(
     skin: 'new',
     main: null,
     train: null,
+    duel: null,
     lp: {},
     winter: 'off',
     prac: null,
@@ -402,13 +403,13 @@ const route = () => {
 function chrome() {
   const { a } = route(),
     p = a[0] || '',
-    dr = isDraft() || p == 'prac',
+    dr = isDraft() || p == 'prac' || p == 'teams',
     ch = p == 'c',
     ti = MODES.includes(p) && !a[1];
   $('#sub').hidden = !(dr || ch || ti);
   $('#sb').style.visibility = p || S.main ? '' : 'hidden';
   $('#modes').innerHTML = dr
-    ? `<div class="tabs"><a href="#/solo" class="${p == 'solo' ? 'on' : ''}">Solo Q</a><a href="#/comp" class="${p == 'comp' ? 'on' : ''}">Competitive</a><a href="#/prac" class="${p == 'prac' ? 'on' : ''}">${X('Simulator', 'Simülatör')}</a></div>`
+    ? `<div class="tabs"><a href="#/solo" class="${p == 'solo' ? 'on' : ''}">Solo Q</a><a href="#/comp" class="${p == 'comp' ? 'on' : ''}">Competitive</a><a href="#/prac" class="${p == 'prac' ? 'on' : ''}">${X('Simulator', 'Simülatör')}</a><a href="#/teams" class="${p == 'teams' ? 'on' : ''}">${X('Compare', 'Karşılaştır')}</a></div>`
     : ti
       ? `<div class="tabs">${Object.entries({ tier: "Summoner's Rift", aram: 'ARAM', mayhem: 'ARAM: Mayhem', arena: 'Arena', tft: 'TFT' })
           .map(([k, t]) => `<a href="#/${k}" class="${k == p ? 'on' : ''}">${t}</a>`)

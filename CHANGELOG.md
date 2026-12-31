@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.23.0
+
+- New: Compare, next to Simulator. Type both teams and see who is ahead and by how much, every lane side by side, what each team is missing, who has it hardest, and when to fight. Compare teams in a Solo Q draft brings everything over with your selected pick
+
 ## 2.22.3
 
 - Correction to 2.22.0: that test was too kind, because the statistics could already contain the games it was checked on. Tested again with the numbers of the patch before, the better draft won 56%, not 58%

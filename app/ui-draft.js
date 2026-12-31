@@ -199,7 +199,7 @@ async function draftView(my) {
   };
   sides.forEach(slots);
   $('#fx').innerHTML =
-    `${lobbyOn ? `<span class="onair" title="${X('Picks and bans come from the League client', 'Pickler ve banlar LoL istemcisinden geliyor')}">${X('Reading champion select', 'Şampiyon seçimi okunuyor')}${comp || !S.bans.length ? '' : `, ${S.bans.length} ${S.bans.length == 1 ? 'ban' : X('bans', 'ban')}`}</span>` : ''}<button class="btn ${S.poolOnly ? 'on' : ''}" data-pool aria-pressed="${S.poolOnly}">${S.poolOnly ? X('★ My pool', '★ Havuzum') : X('☆ My pool', '☆ Havuzum')}</button>${S.poolOnly ? `<a class="btn" href="#/settings/lists">${X('Edit pool', 'Havuzu düzenle')}</a>` : ''}${comp && (S.allies.length || S.enemies.length) ? `<button class="btn" data-nextgame title="${X('Close these picks for the rest of the series', 'Bu pickleri serinin kalanı için kapat')}">${X('Next game', 'Sonraki maç')}</button>` : ''}${keys.some(k => S[k].length) ? `<button class="btn" data-clear>${comp && S.used.length ? X('New series', 'Yeni seri') : X('New draft', 'Yeni draft')}</button>` : ''}`;
+    `${lobbyOn ? `<span class="onair" title="${X('Picks and bans come from the League client', 'Pickler ve banlar LoL istemcisinden geliyor')}">${X('Reading champion select', 'Şampiyon seçimi okunuyor')}${comp || !S.bans.length ? '' : `, ${S.bans.length} ${S.bans.length == 1 ? 'ban' : X('bans', 'ban')}`}</span>` : ''}<button class="btn ${S.poolOnly ? 'on' : ''}" data-pool aria-pressed="${S.poolOnly}">${S.poolOnly ? X('★ My pool', '★ Havuzum') : X('☆ My pool', '☆ Havuzum')}</button>${S.poolOnly ? `<a class="btn" href="#/settings/lists">${X('Edit pool', 'Havuzu düzenle')}</a>` : ''}${comp && (S.allies.length || S.enemies.length) ? `<button class="btn" data-nextgame title="${X('Close these picks for the rest of the series', 'Bu pickleri serinin kalanı için kapat')}">${X('Next game', 'Sonraki maç')}</button>` : ''}${!comp && S.enemies.length ? `<button class="btn" data-compare title="${X('Both teams side by side, with the selected pick as yours', 'İki takım yan yana, seçili pick seninki olarak')}">${X('Compare teams', 'Takımları karşılaştır')}</button>` : ''}${keys.some(k => S[k].length) ? `<button class="btn" data-clear>${comp && S.used.length ? X('New series', 'Yeni seri') : X('New draft', 'Yeni draft')}</button>` : ''}`;
   try {
     t = await api('tierlist', { lane });
   } catch (e) {
@@ -681,6 +681,10 @@ const modeHelp = k =>
     comp: X(
       'For a five-stack: Flex, Clash or scrims. It also has ban suggestions, Fearless series, and what pros really pick.',
       'Beş kişilik takım için: Flex, Clash ya da scrim. Fazladan ban önerileri, Fearless seri ve proların gerçekten ne seçtiği var.',
+    ),
+    teams: X(
+      'Everyone has picked? Type both teams and see who is ahead, where, and what each side is missing.',
+      'Herkes seçti mi? İki takımı yaz; kim önde, nerede önde ve kimde ne eksik gör.',
     ),
     prac: X(
       'Try a draft before the game. You play both teams through all 20 picks and bans and see what each side is missing.',

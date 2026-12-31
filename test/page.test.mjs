@@ -47,3 +47,52 @@ test('a mixed build follows the enemies, and small samples barely move it', () =
   assert.equal(mix(G, [data(5000, 0.3, 0.55)], false).later[0], 3157);
   assert.equal(mix(G, [data(200, 0.9, 0.9)], false), null);
 });
+
+test('comparing two teams gives the opposite answer when they change sides', () => {
+  const run = new Function(
+    'LS',
+    'shrink',
+    'needs',
+    read('app/ui-teams.js').split('/** What stands out')[0] + ';return { duelMath, spread }',
+  )(
+    ['top', 'jungle'],
+    x => (x ? (x[3] * x[5]) / (x[5] + 2000) : 0),
+    () => null,
+  );
+  const champ = (id, lane, wr, foe, foeLane, d) => ({
+    id,
+    lane,
+    d: { header: { wr, avgWr: 51 }, enemy: { [foeLane]: [[foe, 0, 0, d, 0, 2000]] } },
+    team: {},
+  });
+  const a = champ(1, 'top', 53, 2, 'top', 3),
+    b = champ(2, 'top', 52, 1, 'top', -2),
+    x = run.duelMath({ us: [a], them: [b] }),
+    y = run.duelMath({ us: [b], them: [a] });
+  assert.equal(x.champs, 1);
+  assert.equal(x.fights, 1.25);
+  assert.equal(y.total, -x.total);
+  // A lane that was set by hand wins over what is usual
+  assert.deepEqual(
+    run.spread(
+      [1, 2],
+      [
+        { top: 90, jungle: 10 },
+        { top: 80, jungle: 20 },
+      ],
+      {},
+    ),
+    ['top', 'jungle'],
+  );
+  assert.deepEqual(
+    run.spread(
+      [1, 2],
+      [
+        { top: 90, jungle: 10 },
+        { top: 80, jungle: 20 },
+      ],
+      { 1: 'jungle' },
+    ),
+    ['jungle', 'top'],
+  );
+});

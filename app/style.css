@@ -4402,3 +4402,99 @@ body:has(.tbox.full) {
   display: block;
   color: var(--mix);
 }
+
+/* Compare: both teams side by side */
+#tv {
+  grid-template-columns: 1fr 1fr;
+}
+#cmp {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+#cmp > * {
+  margin: 0;
+}
+#cmp h2 {
+  margin: 0;
+}
+.dh {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.dh strong {
+  font-size: 34px;
+  line-height: 38px;
+}
+.bar2 {
+  height: 8px;
+  margin: 12px 0;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--bad);
+}
+.bar2 i {
+  display: block;
+  height: 100%;
+  background: var(--good);
+  box-shadow: 2px 0 0 var(--s);
+}
+.dparts {
+  display: flex;
+  gap: 34px;
+}
+.dparts b {
+  margin-left: 8px;
+}
+.dl > div {
+  display: grid;
+  grid-template-columns: 1fr 90px 1fr;
+  align-items: center;
+  padding: 5px 0;
+}
+.dp {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.dp.r {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+.dp b,
+.dp small,
+.dm b,
+.dm small {
+  display: block;
+  line-height: 18px;
+}
+.dp small,
+.dm small {
+  color: var(--m);
+  font-size: 12px;
+}
+.dm {
+  text-align: center;
+}
+.dm b {
+  font-size: 17px;
+}
+.d2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.d2 .panel {
+  margin: 0;
+}
+.dnote {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+.dnote > span {
+  width: 12px;
+  font-weight: 700;
+  text-align: center;
+}
