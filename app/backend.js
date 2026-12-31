@@ -150,6 +150,8 @@ async function route(path, p) {
   if (what === 'champion') {
     // The lane the other champion plays, the same lane unless asked otherwise
     if (vs && lane) q.vslane = pick(p.vslane, LANES, lane);
+    // Lolalytics has matchup pages for all regions together only. With a region they are 404
+    if (vs) delete q.region;
     return cached(`champ:${slug}:${vs || ''}:` + JSON.stringify(q), TTL, () => champion(slug, vs, q));
   }
   if (what === 'team' && q.lane && q.patch) return cached(`team:${slug}:` + JSON.stringify(q), TTL, () => team(slug, q));

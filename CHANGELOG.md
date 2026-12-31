@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.17.2
+
+- Fixed: with a region chosen in the filter, every matchup said there are no games, and builds against an opponent were missing in the draft. Matchups now always count games from all regions
+- The filter button shows the flag of the chosen region, so it is not forgotten
+- A matchup that could not be loaded says so and offers to try again, instead of calling it rare
+
 ## 2.17.1
 
 - Olymps is removed. Player profiles come from OP.GG again, or from Riot with your own key

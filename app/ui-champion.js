@@ -30,10 +30,30 @@ function line(d, y, lab, fm) {
   return `<svg viewBox="0 0 600 150" role="img" aria-label="${lab}"><g stroke="var(--up)"><path d="M42 ${Y(lo)}H590M42 ${Y(hi)}H590"/></g><text x="0" y="${Y(hi) + 4}">${f(hi)}</text><text x="0" y="${Y(lo) + 4}">${f(lo)}</text><polyline fill="none" stroke="var(--t)" stroke-width="2" stroke-linejoin="round" points="${a.map((v, i) => X(i) + ',' + Y(v)).join(' ')}"/>${a.map((v, i) => `<circle cx="${X(i)}" cy="${Y(v)}" r="7" fill="transparent"><title>${esc(d[i])}: ${pc(v, 2)}</title></circle>`).join('')}${fm(X)}</svg>`;
 }
 
+/** Every opponent of a champion in a lane, from all regions, since matchup pages have no other */
+const matchupRows = (id, lane) =>
+  api('champion/' + M.champs[id].s, { lane, region: 'all' }).then(
+    r => r.data.enemy[r.data.header.lane],
+    () => null,
+  );
 // Not enough games for a build: say so, and offer the lanes that do have one
 async function tooFew(my, id, vid, lane, H) {
   const main = await api('champion/' + M.champs[id].s).catch(() => null);
+  // A common matchup that did not load is not a rare one
+  const known = vid && !H?.n && (await matchupRows(id, lane || main?.data.header.lane))?.find(x => x[0] == vid)?.[5];
   if (my != seq) return;
+  if (known >= 100) {
+    app.innerHTML = oops(
+      X('This matchup could not be loaded', 'Bu eşleşme yüklenemedi'),
+      X(
+        `Lolalytics counts ${kn(known)} games of it, but did not send the page. Try again in a moment.`,
+        `Lolalytics’te ${kn(known)} maçı var ama sayfa gelmedi. Birazdan tekrar dene.`,
+      ),
+      `<button class="btn main" data-retry>${X('Try again', 'Yeniden dene')}</button><a class="btn" href="${link(id, lane)}">${X('General build', 'Genel build')}</a>`,
+      id,
+    );
+    return;
+  }
   const share = main?.data.lanes || {},
     best = main?.data.header.lane,
     text = H?.n
@@ -95,12 +115,7 @@ async function champView(my, slug, vs, lane) {
     L = H.lane;
   // A matchup page only knows its own opponent, so the list comes from the general page. That page also has more games of
   // the matchup, measured the same way as in the draft, so its numbers are the ones shown
-  const all = vid
-      ? await api('champion/' + slug, { lane: L }).then(
-          G => G.data.enemy[L],
-          () => null,
-        )
-      : D.enemy[L],
+  const all = vid ? await matchupRows(id, L) : D.enemy[L],
     row = vid && all?.find(x => x[0] == vid);
   if (my != seq) return;
   curLane = L;
@@ -124,7 +139,7 @@ async function champView(my, slug, vs, lane) {
          : num(pc(H.pr), X('pick rate', 'seçilme')) + num(pc(H.br), X('ban rate', 'ban'))) +
        num(kn(H.n), X('games', 'maç'))
  }</div></div></div>
- <div class="row wrap" style="gap:10px">${vid ? '' : modeTabs(id, '')}${tabs(MODE, S.mode, 'mode')}</div>
+ <div class="row wrap" style="gap:10px">${vid ? '' : modeTabs(id, '')}${tabs(MODE, S.mode, 'mode')}${vid && S.region != 'all' ? `<span class="m">${X('Matchups count games from all regions', 'Eşleşmelerde tüm bölgelerin maçları sayılır')}</span>` : ''}</div>
  <div class="body">${runeTree(B.runes.set)}<div class="col"><div class="it">${g(X('Spells', 'Büyüler'), B.sums.ids.map(x => spell(x)).join(''))}${g(X('Start', 'Başlangıç'), I.start.set.map(x => item(x, 38)).join(''))}${g(
    X('Core items', 'Ana eşyalar'),
    coreOf(I)

@@ -394,7 +394,7 @@ function chrome() {
     sl('tier', E(TIER), X('Rank', 'Lig')) + sl('patch', pa, X('Patch', 'Yama')) + sl('region', E(REG), X('Region', 'Bölge'));
   // Only these pages use the rank, patch and region filter
   $('details.set').hidden = !(dr || ch || p == 'tier' || (!p && !S.main));
-  $('#sum').innerHTML = `${S.tier == 'all' ? '' : emblem(S.tier, 24)}${TIER[S.tier]}`;
+  $('#sum').innerHTML = `${S.tier == 'all' ? '' : emblem(S.tier, 24)}${TIER[S.tier]}${S.region == 'all' ? '' : flag(S.region, 20)}`;
   $('#gear').className = p == 'settings' ? 'on' : '';
   $('#gear').title = X('Settings', 'Ayarlar');
   $('#back').title = X('Back (Alt and left arrow)', 'Geri (Alt ve sol ok)');
