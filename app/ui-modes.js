@@ -22,7 +22,7 @@ const modeTabs = (id, mode) =>
     .map(([k, t]) => `<a href="#/${k}/${M.champs[id].s}" class="${k == mode ? 'on' : ''}">${t}</a>`)
     .join('')}</div>`;
 const modeHead = (id, mode, badges, nums) =>
-  `<div class="hero"><div class="art">${art(id, 'splash')}</div><div class="row wrap" style="align-items:end"><div><h1>${esc(nm(id))}</h1><p style="margin-top:10px">${badges}</p></div><div class="nums">${nums
+  `<div class="hero">${heroArt(id)}<div class="row wrap" style="align-items:end"><div><h1>${esc(nm(id))}</h1><p style="margin-top:10px">${badges}</p></div><div class="nums">${nums
     .map(([a, b]) => `<div><b>${a}</b><span class="m">${b}</span></div>`)
     .join('')}</div></div></div>
  <div class="row wrap" style="gap:10px">${modeTabs(id, mode)}${mode == 'aram' ? tabs(MODE, S.mode, 'mode') : ''}</div>`;

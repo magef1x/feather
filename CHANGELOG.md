@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.19.1
+
+- Champion pages use the skin chosen in Settings as well
+
 ## 2.19.0
 
 - Your champions on the home page appear in their newest skin. Champion skins in Settings can also pick one of the last three at random, or bring back the classic look

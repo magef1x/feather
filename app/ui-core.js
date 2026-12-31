@@ -330,25 +330,25 @@ function finder(inp, drop, go, fast) {
 const art = (id, k, skin = 0) =>
   `<img src="${CI}champion/${k}/${esc(M.champs[id]?.i)}_${skin}.jpg" alt="" data-fb="${dd()}champion/${esc(M.champs[id]?.i)}.png">`;
 const face = (id, s) => im(dd() + 'champion/' + (M.champs[id]?.i || '') + '.png', nm(id), s, 'face');
-// Skins of the champions on the home page. Until they are known, or when one has no picture, the classic one shows.
+// Skins of the champions on the home page and their own pages. Until they are known, or when one has no picture, the classic one shows.
 // A random skin is drawn once per start, so it does not change while you look at it
 const skins = {},
   draw = Math.random();
 const skinOf = id => skins[S.skin + id] || 0;
-const learnSkins = ids =>
+const learnSkins = (ids, kind = 'loading') =>
   S.skin != 'off' &&
   Promise.race([
     new Promise(r => setTimeout(r, 1500)),
     Promise.all(
-      ids.map(async (id, k) => {
+      ids.map(async id => {
         const at = S.skin + id,
           i = M.champs[id].i;
         if (at in skins) return;
         const L = (await ask(`skin/${M.v}/${i}`).catch(() => null))?.data;
         if (!L) return;
-        const n = L[S.skin == 'mix' ? Math.floor(((draw * (k + 7)) % 1) * L.length) : 0] || 0,
+        const n = L[S.skin == 'mix' ? Math.floor(((draw * (+id + 7)) % 1) * L.length) : 0] || 0,
           p = new Image();
-        p.src = `${CI}champion/loading/${i}_${n}.jpg`;
+        p.src = `${CI}champion/${kind}/${i}_${n}.jpg`;
         await p.decode().then(
           () => (skins[at] = n),
           () => (skins[at] = 0),
@@ -356,6 +356,16 @@ const learnSkins = ids =>
       }),
     ),
   ]);
+/** The picture behind a champion's name. A skin that is not known yet takes over once it has loaded, so the page never waits */
+const heroArt = id => {
+  const n = skinOf(id);
+  if (!n)
+    Promise.resolve(learnSkins([id], 'splash')).then(() => {
+      const box = $('.hero .art');
+      if (skinOf(id) && box?.dataset.of == id) box.outerHTML = heroArt(id);
+    });
+  return `<div class="art ${n ? 'skin' : ''}" data-of="${id}">${art(id, 'splash', n)}</div>`;
+};
 /** The one look for errors and empty pages: a title, a line of help and what to do next */
 const oops = (title, text = '', next = `<button class="btn main" data-retry>${X('Try again', 'Yeniden dene')}</button>`, id = 0) =>
   `<div class="panel oops">${id ? `<div class="oa">${art(id, 'splash')}</div>` : '<img src="/icon.svg" width="54" height="54" alt="">'}<div><h2>${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ''}<div class="row wrap">${next}</div></div></div>`;

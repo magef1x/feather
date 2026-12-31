@@ -61,7 +61,7 @@ function settingsView() {
  ${line(
    'skin',
    X('Champion skins', 'Şampiyon skinleri'),
-   X('How your champions look on the home page', 'Şampiyonlarının ana sayfadaki görünüşü'),
+   X('How champions look on the home page and on their own pages', 'Şampiyonların ana sayfadaki ve kendi sayfalarındaki görünüşü'),
    o('skin', [
      ['new', X('Newest', 'En yeni')],
      ['mix', X('Random from the last three', 'Son üçünden rastgele')],

@@ -3980,3 +3980,8 @@ img[src*='flags'][src$='svg'] {
 #lbx .lb {
   flex: 1 0 auto;
 }
+
+/* Skins can be bright, so the text over them gets more shade */
+.hero .art.skin:after {
+  background: linear-gradient(#15141aeb, #15141a40 38%, #15141ae6 82%);
+}
