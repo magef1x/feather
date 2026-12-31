@@ -16,6 +16,7 @@ if (tauri) {
     installUpdate: () => call('install_update'),
     onTop: on => call('on_top', { on }),
     hotkey: key => call('hotkey', { key }),
+    trayText: (open, quit) => call('tray_text', { open, quit }),
     zoom: scale => call('zoom', { scale }),
   };
   document.body.classList.add('native');
@@ -41,6 +42,7 @@ if (tauri) {
     },
     onTop: () => {},
     hotkey: async () => {},
+    trayText: () => {},
     zoom: () => {},
   };
 }

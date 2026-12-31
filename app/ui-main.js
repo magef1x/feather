@@ -256,6 +256,7 @@ addEventListener('keydown', e => {
 });
 async function loadMeta() {
   setLang();
+  backend.trayText(X('Open Feather', "Feather'ı aç"), X('Quit', 'Çıkış'));
   M = (await ask('meta', { lang: S.lang })).data;
   bySlug = Object.fromEntries(Object.entries(M.champs).map(([k, v]) => [v.s, +k]));
 }

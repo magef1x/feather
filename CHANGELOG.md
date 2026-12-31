@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.23.1
+
+- New: Feather has an icon next to the clock. Click it to open Feather, right-click to quit, also while the window is hidden with F9
+
 ## 2.23.0
 
 - New: Compare, next to Simulator. Type both teams and see who is ahead and by how much, every lane side by side, what each team is missing, who has it hardest, and when to fight. Compare teams in a Solo Q draft brings everything over with your selected pick

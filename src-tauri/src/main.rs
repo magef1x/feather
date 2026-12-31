@@ -8,7 +8,12 @@ use std::sync::{
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use reqwest::{header, redirect, Client, Url};
-use tauri::{webview::PageLoadEvent, AppHandle, Manager, State, WebviewWindow};
+use tauri::{
+    menu::{Menu, MenuItem},
+    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
+    webview::PageLoadEvent,
+    AppHandle, Manager, State, WebviewWindow, Wry,
+};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 use tauri_plugin_updater::UpdaterExt;
 use tauri_plugin_window_state::StateFlags;
@@ -307,6 +312,49 @@ fn toggle(w: &WebviewWindow) {
     }
 }
 
+/// The two lines of the menu next to the clock: open and quit.
+struct TrayMenu(MenuItem<Wry>, MenuItem<Wry>);
+
+/// The icon next to the clock. It is there as long as Feather runs, also while the window is hidden.
+fn tray(app: &AppHandle) -> tauri::Result<()> {
+    let show = MenuItem::with_id(app, "open", "Open Feather", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
+    let mut icon = TrayIconBuilder::with_id("feather")
+        .tooltip("Feather")
+        .menu(&Menu::with_items(app, &[&show, &quit])?)
+        .show_menu_on_left_click(false)
+        .on_menu_event(|app, event| match event.id().as_ref() {
+            "quit" => app.exit(0),
+            _ => {
+                if let Some(w) = app.get_webview_window("main") {
+                    open(&w);
+                }
+            }
+        })
+        .on_tray_icon_event(|icon, event| {
+            if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = event {
+                if let Some(w) = icon.app_handle().get_webview_window("main") {
+                    open(&w);
+                }
+            }
+        });
+    if let Some(image) = app.default_window_icon() {
+        icon = icon.icon(image.clone());
+    }
+    icon.build(app)?;
+    app.manage(TrayMenu(show, quit));
+    Ok(())
+}
+
+/// Puts the tray menu in the language of the page.
+#[tauri::command]
+fn tray_text(app: AppHandle, open: String, quit: String) {
+    if let Some(menu) = app.try_state::<TrayMenu>() {
+        let _ = menu.0.set_text(open);
+        let _ = menu.1.set_text(quit);
+    }
+}
+
 /// Sets the key that shows and hides Feather. An empty key turns it off.
 #[tauri::command]
 fn hotkey(app: AppHandle, key: String) -> Result<(), String> {
@@ -399,10 +447,12 @@ fn main() {
         .manage(Watch::default())
         .setup(|app| {
             watch_games(app.handle().clone());
+            // Feather works without the icon too
+            let _ = tray(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            http, live, lobby, watch, played, version, check_update, install_update, on_top, hotkey, zoom, window_button
+            http, live, lobby, watch, played, version, check_update, install_update, on_top, hotkey, tray_text, zoom, window_button
         ])
         // The window starts hidden so nobody sees it empty
         .on_page_load(|view, load| {

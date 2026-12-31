@@ -1,6 +1,6 @@
 [package]
 name = "feather"
-version = "2.23.0"
+version = "2.23.1"
 description = "A lightweight League of Legends draft helper"
 authors = ["magef1x"]
 license = "MIT"
@@ -15,7 +15,7 @@ tauri-build = { version = "2", features = [] }
 lobby-test = []
 
 [dependencies]
-tauri = { version = "2", features = [] }
+tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-single-instance = "2"
 tauri-plugin-updater = { version = "2", default-features = false, features = ["native-tls", "zip"] }

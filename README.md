@@ -30,7 +30,7 @@ A lightweight League of Legends draft helper. Type the enemy picks, see who to p
 - **Training.** Three short games for the time between matches: dodge skillshots, kite, and Smite on time, with the speeds and ranges of the live game.
 - **Your pool.** Star the champions you play and limit suggestions to them.
 - **Builds, matchups and tier lists**, filtered by rank, patch and region.
-- **One key away.** Press F9 to show or hide Feather, even while League is open.
+- **One key away.** Press F9 to show or hide Feather, even while League is open. While it is hidden, its icon next to the clock opens it or quits it.
 - **Updates itself.** Press one button in Settings. Only versions signed by the developer install.
 - **Light.** A small app with no ads, built with [Tauri](https://tauri.app). English and Turkish.
 
@@ -107,13 +107,13 @@ npm run app     # the real app
 npm test
 ```
 
-| Path                    | What it does                                                                |
-| ----------------------- | --------------------------------------------------------------------------- |
-| `app/sources.js`        | Reads every outside service Feather uses                                    |
-| `app/backend.js`        | Checks requests and caches answers                                          |
-| `app/ui-*.js`           | One file per page. Plain scripts loaded in order by `index.html`            |
-| `src-tauri/src/main.rs` | The window, the hotkey, updates, and the only code that can use the network |
-| `scripts/dev.mjs`       | Stands in for the native side in a browser                                  |
+| Path                    | What it does                                                                               |
+| ----------------------- | ------------------------------------------------------------------------------------------ |
+| `app/sources.js`        | Reads every outside service Feather uses                                                   |
+| `app/backend.js`        | Checks requests and caches answers                                                         |
+| `app/ui-*.js`           | One file per page. Plain scripts loaded in order by `index.html`                           |
+| `src-tauri/src/main.rs` | The window, the hotkey, the tray icon, updates, and the only code that can use the network |
+| `scripts/dev.mjs`       | Stands in for the native side in a browser                                                 |
 
 The page cannot reach the internet by itself. It asks the native side, which only connects to the services listed above. GitHub runs the tests on every push, and once a day checks that those services still answer in the expected format.
 

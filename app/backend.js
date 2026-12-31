@@ -170,6 +170,7 @@ export function connect(n) {
     version: n.version,
     onTop: on => n.onTop(!!on),
     hotkey: key => n.hotkey(key),
+    trayText: (open, quit) => n.trayText(open, quit),
     zoom: scale => n.zoom(scale),
     watch: on => n.watch(!!on),
     /** Riot API key, kept apart from the other settings. Profiles are asked for again after a change */
