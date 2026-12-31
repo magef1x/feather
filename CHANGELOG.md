@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.21.2
+
+- Solo Q has a field for bans again. Banned champions leave the suggestions
+- Bans change the numbers. A pick rises when its counter is banned and falls when an easy opponent is, measured from real matchups. Ban Sylas and Malphite moves up
+
 ## 2.21.1
 
 - Training, Dodge: every shot can now be dodged. Enemies show up before they cast, shots come from a distance that leaves time to react, and the round starts slower. After a while some come from the dark, without their caster in sight. You can choose your move speed

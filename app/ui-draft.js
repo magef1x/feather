@@ -98,7 +98,7 @@ function drop(k, id) {
 async function draftView(my) {
   const comp = S.play == 'comp',
     lane = S.lane,
-    keys = comp ? ['allies', 'enemies', 'bans', 'used'] : ['allies', 'enemies'];
+    keys = comp ? ['allies', 'enemies', 'bans', 'used'] : ['allies', 'enemies', 'bans'];
   if ($('#dv')?.dataset.p != S.play) {
     app.innerHTML = `<div id="dv" data-p="${S.play}" class="comp">${keys.map(k => `<div class="foe ${k == 'used' ? 'bans' : k}"><span class="m" ${k == 'used' ? `title="${X('Fearless is a best of 3 or 5 where a champion can be played once in the whole series. Playing a single game? Leave this empty.', 'Fearless, bir şampiyonun tüm seride bir kez oynanabildiği BO3 ya da BO5 formatıdır. Tek maç oynuyorsan boş bırak.')}"` : ''} id="l-${k}" style="padding-top:16px">${PH[k][1]}</span><div id="s-${k}" style="display:contents"></div><div class="find"><input id="i-${k}" autocomplete="off" aria-label="${PH[k][1]}, ${X('add', 'ekle')}"><div class="drop" id="d-${k}"></div></div></div>`).join('')}</div><p class="how" id="how"></p>${comp ? '<div class="banrow" id="bn"></div>' : ''}<div id="pk"></div>`;
     for (const k of keys)
@@ -144,8 +144,8 @@ async function draftView(my) {
           : PH[k][0];
     i.parentNode.hidden = S[k].length >= MAX[k];
   }
-  if (comp)
-    for (const k of ['bans', 'used'])
+  for (const k of ['bans', 'used'])
+    if (keys.includes(k))
       $('#s-' + k).innerHTML = S[k]
         .map(
           id =>
@@ -230,9 +230,44 @@ async function draftView(my) {
       '</div>';
     box.querySelector('div').scrollLeft = at;
   };
-  const any = en.ids.length + al.ids.length;
+  // Matchups of the champions the enemy cannot pick any more: id to { lane they play: their numbers against this lane }
+  const gone = new Map();
+  const sizes = new Map(t.data.rows.map(r => [r.id, r.n])),
+    everyone = t.data.rows.reduce((a, r) => a + r.n, 0);
+  /**
+   * What the bans mean for a pick, from real games only. Its win rate includes the games against a banned champion, so
+   * without that opponent it gets better or worse, by how often they meet and how those games go.
+   *
+   * How often they meet also shows who gets picked as a counter: more often than against others. In half of those games the
+   * opponent chose second, and only then could it be a counter, so an enemy who still has to pick does it twice as much.
+   * Lanes the enemy has filled do not count.
+   */
+  const banPoints = id => {
+    const games = sizes.get(id),
+      by = new Map();
+    if (games)
+      for (const [b, lanes] of gone)
+        for (const l in lanes) {
+          const x = lanes[l].get(id),
+            open =
+              1 -
+              Math.min(
+                1,
+                en.P.reduce((a, p) => a + (p[l] || 0), 0),
+              );
+          if (!x || open < 0.2) continue;
+          const met = x[5] / games,
+            usual = l == lane && sizes.has(b) ? sizes.get(b) / everyone : met,
+            share = Math.min(0.5, Math.max(0, 2 * met - usual)),
+            edge = (x[3] * x[5]) / (x[5] + 500);
+          by.set(b, (by.get(b) || 0) + ((share * edge) / (1 - share)) * open * (l == lane && !comp ? S.weight : 1));
+        }
+    const all = [...by].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+    return { d: all.reduce((a, x) => a + x[1], 0), by: all.filter(x => Math.abs(x[1]) >= 0.1) };
+  };
   const paint = () => {
     if (my != seq || !$('#pk')) return;
+    const any = en.ids.length + al.ids.length + gone.size;
     const bad = sides.flatMap(s => s.ids.filter((_, i) => s.base[i]?.error || s.miss?.[i])),
       out = taken();
     let L = t.data.rows
@@ -244,6 +279,7 @@ async function draftView(my) {
         const se = v.reduce((q, x, i) => q + (x ? x.d * (comp ? 1 : 1 + (S.weight - 1) * en.P[i][lane]) : 0), 0),
           sa = a.reduce((q, x) => q + (x ? x.d : 0), 0);
         const pr = proPoints(P, lane, r.id);
+        const bp = banPoints(r.id);
         const mine = S.own ? own.m.get(r.id) : null;
         return {
           ...r,
@@ -255,7 +291,8 @@ async function draftView(my) {
           sa,
           pr,
           pn: proCount(P, lane, r.id),
-          sc: r.wr + se + sa + pr,
+          bp,
+          sc: r.wr + se + sa + pr + bp.d,
         };
       });
     L.sort((a, b) => (any ? b.sc - a.sc : P ? b.pn - a.pn || a.rank - b.rank : a.rank - b.rank));
@@ -270,6 +307,9 @@ async function draftView(my) {
           ...(al.ids.length && en.ids.length ? [X('Enemies:', 'Rakipler:')] : []),
           ...li(en.ids, r.v),
           ...(al.ids.length ? [X('Team:', 'Takım:'), ...li(al.ids, r.a)] : []),
+          ...(r.bp.by.length
+            ? [X('Out of the game:', 'Oyunda olmayanlar:'), ...r.bp.by.slice(0, 4).map(([b, v]) => nm(b) + ' ' + sg(v))]
+            : []),
           ...(P ? [X(`Pro: ${r.pn} of ${P.n} games, ${sg(r.pr)}`, `Pro: ${P.n} maçın ${r.pn} tanesi, ${sg(r.pr)}`)] : []),
           ...(fx && fx(r) ? ['Flex'] : []),
           ...(r.mine
@@ -285,9 +325,12 @@ async function draftView(my) {
     const big = r => (any ? sg(r.sc - t.data.avg) : P ? pc((r.pn / P.n) * 100, 0) : pc(r.sc)),
       fx = comp && r_flex;
     const parts = r =>
-      [en.ids.length ? [X('enemies', 'rakip'), r.se] : 0, al.ids.length ? [X('team', 'takım'), r.sa] : 0, P ? ['pro', r.pr] : 0].filter(
-        Boolean,
-      );
+      [
+        en.ids.length ? [X('enemies', 'rakip'), r.se] : 0,
+        al.ids.length ? [X('team', 'takım'), r.sa] : 0,
+        gone.size ? [X('bans', 'ban'), r.bp.d] : 0,
+        P ? ['pro', r.pr] : 0,
+      ].filter(Boolean);
     // The card shows the biggest reason only, the tooltip has all of them
     const why = r => {
       const [k, v] = parts(r).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0] || [];
@@ -300,12 +343,14 @@ async function draftView(my) {
           ? `<span>${X('win rate', X('win rate', 'kazanma'))}${fx && fx(r) ? ', flex' : ''}</span>`
           : comp
             ? `<span>${why(r)}</span>`
-            : oi != null && r.v[oi]
-              ? `<span class="${cl(r.v[oi].d)}">${X('vs ', '') + esc(nm(en.ids[oi])) + X('', ' karşısında')} ${sg(r.v[oi].d)}</span>`
-              : al.ids.length
-                ? `<span>${why(r)}</span>`
-                : `<span>${pc(r.wr)} ${X('win rate overall', 'genel kazanma')}</span>`;
-    const about = `<p class="m" style="margin:12px 0 0;font-size:13px">${!any ? (P ? X('Ordered by how often pros pick them in this lane.', 'Proların bu koridorda ne sıklıkla seçtiğine göre dizili.') : X('Numbers are win rates, ordered by tier.', 'Sayılar kazanma oranı, sıra tier’a göre.')) : comp ? X('The number adds up strength, matchups and synergy from high-rank solo queue, plus up to 3 points for how often pros pick it.', 'Sayı; yüksek lig solo Q’daki güç, eşleşme ve uyumun toplamı, artı proların seçme sıklığına göre en fazla 3 puan.') : X('The number is your estimated edge over an average pick.', 'Sayı, ortalama bir picke göre tahmini avantajın.') + (S.weight > 1 ? X(` Your lane opponent counts ${S.weight}×.`, ` Koridor rakibin ${f(S.weight, S.weight % 1 ? 1 : 0)} kat sayılır.`) : '')} ${X('Press 1–5 to choose a card.', '1–5 tuşlarıyla kart seçebilirsin.')}</p>`;
+            : S.bans.includes(r.bp.by[0]?.[0]) && r.bp.by[0][1] >= 0.5 && !(oi != null && r.v[oi])
+              ? `<span class="g">${X(`${esc(nm(r.bp.by[0][0]))} banned`, `${esc(nm(r.bp.by[0][0]))} banlı`)} ${sg(r.bp.by[0][1])}</span>`
+              : oi != null && r.v[oi]
+                ? `<span class="${cl(r.v[oi].d)}">${X('vs ', '') + esc(nm(en.ids[oi])) + X('', ' karşısında')} ${sg(r.v[oi].d)}</span>`
+                : al.ids.length
+                  ? `<span>${why(r)}</span>`
+                  : `<span>${pc(r.wr)} ${X('win rate overall', 'genel kazanma')}</span>`;
+    const about = `<p class="m" style="margin:12px 0 0;font-size:13px">${!any ? (P ? X('Ordered by how often pros pick them in this lane.', 'Proların bu koridorda ne sıklıkla seçtiğine göre dizili.') : X('Numbers are win rates, ordered by tier.', 'Sayılar kazanma oranı, sıra tier’a göre.')) : comp ? X('The number adds up strength, matchups and synergy from high-rank solo queue, plus up to 3 points for how often pros pick it.', 'Sayı; yüksek lig solo Q’daki güç, eşleşme ve uyumun toplamı, artı proların seçme sıklığına göre en fazla 3 puan.') : X('The number is your estimated edge over an average pick.', 'Sayı, ortalama bir picke göre tahmini avantajın.') + (S.weight > 1 ? X(` Your lane opponent counts ${S.weight}×.`, ` Koridor rakibin ${f(S.weight, S.weight % 1 ? 1 : 0)} kat sayılır.`) : '')}${S.bans.length ? X(' Banned counters raise a pick, banned easy opponents lower it.', ' Counter’ı banlanan pick yükselir, rahat rakibi banlanan düşer.') : ''} ${X('Press 1–5 to choose a card.', '1–5 tuşlarıyla kart seçebilirsin.')}</p>`;
     const html =
       (L.length
         ? `${comp ? `<b class="pickt">${X('Good picks', 'İyi pickler')}</b>` : ''}<div class="cards">${L.slice(0, 5)
@@ -418,6 +463,23 @@ async function draftView(my) {
     ),
   );
   if (my != seq) return;
+  // Teammates' champions are off the table for the enemy as well, and their numbers are here already
+  const off = [...S.bans, ...(comp ? S.used : [])].slice(0, 20),
+    put = (id, D) => gone.set(id, { ...gone.get(id), [D.header.lane]: toMap(D.enemy[lane]) });
+  al.ids.forEach((id, i) => al.base[i]?.data && put(id, al.base[i].data));
+  if (al.ids.length) paint();
+  Promise.all(
+    off.map(async id => {
+      const D = (await api('champion/' + M.champs[id].s).catch(() => null))?.data;
+      if (!D) return;
+      put(id, D);
+      // Played in your lane as well, but not mainly
+      if (D.header.lane != lane && D.lanes?.[lane] >= 8) {
+        const here = (await api('champion/' + M.champs[id].s, { lane }).catch(() => null))?.data;
+        if (here) put(id, here);
+      }
+    }),
+  ).then(() => off.length && paint());
   // Second-guess lanes for flex picks, and synergy data for teammates
   await Promise.all(
     sides.flatMap(s =>
@@ -590,8 +652,8 @@ const modeHelp = k =>
       'Kendi dereceli maçın için. Koridorunu seç, iki takım kilitledikçe yaz. En iyi cevaplar öne gelir.',
     ),
     comp: X(
-      'For a five-stack: Flex, Clash or scrims. It also has bans, Fearless series, and what pros really pick.',
-      'Beş kişilik takım için: Flex, Clash ya da scrim. Fazladan banlar, Fearless seri ve proların gerçekten ne seçtiği var.',
+      'For a five-stack: Flex, Clash or scrims. It also has ban suggestions, Fearless series, and what pros really pick.',
+      'Beş kişilik takım için: Flex, Clash ya da scrim. Fazladan ban önerileri, Fearless seri ve proların gerçekten ne seçtiği var.',
     ),
     prac: X(
       'Try a draft before the game. You play both teams through all 20 picks and bans and see what each side is missing.',

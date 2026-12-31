@@ -13,7 +13,7 @@ A lightweight League of Legends draft helper. Type the enemy picks, see who to p
 - **Coach notes.** Once both teams take shape, short notes say who the late game favors, who fades, and what your team is missing.
 - **Builds for the matchup.** Runes and first items follow your lane opponent, boots and later items weigh every enemy. Switch to General to see the build against everyone.
 - **Lane guessing.** Feather works out who is most likely in which lane. If it is wrong, change the lane under the portrait.
-- **Two modes.** Solo Q is for your own ranked game. Competitive is for five-stacks: it adds bans, Fearless series and what pros really pick.
+- **Two modes.** Solo Q is for your own ranked game. Competitive is for five-stacks: it adds ban suggestions, Fearless series and what pros really pick.
 - **Pros by name.** Professional players show their name and team on the leaderboard, on profiles and in live games.
 - **Lanes and duos.** On a profile, see one lane at a time and who you keep winning with.
 - **Player profiles.** Search any `name#tag` for rank, champion pool and recent games, and open a game to see all ten players.
@@ -52,7 +52,7 @@ The big number is an estimated edge over an average pick, in percentage points:
 | ----------------------------------- | ---------------------------------------- | ----------------------------------------------- |
 | Lane opponent                       | Counts double (change it in Settings)    | Counts like any other enemy                     |
 | Team synergy                        | Used                                     | Used                                            |
-| Bans                                | Not used                                 | Own field, excluded, and bans are suggested too |
+| Bans                                | Own field, excluded                      | Own field, excluded, and bans are suggested too |
 | Played earlier, for Fearless series | Not used                                 | Own field, excluded. Next game fills it for you |
 | Team damage split                   | Shown, with a warning if it is one-sided | Shown, with a warning if it is one-sided        |
 | Default data                        | Emerald+, current patch                  | Master+, last 30 days                           |

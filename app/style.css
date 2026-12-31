@@ -4349,3 +4349,8 @@ img[src*='flags'][src$='svg'] {
 body:has(.tbox.full) {
   overflow: hidden;
 }
+
+/* Solo Q has one slim row for bans under both teams */
+.comp[data-p='solo'] .bans {
+  grid-column: 1 / -1;
+}
