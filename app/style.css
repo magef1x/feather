@@ -3866,3 +3866,12 @@ div.game {
     padding-right: 16px;
   }
 }
+
+/* Days until the ranked season ends */
+.send {
+  color: var(--m);
+  font-size: 13px;
+}
+.send b {
+  color: var(--mix);
+}

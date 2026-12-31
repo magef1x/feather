@@ -191,6 +191,9 @@ const lpPoints = (who, D) => {
     all = [...og, ...own, ...(now == null || own.length ? [] : [{ t: Date.now(), v: now, g: apex(solo) }])]
       .filter(x => x.v != null && x.t)
       .sort((a, b) => a.t - b.t);
+  // A new season starts a new chart
+  const start = all.findLastIndex((x, i) => i && wasReset(all[i - 1].v, x.v, x.t));
+  if (start > 0) all.splice(0, start);
   return all.filter((x, i) => !i || i == all.length - 1 || x.v != all[i - 1].v);
 };
 const lpName = (v, g) => {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.15.2
+
+- The leaderboard and the home page show how many days are left in the ranked season
+- Ready for the rank reset in January: the LP chart starts anew and the reset is not counted as lost LP
+
 ## 2.15.1
 
 - Reading champion select is switched off for everyone, the developer's account included. The code stays in the project for later, but releases are built without it and never contact the League client

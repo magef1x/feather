@@ -15,6 +15,12 @@ const isSolo = g => /SOLO/.test(g.game_type),
   avg = L => L.reduce((a, b) => a + b, 0) / (L.length || 1);
 const teamKills = g => g.teams?.find(t => t.key == g.p.team_key)?.game_stat?.champion_kill || 0;
 
+/**
+ * Whether the rank was reset between two LP points: a drop no games could cause, or one into Iron after the season ended.
+ * Such a drop is not lost LP, so it is neither drawn nor counted.
+ */
+const wasReset = (from, to, t) =>
+  from - to >= 800 || (from - to >= 150 && to < 400 && t >= +new Date(SEASON_END[0], SEASON_END[1], SEASON_END[2]));
 /** LP for each game: Map of game id to { d, n }. OP.GG only knows the LP at the times it looked, so games between two looks share one number. */
 function lpByGame(who, D, G) {
   const at = new Map();
@@ -28,7 +34,7 @@ function lpByGame(who, D, G) {
   for (let i = 1; i < P.length; i++) {
     const [a, b] = [P[i - 1], P[i]];
     // Games older than the loaded list could be missing from the count
-    if (a[0] < from) continue;
+    if (a[0] < from || wasReset(a[1], b[1], b[0])) continue;
     const L = counted(G)
         .filter(g => isSolo(g) && endOf(g) > a[0] && endOf(g) <= b[0])
         .sort((x, y) => endOf(y) - endOf(x)),
@@ -246,6 +252,20 @@ async function namePros() {
 }
 
 // ---------- leaderboard ----------
+/** The end of the ranked season as Riot announced it: 23:59 on this day, on each server's own clock. Update once a season */
+const SEASON_END = [2027, 0, 6];
+/** A small note with the days left. Gone once the day is over */
+function seasonEnd(now = new Date()) {
+  const [y, m, d] = SEASON_END,
+    left = Math.round((new Date(y, m, d) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
+  if (left < 0 || left > 45) return '';
+  const day = new Date(y, m, d).toLocaleDateString(TR ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'long' });
+  return `<span class="send" title="${X(`${day}, 23:59 server time`, `${day}, sunucu saatiyle 23:59`)}">${
+    left
+      ? X(`Season ends in <b>${left} ${left == 1 ? 'day' : 'days'}</b>`, `Sezonun bitmesine <b>${left} gün</b>`)
+      : X('Season ends <b>today</b>', 'Sezon <b>bugün</b> bitiyor')
+  }</span>`;
+}
 const lbRegion = () => (TAG[S.lb] ? S.lb : S.preg);
 const cuts = c =>
   c
@@ -278,7 +298,7 @@ async function ladderBox() {
     r = lbRegion();
   if (!box) return;
   const quick = [...new Set(['euw', 'kr', 'na', S.main?.region || S.preg, r])].slice(-4),
-    head = `<div class="row wrap"><h2>${X('Leaderboard', 'Sıralama')}</h2><a class="lnk end" href="#/ladder">${X('See all', 'Tümünü gör')}</a></div>${tabs(Object.fromEntries((quick.includes(r) ? quick : [...quick.slice(1), r]).map(k => [k, flag(k, 20) + k.toUpperCase()])), r, 'lb')}`;
+    head = `<div class="row wrap"><h2>${X('Leaderboard', 'Sıralama')}</h2>${seasonEnd()}<a class="lnk end" href="#/ladder">${X('See all', 'Tümünü gör')}</a></div>${tabs(Object.fromEntries((quick.includes(r) ? quick : [...quick.slice(1), r]).map(k => [k, flag(k, 20) + k.toUpperCase()])), r, 'lb')}`;
   box.innerHTML = head + loader();
   try {
     const { data } = await ask('ladder/' + r + '/1');
@@ -304,7 +324,7 @@ async function ladderView(my, more) {
   const rows = data.players.map(p => lbRow(p, r, true)).join('');
   if (more) $('#lbl').insertAdjacentHTML('beforeend', rows);
   else
-    app.innerHTML = `<div class="row wrap" style="margin:14px 0"><h1 style="font-size:34px">${X('Leaderboard', 'Sıralama')}</h1><span class="m">${REGION_NAMES()[r]}, Solo/Duo</span><div class="end">${cuts(data.cut)}</div></div>${tabs(Object.fromEntries(Object.keys(TAG).map(k => [k, flag(k, 20) + k.toUpperCase()])), r, 'lb')}<div class="panel full" id="lbl">${rows}</div><button class="btn" id="lbm" data-lbmore style="width:100%;margin-top:10px">${X('Show more', 'Daha fazla göster')}</button><p class="note">${X('The LP needed for Challenger and Grandmaster changes every day.', 'Challenger ve Grandmaster sınırı her gün değişir.')}</p>`;
+    app.innerHTML = `<div class="row wrap" style="margin:14px 0"><h1 style="font-size:34px">${X('Leaderboard', 'Sıralama')}</h1><span class="m">${REGION_NAMES()[r]}, Solo/Duo</span>${seasonEnd()}<div class="end">${cuts(data.cut)}</div></div>${tabs(Object.fromEntries(Object.keys(TAG).map(k => [k, flag(k, 20) + k.toUpperCase()])), r, 'lb')}<div class="panel full" id="lbl">${rows}</div><button class="btn" id="lbm" data-lbmore style="width:100%;margin-top:10px">${X('Show more', 'Daha fazla göster')}</button><p class="note">${X('The LP needed for Challenger and Grandmaster changes every day.', 'Challenger ve Grandmaster sınırı her gün değişir.')}</p>`;
   namePros();
   $('#lbm').hidden = data.players.length < 100 || lbPage >= 10;
 }
