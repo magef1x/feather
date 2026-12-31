@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.23.2
+
+- The rank on a profile now says when it is older than your games. OP.GG often has new games hours before it reads the rank again, so the card shows how many games are missing from it and how they went
+
 ## 2.23.1
 
 - New: Feather has an icon next to the clock. Click it to open Feather, right-click to quit, also while the window is hidden with F9

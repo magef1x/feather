@@ -134,12 +134,21 @@ const SEASON = {
   11: 'S8',
 };
 const rankLP = t => `<span style="color:${RC[t.tier]}">${rk(t)}</span>${t.lp == null ? '' : ` <span class="m">${kn(t.lp)} LP</span>`}`;
+/** How old the rank is. OP.GG keeps adding games after it last read the rank, so count the ones the rank does not know yet */
+function rankAge(D) {
+  if (!D.updated_at) return '';
+  const later = playable(D).filter(
+      g => /SOLO/.test(g.game_type) && /WIN|LOSE/.test(g.p.stats.result) && new Date(g.created_at) > new Date(D.updated_at),
+    ),
+    n = later.length,
+    w = later.filter(g => g.p.stats.result == 'WIN').length;
+  if (!n) return `<small>${X('Updated', 'Güncellendi:')} ${ago(D.updated_at)}</small>`;
+  return `<small class="old" title="${X('OP.GG has these games but has not read the rank again yet. The LP and the wins above are from before them', 'OP.GG bu maçları almış ama rankı henüz yeniden okumamış. Yukarıdaki LP ve galibiyetler bu maçlardan önceki hâli')}">${X(`Rank from ${ago(D.updated_at)}`, `Rank ${ago(D.updated_at)} alındı`)}<br>${X(`${n} ${n == 1 ? 'game' : 'games'} since: ${w} W ${n - w} L`, `Sonrasında ${n} maç: ${w} G ${n - w} M`)}</small>`;
+}
 /** Highest rank this season, and how old the rank is */
 const peak = (x, D) => {
   const t = /SOLO/.test(x.game_type) && D?.current_season_high_tiers?.rank_entries?.find(y => y.game_type == x.game_type)?.high_rank_info;
-  return t?.tier
-    ? `<p class="pkr"><span class="m">${X('Peak', 'En yüksek')}</span> ${rankLP(t)}${D.updated_at ? `<small>${X('Updated', 'Güncellendi:')} ${ago(D.updated_at)}</small>` : ''}</p>`
-    : '';
+  return t?.tier ? `<p class="pkr"><span class="m">${X('Peak', 'En yüksek')}</span> ${rankLP(t)}${rankAge(D)}</p>` : '';
 };
 const seasons = D => {
   const L = (D.previous_seasons || []).filter(x => x.tier_info?.tier),

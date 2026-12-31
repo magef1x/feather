@@ -936,7 +936,7 @@ dependencies = [
 
 [[package]]
 name = "feather"
-version = "2.23.1"
+version = "2.23.2"
 dependencies = [
  "reqwest 0.12.28",
  "serde",

@@ -2731,6 +2731,9 @@ small[class^='r-'] {
   font-size: 13px;
   font-weight: 500;
 }
+.pkr small.old {
+  color: var(--mix);
+}
 .ssn {
   display: grid;
   gap: 9px;
