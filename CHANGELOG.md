@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.21.0
+
+- New: Training, three short games to warm up with while you wait. Dodge skillshots, kite a chasing enemy, and Smite before the other jungler does. Speeds, ranges, attack times and Smite damage are the ones of the live game, and you can set your ping. It runs inside Feather only and never touches League
+
 ## 2.20.0
 
 - Champion pages show items, runes and charts right away, each in a panel of its own, instead of behind More items and charts

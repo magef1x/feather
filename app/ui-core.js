@@ -112,6 +112,7 @@ const S = Object.assign(
     size: 0.85,
     skin: 'new',
     main: null,
+    train: null,
     lp: {},
     winter: 'off',
     prac: null,
@@ -416,7 +417,7 @@ function chrome() {
   if (!dr) $('#fx').innerHTML = '';
   $('#lanes').innerHTML = ch || isDraft() || p == 'tier' ? tabs(LN, ch ? curLane : S.lane, 'lane') : '';
   $('#nav').innerHTML =
-    `<a class="${dr ? 'on' : ''}" href="#/${S.play}">Draft</a><a class="${MODES.includes(p) ? 'on' : ''}" href="#/tier">Tier list</a><a class="${p == 'ladder' ? 'on' : ''}" href="#/ladder">${X('Leaderboard', 'Sıralama')}</a><a class="${p == 'esports' ? 'on' : ''}" href="#/esports">${X('Esports', 'Espor')}</a><a class="${p == 'patch' ? 'on' : ''}" href="#/patch">${X('Patch notes', 'Yama notları')}</a><a class="${p == 'live' ? 'on' : ''}" href="#/live">${X('Live game', 'Canlı maç')}</a>${upd?.available ? `<a class="upd" href="#/settings">${X('Update ready', 'Güncelleme var')}</a>` : ''}`;
+    `<a class="${dr ? 'on' : ''}" href="#/${S.play}">Draft</a><a class="${MODES.includes(p) ? 'on' : ''}" href="#/tier">Tier list</a><a class="${p == 'ladder' ? 'on' : ''}" href="#/ladder">${X('Leaderboard', 'Sıralama')}</a><a class="${p == 'esports' ? 'on' : ''}" href="#/esports">${X('Esports', 'Espor')}</a><a class="${p == 'patch' ? 'on' : ''}" href="#/patch">${X('Patch notes', 'Yama notları')}</a><a class="${p == 'live' ? 'on' : ''}" href="#/live">${X('Live game', 'Canlı maç')}</a><a class="${p == 'train' ? 'on' : ''}" href="#/train">${X('Training', 'Antrenman')}</a>${upd?.available ? `<a class="upd" href="#/settings">${X('Update ready', 'Güncelleme var')}</a>` : ''}`;
   const cur = M.v.split('.').slice(0, 2),
     pa = [
       ['', X('Current', 'Güncel')],

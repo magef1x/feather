@@ -4223,3 +4223,112 @@ img[src*='flags'][src$='svg'] {
 .cht .ax.last {
   transform: translateX(-100%);
 }
+
+/* Training */
+.tps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+.tp {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--m);
+  font-size: 14px;
+}
+.tp select {
+  color: var(--t);
+}
+.tbox {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  user-select: none;
+}
+#tcv {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1900 / 920.4;
+  background: #1d2a25;
+  outline: none;
+  touch-action: none;
+}
+#tinfo {
+  position: absolute;
+  top: 12px;
+  left: 16px;
+  display: flex;
+  gap: 22px;
+  pointer-events: none;
+  text-shadow: 0 1px 3px #000;
+}
+#tinfo b {
+  display: block;
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  line-height: 26px;
+}
+#tinfo span {
+  color: #c9c5d4;
+  font-size: 12px;
+}
+#tcover {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: 20px;
+  background: #15141ab3;
+  text-align: center;
+}
+#tcover[hidden] {
+  display: none;
+}
+#tcover h2 {
+  font-size: 26px;
+}
+#tcover p {
+  max-width: 460px;
+  color: #d4d0de;
+}
+#tcover .big {
+  font-size: 44px;
+  line-height: 48px;
+}
+#tcover .btn {
+  margin-top: 8px;
+  padding: 10px 22px;
+}
+#tcover .btn small {
+  margin-left: 10px;
+  opacity: 0.6;
+}
+#tstat {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  margin-top: 12px;
+}
+#tstat:empty {
+  display: none;
+}
+#tstat b {
+  display: block;
+  font-size: 19px;
+}
+#tstat .m {
+  font-size: 13px;
+}
+#tstat .tsp {
+  position: relative;
+  width: 260px;
+  height: 34px;
+}
+#tstat .tsp .sp {
+  position: static;
+  width: 100%;
+  height: 34px;
+}

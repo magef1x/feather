@@ -8,7 +8,7 @@ async function render() {
   if (a[0] == 'c') curLane = q.get('lane') || '';
   document.body.classList.toggle('onart', a[0] == 'c' || (['aram', 'mayhem', 'arena'].includes(a[0]) && !!a[1]));
   // Drafting is read in seconds: no color wash and no snow behind it
-  document.body.classList.toggle('calm', isDraft() || a[0] == 'prac');
+  document.body.classList.toggle('calm', isDraft() || a[0] == 'prac' || a[0] == 'train');
   $('#drop').innerHTML = '';
   chrome();
   document.title = 'Feather';
@@ -31,6 +31,7 @@ async function render() {
     else if (a[0] == 'ladder') await ladderView(my);
     else if (a[0] == 'tft') await tftView(my);
     else if (a[0] == 'prac') await practiceView(my);
+    else if (a[0] == 'train') trainView();
     else if (a[0] == 'p') await playerView(my, a[1], decodeURIComponent(a[2] || ''), decodeURIComponent(a[3] || ''));
     else if (isDraft()) await draftView(my);
     else await homeView(my);
