@@ -35,8 +35,6 @@ function lpByGame(who, D, G) {
     const [a, b] = [P[i - 1], P[i]];
     // Games older than the loaded list could be missing from the count
     if (a[0] < from || wasReset(a[1], b[1], b[0])) continue;
-    // Olymps does not say when a game ended, so its LP cannot be told apart from the others
-    if (G.some(g => g.part && endOf(g) > a[0] && endOf(g) <= b[0])) continue;
     const L = counted(G)
         .filter(g => isSolo(g) && endOf(g) > a[0] && endOf(g) <= b[0])
         .sort((x, y) => endOf(y) - endOf(x)),
@@ -86,7 +84,7 @@ const spark = (L, up) => {
 };
 /** Six numbers of the last five games, each with its trend against the whole list */
 function statTiles(G, all) {
-  const fit = X => counted(X).filter(g => !g.part && g.game_length_second > 300 && !/ARENA/.test(g.game_type)),
+  const fit = X => counted(X).filter(g => g.game_length_second > 300 && !/ARENA/.test(g.game_type)),
     L = fit(G).reverse(),
     A = all ? fit(all) : L;
   if (L.length < (all ? 3 : 6)) return '';
@@ -189,7 +187,7 @@ const champCards = C =>
 const miniGame = (g, lp) => {
   const s = g.p.stats,
     r = s.result == 'WIN' ? 'w' : s.result == 'LOSE' ? 'l' : '';
-  return `<a class="mg ${r}" href="${esc(plink(S.main))}">${face(g.p.champion_id, 40)}<span><b>${s.kill}/<i>${s.death}</i>/${s.assist}</b><small>${f(kda(s))} KDA</small></span><span>${lpTag(lp) || `<b>${g.noted ? newTag() : g.part ? partTag() : ''}${r == 'w' ? X('Win', 'Galibiyet') : r ? X('Loss', 'Mağlubiyet') : g.noted ? X('Finished', 'Bitti') : 'Remake'}</b>`}<small>${Q(g.game_type).replace('/Duo', '')}${g.part ? '' : `, ${ago(g.created_at)}`}</small></span>${ring(s)}</a>`;
+  return `<a class="mg ${r}" href="${esc(plink(S.main))}">${face(g.p.champion_id, 40)}<span><b>${s.kill}/<i>${s.death}</i>/${s.assist}</b><small>${f(kda(s))} KDA</small></span><span>${lpTag(lp) || `<b>${g.noted ? newTag() : ''}${r == 'w' ? X('Win', 'Galibiyet') : r ? X('Loss', 'Mağlubiyet') : g.noted ? X('Finished', 'Bitti') : 'Remake'}</b>`}<small>${Q(g.game_type).replace('/Duo', '')}, ${ago(g.created_at)}</small></span>${ring(s)}</a>`;
 };
 
 // ---------- home with an account ----------
@@ -357,7 +355,7 @@ const inLane = g => !laneF || (POS[g.p.position] == laneF && !/ARAM|ARENA/.test(
 /** Teammates seen in at least two of these games. Opens every game once, so it only runs when asked. */
 async function duos(who, G, step) {
   const seen = new Map(),
-    q = counted(G).filter(g => !g.part),
+    q = counted(G),
     todo = [...q];
   let done = 0;
   const work = async () => {

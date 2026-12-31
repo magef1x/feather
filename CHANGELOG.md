@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.17.1
+
+- Olymps is removed. Player profiles come from OP.GG again, or from Riot with your own key
+
 ## 2.17.0
 
 - Click a champion under Most played on a profile to see only its games, with its win rate, KDA and trends

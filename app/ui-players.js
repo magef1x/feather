@@ -262,24 +262,7 @@ const gameSum = L => {
   }
   return a;
 };
-const playable = D => {
-  const mine = S.log.filter(o => o.who == ownKey({ name: D.game_name || '', tag: D.tagline || '' }));
-  return (D.games || [])
-    .map(g => {
-      const p = g.participants?.[0];
-      // Olymps names a champion where OP.GG gives its number
-      return {
-        ...g,
-        p: g.part ? { ...p, champion_id: +Object.keys(M.champs).find(k => M.champs[k].i.toLowerCase() == p.champ.toLowerCase()) } : p,
-      };
-    })
-    .filter(g => {
-      const s = g.p?.stats;
-      if (!g.part) return s;
-      // A game Feather noted itself says more
-      return g.p.champion_id && !mine.some(o => o.champ == g.p.champion_id && o.k == s.kill && o.d == s.death && o.a == s.assist);
-    });
-};
+const playable = D => (D.games || []).map(g => ({ ...g, p: g.participants?.[0] })).filter(g => g.p?.stats);
 async function myDay() {
   const box = $('#mine'),
     me = S.main;
@@ -296,8 +279,6 @@ async function myDay() {
   }
 }
 
-const partTag = () =>
-  `<em class="new" title="${X('OP.GG does not have this game yet. Olymps does, without its time and items', 'OP.GG’de bu maç henüz yok. Olymps’ta var, ama saati ve eşyaları yazmıyor')}">Olymps</em>`;
 const multi = s => {
   const n = { 3: 'Triple', 4: 'Quadra', 5: 'Penta' }[s.largest_multi_kill];
   return n ? ` <em class="mk">${n}</em>` : '';
@@ -310,16 +291,14 @@ function gameRow(g, lp) {
     mn = g.game_length_second / 60,
     cs = (s.minion_kill || 0) + (s.neutral_minion_kill || 0),
     it = (g.p.items || []).filter(x => x && M.items[x]).slice(0, 7);
-  const fixed = g.noted || g.part;
-  return `<${fixed ? 'div' : 'button'} class="game ${win ? 'w' : los ? 'l' : ''}" style="--c:var(--${win ? 'good' : los ? 'bad' : 'm'})" ${fixed ? '' : `data-gid="${esc(g.id)}" data-at="${esc(g.created_at)}" aria-expanded="false"`}><span>${g.noted ? newTag() : g.part ? partTag() : lpTag(lp)}${Q(g.game_type)}<small>${g.part ? '' : ago(g.created_at)}</small></span>${face(g.p.champion_id, 48)}${kit(g.p)}<span><b>${s.kill}/${s.death}/${s.assist}</b><small>${f(kda(s), 2)} KDA</small></span><span class="cs">${f(cs / mn)} ${X('CS/min', 'CS/dk')}<small>${teamKills(g) ? pc(((s.kill + s.assist) / teamKills(g)) * 100, 0) : '–'} KP</small></span><span class="its">${it.map(x => item(x, 30)).join('')}${'<i></i>'.repeat(Math.max(0, 6 - it.length))}${multi(s)}</span>${ring(s)}<span style="text-align:right"><span class="${win ? 'g' : los ? 'b' : 'm'}">${win ? X('Win', 'Galibiyet') : los ? X('Loss', 'Mağlubiyet') : g.noted ? X('Finished', 'Bitti') : 'Remake'}</span><small>${g.part ? `${mn} ${X('min', 'dk')}` : `${Math.floor(mn)}:${String(Math.round(g.game_length_second % 60)).padStart(2, '0')}`}</small></span></${fixed ? 'div' : 'button'}>`;
+  return `<${g.noted ? 'div' : 'button'} class="game ${win ? 'w' : los ? 'l' : ''}" style="--c:var(--${win ? 'good' : los ? 'bad' : 'm'})" ${g.noted ? '' : `data-gid="${esc(g.id)}" data-at="${esc(g.created_at)}" aria-expanded="false"`}><span>${g.noted ? newTag() : lpTag(lp)}${Q(g.game_type)}<small>${ago(g.created_at)}</small></span>${face(g.p.champion_id, 48)}${kit(g.p)}<span><b>${s.kill}/${s.death}/${s.assist}</b><small>${f(kda(s), 2)} KDA</small></span><span class="cs">${f(cs / mn)} ${X('CS/min', 'CS/dk')}<small>${teamKills(g) ? pc(((s.kill + s.assist) / teamKills(g)) * 100, 0) : '–'} KP</small></span><span class="its">${it.map(x => item(x, 30)).join('')}${'<i></i>'.repeat(Math.max(0, 6 - it.length))}${multi(s)}</span>${ring(s)}<span style="text-align:right"><span class="${win ? 'g' : los ? 'b' : 'm'}">${win ? X('Win', 'Galibiyet') : los ? X('Loss', 'Mağlubiyet') : g.noted ? X('Finished', 'Bitti') : 'Remake'}</span><small>${Math.floor(mn)}:${String(Math.round(g.game_length_second % 60)).padStart(2, '0')}</small></span></${g.noted ? 'div' : 'button'}>`;
 }
 /** What Refresh found. New games appear only after OP.GG has them, which can take hours */
 const newest = new Map();
 function refreshNote(who, D, all, asked) {
   const before = newest.get(pk(who)) || 0,
     times = all.map(g => +new Date(g.created_at)),
-    last = Math.max(0, ...times),
-    dated = Math.max(0, ...all.filter(g => !g.part).map(g => +new Date(g.created_at)));
+    last = Math.max(0, ...times);
   if (last) newest.set(pk(who), last);
   if (!asked) return '';
   if (D.riot == 'riot key')
@@ -331,7 +310,7 @@ function refreshNote(who, D, all, asked) {
     : last
       ? D.riot == 'ok'
         ? X('Up to date', 'Güncel')
-        : X(`No newer games yet. Latest: ${ago(dated)}`, `Henüz daha yeni maç yok. Son maç: ${ago(dated)}`)
+        : X(`No newer games on OP.GG yet. Latest: ${ago(last)}`, `OP.GG’de henüz daha yeni maç yok. Son maç: ${ago(last)}`)
       : X('No recent games on OP.GG', 'OP.GG’de yakın zamanda maç yok');
 }
 async function playerView(my, region, name, tag, fresh) {
@@ -409,7 +388,7 @@ async function playerView(my, region, name, tag, fresh) {
          )}<button class="btn" style="width:100%;margin-top:12px" data-usepool="${C.slice(0, 8).map(c => c.id)}">${X('Use these as my pool', 'Bunları havuzuma ekle')}</button></div>`
      : ''
  }</div>
- <div><div class="panel lpp">${lpSpans(lpPoints(me, D))}${lpChart(lpPoints(me, D))}</div>${done.length ? `<div class="panel"><div class="row wrap" style="gap:10px 34px"><h2>${part ? X(`${done.length} ${esc(of)} ${done.length == 1 ? 'game' : 'games'}`, `${esc(of)}, ${done.length} maç`) : X(done.length == 1 ? 'Last game' : `Last ${done.length} games`, `Son ${done.length} maç`)}</h2><span><b class="${cl(wp(w, done.length) - 50)}">${pc(wp(w, done.length), 0)}</b> <span class="m">${w} ${X('W', 'G')} ${done.length - w} ${X('L', 'M')}</span></span><span><b>${f(kda(sum), 2)}</b> <span class="m">KDA</span></span></div>${statTiles(G, part && all)}${part ? `<p class="note">${G.filter(g => !g.part).length > 2 ? X('These games against all recent games', 'Bu maçlar, tüm son maçlarla karşılaştırılıyor') : X('Trends need three games', 'Karşılaştırma için üç maç gerekir')}</p>` : done.length > 5 ? `<p class="note">${tilesNote()}</p>` : ''}</div>` : ''}
+ <div><div class="panel lpp">${lpSpans(lpPoints(me, D))}${lpChart(lpPoints(me, D))}</div>${done.length ? `<div class="panel"><div class="row wrap" style="gap:10px 34px"><h2>${part ? X(`${done.length} ${esc(of)} ${done.length == 1 ? 'game' : 'games'}`, `${esc(of)}, ${done.length} maç`) : X(done.length == 1 ? 'Last game' : `Last ${done.length} games`, `Son ${done.length} maç`)}</h2><span><b class="${cl(wp(w, done.length) - 50)}">${pc(wp(w, done.length), 0)}</b> <span class="m">${w} ${X('W', 'G')} ${done.length - w} ${X('L', 'M')}</span></span><span><b>${f(kda(sum), 2)}</b> <span class="m">KDA</span></span></div>${statTiles(G, part && all)}${part ? `<p class="note">${done.length > 2 ? X('These games against all recent games', 'Bu maçlar, tüm son maçlarla karşılaştırılıyor') : X('Trends need three games', 'Karşılaştırma için üç maç gerekir')}</p>` : done.length > 5 ? `<p class="note">${tilesNote()}</p>` : ''}</div>` : ''}
  ${champF ? `<p class="cfb"><button class="btn" data-cf="">${X('Show all games', 'Tüm maçları göster')}</button><a class="btn" href="${link(champF.id)}">${X(`${esc(of)} build`, `${esc(of)} dizilimi`)}</a></p>` : ''}
  ${
    (laneF ? [] : noted.filter(inChamp)).map(g => gameRow(g)).join('') +

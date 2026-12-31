@@ -282,6 +282,8 @@ async function start() {
   backend.riotKey(riotKey.read());
   render();
   startNotes();
+  // Left behind by 2.17.0
+  localStorage.removeItem('featherOlymps');
   readLobby();
   if (S.auto)
     checkUpd().then(

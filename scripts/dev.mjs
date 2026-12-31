@@ -13,7 +13,6 @@ const HOSTS = [
   'a1.lolalytics.com',
   'mcp-api.op.gg',
   'op.gg',
-  'olymps.gg',
   'ddragon.leagueoflegends.com',
   'lol.fandom.com',
   'wiki.leagueoflegends.com',

@@ -14,12 +14,11 @@ use tauri_plugin_updater::UpdaterExt;
 use tauri_plugin_window_state::StateFlags;
 
 /// Feather talks to these services and nothing else, whatever the page asks for.
-const HOSTS: [&str; 8] = [
+const HOSTS: [&str; 7] = [
     "lolalytics.com",
     "a1.lolalytics.com",
     "mcp-api.op.gg",
     "op.gg",
-    "olymps.gg",
     "ddragon.leagueoflegends.com",
     "lol.fandom.com",
     "wiki.leagueoflegends.com",
@@ -424,7 +423,6 @@ mod tests {
         let ok = |u| allowed(&Url::parse(u).unwrap());
         assert!(ok("https://lolalytics.com/lol/tierlist/?tier=all"));
         assert!(ok("https://mcp-api.op.gg/mcp"));
-        assert!(ok("https://olymps.gg/summoner/euw/a-b"));
         for bad in [
             "http://lolalytics.com/",
             "https://lolalytics.com.evil.com/",
