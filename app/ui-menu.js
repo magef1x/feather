@@ -17,8 +17,9 @@ const REGION_NAMES = () => ({
   sg: X('Singapore', 'Singapur'),
   me: X('Middle East', 'Orta Doğu'),
 });
-const flag = (r, w = 28) =>
-  r == 'all' ? `<i style="width:${w}px"></i>` : `<img src="/flags/${esc(r)}.png" width="${w}" height="${(w * 3) / 4}" alt="">`;
+// Regions of one country have its flag, the others a small map
+const flagSrc = r => `/flags/${r}.${/^(all|euw|eune|na|lan|las|oce|me)$/.test(r) ? 'svg' : 'png'}`;
+const flag = (r, w = 28) => `<img src="${esc(flagSrc(r))}" width="${w}" height="${(w * 3) / 4}" alt="">`;
 // The region select with the flag of the chosen region in front
 const regSelect = () =>
   `<span class="reg">${flag(S.preg, 24)}<select data-preg aria-label="${X('Region', 'Bölge')}">${regs()}</select></span>`;
@@ -33,6 +34,7 @@ const emblem = (t, w = 28) => {
     .replace('_plus', '');
   return RC[k.toUpperCase()] ? `<img src="/ranks/${k}.png" width="${w}" height="${w}" alt="">` : `<i style="width:${w}px"></i>`;
 };
+const ALL_RANKS = '<svg class="ar" viewBox="0 0 32 32" aria-hidden="true"><path d="m6 12 10-7 10 7M6 19l10-7 10 7M6 26l10-7 10 7"/></svg>';
 const LANE_ICON = {
   top: 'M3 3h14l-4 4H7v6l-4 4z',
   jungle: 'M10 18C9 12 6 8 2 6c1 6 4 10 8 12zm0 0c0-7 2-12 8-15-1 8-3 12-8 15z',
@@ -60,8 +62,11 @@ function markMenu(i) {
 /** What the arrow keys walk through: everything the search left over */
 const inList = () => [...menu.querySelectorAll('[data-mi]:not([hidden])')].map(b => +b.dataset.mi);
 const stepMenu = d => {
-  const L = inList();
-  if (L.length) markMenu(L[(L.indexOf(menuAt) + d + L.length) % L.length]);
+  const L = inList(),
+    to = L.indexOf(menuAt) + d;
+  // Up and down stay in their column of a grid
+  if (Math.abs(d) == 1) markMenu(L[(to + L.length) % L.length] ?? -1);
+  else if (L[to] != null) markMenu(L[to]);
 };
 /** Shows only the champions that fit what is typed, best first. An empty search shows the usual list */
 function findInMenu(q) {
@@ -76,13 +81,14 @@ function findInMenu(q) {
   markMenu(inList()[0] ?? -1);
 }
 function openMenu(s) {
-  const names = isRegion(s) && REGION_NAMES();
+  const names = isRegion(s) && REGION_NAMES(),
+    tiles = names || s.dataset.f == 'tier';
   menuFor = s;
   s.classList.add('open');
   const list = [...s.options]
     .map(
       (o, i) =>
-        `<button role="option" tabindex="-1" data-mi="${i}" ${'more' in o.dataset ? 'hidden' : ''} aria-selected="${o.selected}">${s.dataset.f == 'tier' ? emblem(o.value, 30) : s.dataset.lock ? laneIcon(o.value) : s.dataset.vs && o.value ? face(+o.value, 28) : ''}${names ? `${flag(o.value)}<span>${names[o.value] ?? o.text}</span>${o.value == 'all' ? '' : `<small>${o.value.toUpperCase()}</small>`}` : `<span>${esc(o.text)}</span>${o.dataset.d ? `<small class="${cl(+o.dataset.d)}">${sg(+o.dataset.d)}</small>` : o.dataset.few ? `<small class="m">${o.dataset.few}</small>` : ''}`}</button>`,
+        `<button role="option" tabindex="-1" data-mi="${i}" ${'more' in o.dataset ? 'hidden' : ''} aria-selected="${o.selected}" ${names ? `title="${esc(names[o.value] ?? o.text)}" aria-label="${esc(names[o.value] ?? o.text)}"` : ''}>${s.dataset.f == 'tier' ? (o.value == 'all' ? ALL_RANKS : emblem(o.value, 32)) : s.dataset.lock ? laneIcon(o.value) : s.dataset.vs && o.value ? face(+o.value, 28) : ''}${names ? `${flag(o.value, 34)}<span>${o.value == 'all' ? X('All', 'Hepsi') : o.value.toUpperCase()}</span>` : `<span>${esc(o.text)}</span>${o.dataset.d ? `<small class="${cl(+o.dataset.d)}">${sg(+o.dataset.d)}</small>` : o.dataset.few ? `<small class="m">${o.dataset.few}</small>` : ''}`}</button>`,
     )
     .join('');
   const find = 'vs' in s.dataset;
@@ -90,8 +96,9 @@ function openMenu(s) {
     ? `<input type="search" autocomplete="off" spellcheck="false" placeholder="${X('Search a champion', 'Şampiyon ara')}" aria-label="${X('Search a champion', 'Şampiyon ara')}"><div class="ml">${list}</div><p class="none m" hidden>${X('No such champion', 'Böyle bir şampiyon yok')}</p>`
     : list;
   menu.classList.toggle('find', find);
+  menu.classList.toggle('grid', !!tiles);
   menu.hidden = false;
-  menu.style.minWidth = Math.max(s.offsetWidth, names ? 290 : s.dataset.vs ? 240 : s.dataset.f == 'tier' ? 200 : 130) + 'px';
+  menu.style.minWidth = (tiles ? 0 : Math.max(s.offsetWidth, s.dataset.vs ? 240 : 130)) + 'px';
   const r = s.getBoundingClientRect(),
     down = innerHeight - r.bottom - 14,
     up = r.top - 14,
@@ -151,8 +158,10 @@ addEventListener(
     if (typing && !['ArrowDown', 'ArrowUp', 'Enter', 'Escape'].includes(e.key)) return e.stopPropagation();
     e.preventDefault();
     e.stopPropagation();
-    if (e.key == 'ArrowDown') stepMenu(1);
-    else if (e.key == 'ArrowUp') stepMenu(-1);
+    const row = menu.classList.contains('grid') ? 4 : 1;
+    if (e.key == 'ArrowDown') stepMenu(row);
+    else if (e.key == 'ArrowUp') stepMenu(-row);
+    else if (e.key == 'ArrowRight' || e.key == 'ArrowLeft') row > 1 && stepMenu(e.key == 'ArrowRight' ? 1 : -1);
     else if (e.key == 'Enter' || e.key == ' ') inList().includes(menuAt) && chooseMenu(menuAt);
     else if (e.key == 'Escape') closeMenu();
     else if (e.key.length == 1) {

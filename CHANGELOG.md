@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.18.0
+
+- Rank and region open as a small grid instead of a long list
+- Regions of several countries have a small map instead of a flag
+- The region filter also has LAN, LAS, JP, OCE, SG, TW and RU
+- New installs start in the smallest size. If you already use Feather, your size stays as it is and can be changed in Settings
+- Home: no more empty space under the leaderboard when you have looked up several players
+
 ## 2.17.2
 
 - Fixed: with a region chosen in the filter, every matchup said there are no games, and builds against an opponent were missing in the draft. Matchups now always count games from all regions

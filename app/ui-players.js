@@ -444,7 +444,7 @@ app.addEventListener('change', e => {
   if ('preg' in e.target.dataset) {
     S.preg = e.target.value;
     const g = e.target.previousElementSibling;
-    if (g?.matches('img')) g.src = `/flags/${S.preg}.png`;
+    if (g?.matches('img')) g.src = flagSrc(S.preg);
     save();
     $('#hq') ? $('#hq').focus() : render();
   }

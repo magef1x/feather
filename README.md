@@ -120,6 +120,6 @@ Updates are signed with the `TAURI_SIGNING_PRIVATE_KEY` repository secret.
 
 ## Legal
 
-The code is under the [MIT License](LICENSE). It does not cover data from Lolalytics, OP.GG, Leaguepedia or the wiki, or Riot Games artwork, including the artwork in the screenshots, the rank emblems in `app/ranks` and the league logos in `app/leagues`. The flags in `app/flags` come from [flag-icons](https://github.com/lipis/flag-icons) (MIT).
+The code is under the [MIT License](LICENSE). It does not cover data from Lolalytics, OP.GG, Leaguepedia or the wiki, or Riot Games artwork, including the artwork in the screenshots, the rank emblems in `app/ranks` and the league logos in `app/leagues`. The flags in `app/flags` come from [flag-icons](https://github.com/lipis/flag-icons) (MIT), and the region maps next to them are drawn from [Natural Earth](https://www.naturalearthdata.com) (public domain).
 
 Feather is not affiliated with or endorsed by Lolalytics, OP.GG, Leaguepedia or Riot Games. League of Legends and Riot Games are trademarks or registered trademarks of Riot Games, Inc.

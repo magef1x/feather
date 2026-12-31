@@ -3929,3 +3929,54 @@ button.pl.on {
 #menu .none {
   padding: 10px;
 }
+
+/* Rank and region open as tiles */
+#menu.grid {
+  display: grid;
+  grid-template-columns: repeat(4, 78px);
+  gap: 2px;
+}
+#menu.grid[hidden] {
+  display: none;
+}
+#menu.grid button {
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 7px 2px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+}
+#menu.grid [aria-selected='true'] {
+  color: var(--good);
+}
+.ar {
+  width: 32px;
+  height: 32px;
+  fill: none;
+  stroke: var(--m);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+img[src*='flags'][src$='svg'] {
+  border-radius: 0 !important;
+}
+
+/* Both columns of the home page end at the same height */
+.dash > div:first-child {
+  display: flex;
+  flex-direction: column;
+}
+.dash .two {
+  flex: 1;
+}
+#lbx {
+  display: flex;
+  flex-direction: column;
+}
+#lbx .lb {
+  flex: 1 0 auto;
+}

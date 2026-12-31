@@ -20,24 +20,26 @@ function setLang() {
   LN = TR
     ? { top: 'Üst', jungle: 'Orman', middle: 'Orta', bottom: 'Alt', support: 'Destek' }
     : { top: 'Top', jungle: 'Jungle', middle: 'Mid', bottom: 'Bot', support: 'Support' };
+  // From the top down, a rank and everything above it side by side
   TIER = {
     all: X('All ranks', 'Tüm ligler'),
-    iron: 'Iron',
-    bronze: 'Bronze',
-    silver: 'Silver',
-    gold: 'Gold',
-    gold_plus: 'Gold+',
-    platinum: 'Platinum',
-    platinum_plus: 'Platinum+',
-    emerald: 'Emerald',
-    emerald_plus: 'Emerald+',
+    challenger: 'Challenger',
+    grandmaster_plus: 'Grandmaster+',
+    master_plus: 'Master+',
     diamond: 'Diamond',
     diamond_plus: 'Diamond+',
-    master_plus: 'Master+',
-    grandmaster_plus: 'Grandmaster+',
-    challenger: 'Challenger',
+    emerald: 'Emerald',
+    emerald_plus: 'Emerald+',
+    platinum: 'Platinum',
+    platinum_plus: 'Platinum+',
+    gold: 'Gold',
+    gold_plus: 'Gold+',
+    silver: 'Silver',
+    bronze: 'Bronze',
+    iron: 'Iron',
   };
-  REG = { all: X('All regions', 'Tüm bölgeler'), tr: 'TR', euw: 'EUW', eune: 'EUNE', na: 'NA', kr: 'KR', br: 'BR', vn: 'VN' };
+  REG = { all: X('All regions', 'Tüm bölgeler') };
+  for (const r of 'euw eune tr na br lan las kr jp oce sg tw vn ru'.split(' ')) REG[r] = r.toUpperCase();
   MODE = { pick: X('Popular', 'Popüler'), win: X('Best win rate', 'Kazandıran') };
   MOD = {
     5008: ['AdaptiveForce', X('Adaptive force', 'Uyarlanabilir güç')],
@@ -107,7 +109,7 @@ const S = Object.assign(
     fx: false,
     top: false,
     key: 'F9',
-    size: 1,
+    size: 0.85,
     main: null,
     lp: {},
     winter: 'off',

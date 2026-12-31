@@ -205,7 +205,9 @@ function dashboard(me, D) {
     d = lpDay(lp, today),
     h = Math.floor(a.sec / 3600),
     mi = Math.round((a.sec % 3600) / 60),
-    others = [...S.favs, ...S.recent.filter(x => !S.favs.some(y => pk(y) == pk(x)))].filter(x => pk(x) != pk(me)).slice(0, 5);
+    others = [...S.favs, ...S.recent.filter(x => !S.favs.some(y => pk(y) == pk(x)))]
+      .filter(x => pk(x) != pk(me))
+      .slice(0, Math.max(3, Math.min(5, S.favs.length)));
   return `<div class="dash"><div>
  <div class="panel ban">${C[0] ? `<div class="bart">${art(C[0].id, 'splash')}</div>` : ''}<div class="bh"><a href="${esc(plink(me))}"><span class="pic">${icon(me.icon, 78)}<em>${D.level ?? ''}</em></span></a><div><h1><a href="${esc(plink(me))}">${esc(me.name)}</a><span class="m">#${esc(me.tag)}</span></h1><p>${flag(me.region, 20)} ${me.region.toUpperCase()}${D.ladder_rank?.rank ? `, ${X('ladder', 'sıralama')} #${kn(D.ladder_rank.rank)}` : ''}</p></div>
  <div class="tdy">${a.n ? `<div><b class="${cl(a.w * 2 - a.n)}">${a.w}${X('W', 'G')} ${a.n - a.w}${X('L', 'M')}</b><small>${X('today', 'bugün')}</small></div>${d ? `<div><b class="${cl(d)}">${sg(d, 0)} LP</b><small>${X('today', 'bugün')}</small></div>` : ''}<div><b>${(h ? h + X('h ', 'sa ') : '') + mi + X('m', 'dk')}</b><small>${X('played', 'oynandı')}</small></div>` : `<div><small>${X('No games today yet', 'Bugün henüz maç yok')}</small></div>`}</div></div>
