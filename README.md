@@ -50,14 +50,18 @@ The big number is an estimated edge over an average pick, in percentage points:
 
 |                                     | Solo Q                                   | Competitive                                     |
 | ----------------------------------- | ---------------------------------------- | ----------------------------------------------- |
-| Lane opponent                       | Counts double (change it in Settings)    | Counts like any other enemy                     |
+| Lane opponent                       | Like the others (change it in Settings)  | Counts like any other enemy                     |
 | Team synergy                        | Used                                     | Used                                            |
-| Bans                                | Own field, excluded                      | Own field, excluded, and bans are suggested too |
+| Bans                                | Excluded, and they move the numbers      | The same, and bans are suggested too            |
 | Played earlier, for Fearless series | Not used                                 | Own field, excluded. Next game fills it for you |
 | Team damage split                   | Shown, with a warning if it is one-sided | Shown, with a warning if it is one-sided        |
 | Default data                        | Emerald+, current patch                  | Master+, last 30 days                           |
 
-Matchups with few games are pulled toward zero. The parts are simply added together, so use the number to rank picks and not as a predicted win rate. In Competitive, up to 3 points come from how often professional teams picked the champion in that lane in recent games, and a champion no team picked loses 3. The rest is high-rank solo queue data.
+Matchups with few games are pulled toward zero. The parts are simply added together.
+
+**Does it work?** Tested in December 2026 on 1,662 finished ranked games from Emerald to Master that the numbers were not made from. The team with the better score won 58% of them, and one point was worth about 1.2 percentage points of win rate. Draft decides some games, most are decided by playing. The same test removed two hand-picked numbers that did not help: counting the lane opponent double, and a bonus for filling a gap such as a frontline.
+
+The number is about the average player. In Competitive, up to 3 points come from how often professional teams picked the champion in that lane in recent games, and a champion no team picked loses 3. The rest is high-rank solo queue data.
 
 Champions in fewer than one game in 200 carry a warning, because a handful of dedicated players lift their win rate. Professional picks do not get one.
 

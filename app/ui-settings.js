@@ -32,10 +32,10 @@ function settingsView() {
    ]),
  )}
  ${line(
-   'weight',
+   'opp',
    X('Lane opponent weight', 'Koridor rakibinin ağırlığı'),
-   X('How much your own matchup matters in Solo Q', 'Solo Q’da kendi eşleşmen ne kadar önemli olsun'),
-   o('weight', [
+   X('For Solo Q. The same as the others predicted real games best', 'Solo Q için. Gerçek maçları en iyi, diğerleriyle eşit sayınca bildi'),
+   o('opp', [
      [1, X('Same as others', 'Diğerleriyle eşit')],
      [1.5, TR ? '1,5×' : '1.5×'],
      [2, '2×'],
@@ -141,7 +141,7 @@ async function doUpdate() {
 app.addEventListener('change', async e => {
   const k = e.target.dataset.s;
   if (!k) return;
-  S[k] = e.target.type == 'checkbox' ? e.target.checked : k == 'weight' || k == 'size' ? +e.target.value : e.target.value;
+  S[k] = e.target.type == 'checkbox' ? e.target.checked : k == 'opp' || k == 'size' ? +e.target.value : e.target.value;
   save();
   document.body.classList.toggle('lite', !S.fx);
   winter();

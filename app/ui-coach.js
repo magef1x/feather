@@ -13,9 +13,10 @@ const mostly = (list, span, sign) =>
  * cur, mine, foes and options are { id, time, damage }: the selected pick, teammates, enemies and the other top picks.
  * record is your own { play, win } on the pick, if any.
  * rare is the pick rate of a rarely played pick, otherwise false.
+ * plan is what the pick brings alone and with the team, see planOf.
  * versus is how the selected pick does against each enemy: { id, d }.
  */
-function coachNotes({ rare, record, cur, mine, foes, options, versus }) {
+function coachNotes({ plan, rare, record, cur, mine, foes, options, versus }) {
   const out = [],
     note = (head, text, warn) => out.push({ head, text, warn }),
     ours = teamLength([cur, ...mine].map(x => x.time)),
@@ -37,6 +38,38 @@ function coachNotes({ rare, record, cur, mine, foes, options, versus }) {
         `Bu sezon ${nm(cur.id)} ile ${record.play} maçta ${pc(ownRate(record), 0)}`,
       ),
     );
+  if (plan?.known) {
+    const { before, alone, team, partners, best } = plan;
+    if (before <= -4 && best)
+      note(
+        X('Your team starts behind', 'Takımın geride başlıyor'),
+        best.id == cur.id
+          ? X(
+              `${sg(before)} without you. ${nm(cur.id)} does the most here without help: ${sg(alone)}`,
+              `Sen hariç ${sg(before)}. Yardım almadan en çok iş yapan pick bu: ${nm(cur.id)} ${sg(alone)}`,
+            )
+          : X(
+              `${sg(before)} without you. For a pick that wins on its own: ${nm(best.id)} ${sg(best.v)}`,
+              `Sen hariç ${sg(before)}. Tek başına iş görecek pick arıyorsan: ${nm(best.id)} ${sg(best.v)}`,
+            ),
+      );
+    else if (team >= 2 && team >= alone && partners.length)
+      note(
+        X('A pick for the team', 'Takıma çalışan pick'),
+        X(
+          `${sg(team)} of it comes from ${joinNames(partners.map(x => x.id))}. Play around them`,
+          `Bunun ${sg(team)} puanı ${joinNames(partners.map(x => x.id))} ile uyumdan. Onlarla birlikte oyna`,
+        ),
+      );
+    else if (alone >= 3 && team < 0.5)
+      note(
+        X('Works on its own', 'Tek başına iş görür'),
+        X(
+          `${sg(alone)} without help from your team, which adds ${sg(team)}`,
+          `Takım yardımı olmadan ${sg(alone)}, takımın kattığı ${sg(team)}`,
+        ),
+      );
+  }
   if (ours && theirs) {
     const edge = ours.map((v, i) => v - theirs[i]),
       d = edge[2] - edge[0];

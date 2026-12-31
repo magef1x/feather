@@ -32,7 +32,8 @@ function needs(ids) {
   ];
 }
 const pdata = { tier: {}, base: new Map(), team: new Map() };
-const shrink = x => (x ? (x[3] * x[5]) / (x[5] + 500) : 0);
+// Matchups with few games are pulled toward zero. 250 did better than 500 on finished games (see README)
+const shrink = x => (x ? (x[3] * x[5]) / (x[5] + 250) : 0);
 
 /** Best champions for a team given both drafts: lane strength, matchups, synergy, and filling a gap. */
 function suggest(me, opp) {
@@ -61,7 +62,7 @@ function suggest(me, opp) {
         team = me.reduce((a, e) => a + shrink(pdata.team.get(e)?.[l]?.get(r.id)), 0),
         fills = gaps.filter(k => ({ front: isTank, engage: hasEngage, ap: isAP, ad: id => !isAP(id) })[k](r.id)),
         bans = banEffect(r.id, l, crowd, gone, foe, 1),
-        sc = r.wr - pdata.tier[l].avg + foes + team + bans.d + fills.length * 1.5 + proPoints(pdata.pro, l, r.id);
+        sc = r.wr - pdata.tier[l].avg + foes + team + bans.d + proPoints(pdata.pro, l, r.id);
       if (!(best.get(r.id)?.sc >= sc))
         best.set(r.id, { id: r.id, lane: l, sc, foes, team, bans, fills, rare: isRare(r, l, pdata.pro) && r.pr });
     }
@@ -198,7 +199,7 @@ async function practiceView(my) {
           .join('');
     if ($('#ps .psl')) $('#ps .psl').scrollTop = top;
     $('#pu').innerHTML =
-      `${p.used.length ? `<div class="foe bans" style="margin-top:10px;min-height:0"><span class="m">${X('Used earlier', 'Önceden kullanılan')}</span>${p.used.map(id => face(id, 30)).join('')}</div>` : ''}<p class="m" style="font-size:13px;margin-top:14px">${X('Scores add lane strength, matchups, synergy, bans, filling a gap and how often pros pick it. Frontline and engage come from champion roles, so treat them as a hint.', 'Puan; koridor gücü, eşleşme, takım uyumu, banlar, eksik kapatma ve proların seçme sıklığının toplamı. Ön hat ve savaş başlatma şampiyon rollerine göre, ipucu olarak bak.')}</p>`;
+      `${p.used.length ? `<div class="foe bans" style="margin-top:10px;min-height:0"><span class="m">${X('Used earlier', 'Önceden kullanılan')}</span>${p.used.map(id => face(id, 30)).join('')}</div>` : ''}<p class="m" style="font-size:13px;margin-top:14px">${X('Scores add lane strength, matchups, synergy, bans and how often pros pick it. Frontline and engage come from champion roles, so treat them as a hint.', 'Puan; koridor gücü, eşleşme, takım uyumu, banlar ve proların seçme sıklığının toplamı. Ön hat ve savaş başlatma şampiyon rollerine göre, ipucu olarak bak.')}</p>`;
   };
   paint();
   $('#pq').disabled = !now;

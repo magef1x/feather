@@ -104,7 +104,7 @@ const S = Object.assign(
     preg: 'euw',
     recent: [],
     favs: [],
-    weight: 2,
+    opp: 1,
     auto: true,
     fx: false,
     top: false,

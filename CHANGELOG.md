@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.22.0
+
+- The scores were tested on 1,662 finished ranked games. The better draft won 58% of them, and one point was worth about 1.2 percentage points
+- Because of that test: the lane opponent no longer counts double, the simulator no longer gives a bonus for filling a gap, and matchups with few games count a little more. The lane weight can still be changed in Settings
+- New notes in a draft: when your team starts behind, which pick does the most on its own, and when a pick lives from its teammates, which ones to play around
+
 ## 2.21.3
 
 - Simulator: bans, picks from earlier games and a team's own picks change the scores there as well, the same way as in Solo Q and Competitive

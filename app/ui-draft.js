@@ -120,7 +120,7 @@ function banEffect(id, lane, crowd, gone, foes, weight) {
         const met = x[5] / games,
           usual = l == lane && crowd.n.has(b) ? crowd.n.get(b) / crowd.all : met,
           share = Math.min(0.5, Math.max(0, 2 * met - usual)),
-          edge = (x[3] * x[5]) / (x[5] + 500);
+          edge = shrink(x);
         by.set(b, (by.get(b) || 0) + ((share * edge) / (1 - share)) * open * (l == lane ? weight : 1));
       }
   const all = [...by].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
@@ -217,7 +217,7 @@ async function draftView(my) {
       const x = s.extra[i][l]?.get(cid),
         p = s.P[i][l];
       if (!x || !(p > 0)) continue;
-      v += (p * x[3] * x[5]) / (x[5] + 500);
+      v += p * shrink(x);
       w += p;
       if (p > bp) {
         bp = p;
@@ -264,7 +264,35 @@ async function draftView(my) {
   // Matchups of the champions the enemy cannot pick any more: id to { lane they play: their numbers against this lane }
   const gone = new Map();
   const crowd = crowdOf(t.data.rows),
-    banPoints = id => banEffect(id, lane, crowd, gone, en.P, comp ? 1 : S.weight);
+    banPoints = id => banEffect(id, lane, crowd, gone, en.P, comp ? 1 : S.opp);
+  /**
+   * How the two teams stand without the pick, what the selected pick brings alone and with whom, and the pick that does the
+   * most without help. All in the same points as the suggestions.
+   */
+  const planOf = (L, cur) => {
+    const lead = L => (L ? L.data.header.wr - L.data.header.avgWr : 0),
+      laneOf = (s, i) => LS.reduce((a, l) => (s.P[i][l] > s.P[i][a] ? l : a), LS[0]),
+      ours = al.base.reduce((a, b) => a + lead(b?.data && b), 0),
+      theirs = en.base.reduce((a, b) => a + lead(b?.data && b), 0),
+      fights = al.base.reduce(
+        (a, b, i) => a + en.ids.reduce((q, e, k) => q + shrink(b?.data?.enemy[laneOf(en, k)]?.find(x => x[0] == e)), 0),
+        0,
+      ),
+      alone = r => r.sc - t.data.avg - r.sa,
+      best = L.filter(r => !r.rare).sort((a, b) => alone(b) - alone(a))[0];
+    return {
+      known: al.ids.length >= 3 && en.ids.length >= 3,
+      before: ours - theirs + fights,
+      alone: alone(cur),
+      team: cur.sa,
+      partners: al.ids
+        .map((id, i) => ({ id, d: cur.a[i]?.d ?? 0 }))
+        .sort((a, b) => b.d - a.d)
+        .slice(0, 2)
+        .filter(x => x.d > 0.5),
+      best: best && { id: best.id, v: alone(best) },
+    };
+  };
   const paint = () => {
     if (my != seq || !$('#pk')) return;
     const any = en.ids.length + al.ids.length + gone.size;
@@ -275,8 +303,8 @@ async function draftView(my) {
       .map(r => {
         const v = en.ids.map((_, i) => rate(en, i, r.id)),
           a = al.ids.map((_, i) => rate(al, i, r.id));
-        // In Solo Q the lane opponent gets extra weight (Settings), scaled by how sure we are of their lane
-        const se = v.reduce((q, x, i) => q + (x ? x.d * (comp ? 1 : 1 + (S.weight - 1) * en.P[i][lane]) : 0), 0),
+        // The lane opponent counts like the others unless Settings say otherwise, scaled by how sure we are of their lane
+        const se = v.reduce((q, x, i) => q + (x ? x.d * (comp ? 1 : 1 + (S.opp - 1) * en.P[i][lane]) : 0), 0),
           sa = a.reduce((q, x) => q + (x ? x.d : 0), 0);
         const pr = proPoints(P, lane, r.id);
         const bp = banPoints(r.id);
@@ -350,7 +378,7 @@ async function draftView(my) {
                 : al.ids.length
                   ? `<span>${why(r)}</span>`
                   : `<span>${pc(r.wr)} ${X('win rate overall', 'genel kazanma')}</span>`;
-    const about = `<p class="m" style="margin:12px 0 0;font-size:13px">${!any ? (P ? X('Ordered by how often pros pick them in this lane.', 'Proların bu koridorda ne sıklıkla seçtiğine göre dizili.') : X('Numbers are win rates, ordered by tier.', 'Sayılar kazanma oranı, sıra tier’a göre.')) : comp ? X('The number adds up strength, matchups and synergy from high-rank solo queue, plus up to 3 points for how often pros pick it.', 'Sayı; yüksek lig solo Q’daki güç, eşleşme ve uyumun toplamı, artı proların seçme sıklığına göre en fazla 3 puan.') : X('The number is your estimated edge over an average pick.', 'Sayı, ortalama bir picke göre tahmini avantajın.') + (S.weight > 1 ? X(` Your lane opponent counts ${S.weight}×.`, ` Koridor rakibin ${f(S.weight, S.weight % 1 ? 1 : 0)} kat sayılır.`) : '')}${S.bans.length ? X(' Banned counters raise a pick, banned easy opponents lower it.', ' Counter’ı banlanan pick yükselir, rahat rakibi banlanan düşer.') : ''} ${X('Press 1–5 to choose a card.', '1–5 tuşlarıyla kart seçebilirsin.')}</p>`;
+    const about = `<p class="m" style="margin:12px 0 0;font-size:13px">${!any ? (P ? X('Ordered by how often pros pick them in this lane.', 'Proların bu koridorda ne sıklıkla seçtiğine göre dizili.') : X('Numbers are win rates, ordered by tier.', 'Sayılar kazanma oranı, sıra tier’a göre.')) : comp ? X('The number adds up strength, matchups and synergy from high-rank solo queue, plus up to 3 points for how often pros pick it.', 'Sayı; yüksek lig solo Q’daki güç, eşleşme ve uyumun toplamı, artı proların seçme sıklığına göre en fazla 3 puan.') : X('The number is your estimated edge over an average pick.', 'Sayı, ortalama bir picke göre tahmini avantajın.') + (S.opp > 1 ? X(` Your lane opponent counts ${S.opp}×.`, ` Koridor rakibin ${f(S.opp, S.opp % 1 ? 1 : 0)} kat sayılır.`) : '')}${S.bans.length ? X(' Banned counters raise a pick, banned easy opponents lower it.', ' Counter’ı banlanan pick yükselir, rahat rakibi banlanan düşer.') : ''} ${X('Press 1–5 to choose a card.', '1–5 tuşlarıyla kart seçebilirsin.')}</p>`;
     const html =
       (L.length
         ? `${comp ? `<b class="pickt">${X('Good picks', 'İyi pickler')}</b>` : ''}<div class="cards">${L.slice(0, 5)
@@ -396,6 +424,7 @@ async function draftView(my) {
           (settled
             ? coachPanel(
                 coachNotes({
+                  plan: planOf(L, cur),
                   rare: cur.rare,
                   record: cur.mine,
                   cur: me,
