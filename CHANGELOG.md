@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.22.2
+
+- Every hint that opens under the mouse now has Feather's own look instead of the box Windows draws. In a draft, points against each enemy and with each teammate line up in green and red
+
 ## 2.22.1
 
 - Competitive and the simulator no longer add or take up to 3 points for how often pros pick a champion. Over 5,044 professional games it said nothing about who won. Champions pros play in a lane now come first in the lists instead, and the numbers stay honest

@@ -4362,3 +4362,43 @@ body:has(.tbox.full) {
   margin: 10px 0 0;
   font-size: 13px;
 }
+
+/* Plain hints in the same box as items and runes */
+#tip.txt {
+  width: max-content;
+  max-width: 290px;
+  padding: 9px 13px 10px;
+  border-radius: 11px;
+  font-size: 13px;
+  line-height: 18px;
+}
+#tip.txt p {
+  margin-top: 0;
+}
+#tip.txt .th {
+  margin-bottom: 4px;
+}
+#tip.txt .th b {
+  font-size: 15px;
+}
+#tip.txt .tr {
+  display: flex;
+  justify-content: space-between;
+  gap: 28px;
+  color: #cbc7d6;
+}
+#tip.txt .tl {
+  margin-top: 6px;
+  color: var(--m);
+  font-size: 12px;
+}
+#tip.txt .tl:first-child {
+  margin-top: 0;
+}
+#tip.txt .tr + p {
+  margin-top: 6px;
+}
+#tip.txt .tw b {
+  display: block;
+  color: var(--mix);
+}
