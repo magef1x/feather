@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.21.3
+
+- Simulator: bans, picks from earlier games and a team's own picks change the scores there as well, the same way as in Solo Q and Competitive
+
 ## 2.21.2
 
 - Solo Q has a field for bans again. Banned champions leave the suggestions

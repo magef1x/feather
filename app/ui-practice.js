@@ -45,24 +45,32 @@ function suggest(me, opp) {
       ),
     mine = lanes(me),
     gaps = (needs(me) || []).filter(n => !n.ok).map(n => n.k),
+    foe = lanes(opp),
     out = pracTaken(),
+    // Nobody on the other side can pick these any more: bans, earlier games and this team's own picks
+    off = [...out].filter(id => !opp.includes(id) && pdata.base.has(id)),
     best = new Map();
   for (const l of LS) {
     const open = 1 - mine.reduce((a, p) => a + p[l], 0);
     if (open < 0.5 || !pdata.tier[l]) continue;
+    const crowd = crowdOf(pdata.tier[l].rows),
+      gone = new Map(off.map(id => [id, { [pdata.base.get(id).lane]: pdata.base.get(id).enemy[l] }]));
     for (const r of pdata.tier[l].rows) {
       if (r.share < 5 || out.has(r.id) || !M.champs[r.id]) continue;
       const foes = opp.reduce((a, e) => a - shrink(pdata.base.get(e)?.enemy[l]?.get(r.id)), 0),
         team = me.reduce((a, e) => a + shrink(pdata.team.get(e)?.[l]?.get(r.id)), 0),
         fills = gaps.filter(k => ({ front: isTank, engage: hasEngage, ap: isAP, ad: id => !isAP(id) })[k](r.id)),
-        sc = r.wr - pdata.tier[l].avg + foes + team + fills.length * 1.5 + proPoints(pdata.pro, l, r.id);
-      if (!(best.get(r.id)?.sc >= sc)) best.set(r.id, { id: r.id, lane: l, sc, foes, team, fills, rare: isRare(r, l, pdata.pro) && r.pr });
+        bans = banEffect(r.id, l, crowd, gone, foe, 1),
+        sc = r.wr - pdata.tier[l].avg + foes + team + bans.d + fills.length * 1.5 + proPoints(pdata.pro, l, r.id);
+      if (!(best.get(r.id)?.sc >= sc))
+        best.set(r.id, { id: r.id, lane: l, sc, foes, team, bans, fills, rare: isRare(r, l, pdata.pro) && r.pr });
     }
   }
   return [...best.values()].sort((a, b) => b.sc - a.sc);
 }
 async function pracLoad(my, paint) {
   const ids = ORDER.map((o, i) => (o.ban ? 0 : prac().steps[i])).filter(x => x > 0),
+    off = [...pracTaken()].filter(id => !ids.includes(id)).slice(0, 30),
     map = o => Object.fromEntries(LS.map(l => [l, new Map((o[l] || []).filter(x => x[5] >= 50).map(x => [x[0], x]))])),
     step = () => my == seq && paint();
   const filters = S.tier + S.patch + S.region;
@@ -72,14 +80,22 @@ async function pracLoad(my, paint) {
       proPicks().then(P => ((pdata.pro = P), step())),
       ...LS.filter(l => !pdata.tier[l]).map(l => api('tierlist', { lane: l }).then(r => ((pdata.tier[l] = r.data), step()))),
       ...ids
-        .filter(id => !pdata.base.has(id))
+        .filter(id => !pdata.team.has(id))
         .map(async id => {
           const slug = M.champs[id].s,
             d = (await api('champion/' + slug)).data;
-          pdata.base.set(id, { lanes: d.lanes, enemy: map(d.enemy), time: d.time });
+          pdata.base.set(id, { lane: d.header.lane, lanes: d.lanes, enemy: map(d.enemy), time: d.time });
           step();
           const t = await api('team/' + slug, { lane: d.header.lane, patch: S.patch || d.header.patch });
           pdata.team.set(id, map(t.data.team));
+          step();
+        }),
+      // Bans and earlier picks: only how they do against others
+      ...off
+        .filter(id => !pdata.base.has(id))
+        .map(async id => {
+          const d = (await api('champion/' + M.champs[id].s)).data;
+          pdata.base.set(id, { lane: d.header.lane, lanes: d.lanes, enemy: map(d.enemy), time: d.time });
           step();
         }),
     ].map(p => p.catch(() => {})),
@@ -157,6 +173,7 @@ async function practiceView(my) {
         ),
         x.foes > 0.7 ? X('good matchups', 'eşleşmeleri iyi') : '',
         x.team > 0.7 ? X('fits the team', 'takıma uyuyor') : '',
+        x.bans.by[0]?.[1] >= 0.5 ? X(`${esc(nm(x.bans.by[0][0]))} is out`, `${esc(nm(x.bans.by[0][0]))} yok`) : '',
       ]
         .filter(Boolean)
         .join(', ');
@@ -181,7 +198,7 @@ async function practiceView(my) {
           .join('');
     if ($('#ps .psl')) $('#ps .psl').scrollTop = top;
     $('#pu').innerHTML =
-      `${p.used.length ? `<div class="foe bans" style="margin-top:10px;min-height:0"><span class="m">${X('Used earlier', 'Önceden kullanılan')}</span>${p.used.map(id => face(id, 30)).join('')}</div>` : ''}<p class="m" style="font-size:13px;margin-top:14px">${X('Scores add lane strength, matchups, synergy, filling a gap and how often pros pick it. Frontline and engage come from champion roles, so treat them as a hint.', 'Puan; koridor gücü, eşleşme, takım uyumu, eksik kapatma ve proların seçme sıklığının toplamı. Ön hat ve savaş başlatma şampiyon rollerine göre, ipucu olarak bak.')}</p>`;
+      `${p.used.length ? `<div class="foe bans" style="margin-top:10px;min-height:0"><span class="m">${X('Used earlier', 'Önceden kullanılan')}</span>${p.used.map(id => face(id, 30)).join('')}</div>` : ''}<p class="m" style="font-size:13px;margin-top:14px">${X('Scores add lane strength, matchups, synergy, bans, filling a gap and how often pros pick it. Frontline and engage come from champion roles, so treat them as a hint.', 'Puan; koridor gücü, eşleşme, takım uyumu, banlar, eksik kapatma ve proların seçme sıklığının toplamı. Ön hat ve savaş başlatma şampiyon rollerine göre, ipucu olarak bak.')}</p>`;
   };
   paint();
   $('#pq').disabled = !now;

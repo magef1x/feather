@@ -95,6 +95,37 @@ function drop(k, id) {
   save();
   draftView(++seq);
 }
+/** How many games each champion has in a lane, and all of them together */
+const crowdOf = rows => ({ n: new Map(rows.map(r => [r.id, r.n])), all: rows.reduce((a, r) => a + r.n, 0) });
+/**
+ * What the bans mean for a pick, from real games only. Its win rate includes the games against a banned champion, so
+ * without that opponent it gets better or worse, by how often they meet and how those games go.
+ *
+ * How often they meet also shows who gets picked as a counter: more often than against others. In half of those games the
+ * opponent chose second, and only then could it be a counter, so an enemy who still has to pick does it twice as much.
+ * Lanes the enemy has filled do not count.
+ *
+ * gone maps a champion to { lane it plays: its numbers against this lane }, foes are the lane chances of the enemies.
+ */
+function banEffect(id, lane, crowd, gone, foes, weight) {
+  const games = crowd.n.get(id),
+    by = new Map();
+  if (games)
+    for (const [b, lanes] of gone)
+      for (const l in lanes) {
+        const x = lanes[l]?.get(id),
+          filled = foes.reduce((a, p) => a + (p[l] || 0), 0),
+          open = 1 - Math.min(1, filled);
+        if (!x || open < 0.2) continue;
+        const met = x[5] / games,
+          usual = l == lane && crowd.n.has(b) ? crowd.n.get(b) / crowd.all : met,
+          share = Math.min(0.5, Math.max(0, 2 * met - usual)),
+          edge = (x[3] * x[5]) / (x[5] + 500);
+        by.set(b, (by.get(b) || 0) + ((share * edge) / (1 - share)) * open * (l == lane ? weight : 1));
+      }
+  const all = [...by].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+  return { d: all.reduce((a, x) => a + x[1], 0), by: all.filter(x => Math.abs(x[1]) >= 0.1) };
+}
 async function draftView(my) {
   const comp = S.play == 'comp',
     lane = S.lane,
@@ -232,39 +263,8 @@ async function draftView(my) {
   };
   // Matchups of the champions the enemy cannot pick any more: id to { lane they play: their numbers against this lane }
   const gone = new Map();
-  const sizes = new Map(t.data.rows.map(r => [r.id, r.n])),
-    everyone = t.data.rows.reduce((a, r) => a + r.n, 0);
-  /**
-   * What the bans mean for a pick, from real games only. Its win rate includes the games against a banned champion, so
-   * without that opponent it gets better or worse, by how often they meet and how those games go.
-   *
-   * How often they meet also shows who gets picked as a counter: more often than against others. In half of those games the
-   * opponent chose second, and only then could it be a counter, so an enemy who still has to pick does it twice as much.
-   * Lanes the enemy has filled do not count.
-   */
-  const banPoints = id => {
-    const games = sizes.get(id),
-      by = new Map();
-    if (games)
-      for (const [b, lanes] of gone)
-        for (const l in lanes) {
-          const x = lanes[l].get(id),
-            open =
-              1 -
-              Math.min(
-                1,
-                en.P.reduce((a, p) => a + (p[l] || 0), 0),
-              );
-          if (!x || open < 0.2) continue;
-          const met = x[5] / games,
-            usual = l == lane && sizes.has(b) ? sizes.get(b) / everyone : met,
-            share = Math.min(0.5, Math.max(0, 2 * met - usual)),
-            edge = (x[3] * x[5]) / (x[5] + 500);
-          by.set(b, (by.get(b) || 0) + ((share * edge) / (1 - share)) * open * (l == lane && !comp ? S.weight : 1));
-        }
-    const all = [...by].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
-    return { d: all.reduce((a, x) => a + x[1], 0), by: all.filter(x => Math.abs(x[1]) >= 0.1) };
-  };
+  const crowd = crowdOf(t.data.rows),
+    banPoints = id => banEffect(id, lane, crowd, gone, en.P, comp ? 1 : S.weight);
   const paint = () => {
     if (my != seq || !$('#pk')) return;
     const any = en.ids.length + al.ids.length + gone.size;
