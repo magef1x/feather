@@ -1,7 +1,8 @@
-// Work in progress: fills the draft from champion select. It only ever reads. While it is a test it runs on the developer's
-// own account and nowhere else; main.rs checks who is signed in to the client. The setting is hidden from everyone else.
+// Fills the draft from champion select. Switched off for everyone until Riot has said whether Feather may do it: the setting
+// is hidden, nothing here runs, and releases are built without the part of main.rs that talks to the League client.
+const LOBBY_TEST = false;
 const TESTER = 'kraugel irl#11111';
-const isTester = () => [S.main, ...S.recent, ...S.favs].some(p => p && ownKey(p) == TESTER);
+const isTester = () => LOBBY_TEST && [S.main, ...S.recent, ...S.favs].some(p => p && ownKey(p) == TESTER);
 let lobbyId = null, // the champion select on screen
   lobbySeen = '',
   lobbyOn = false;
@@ -32,6 +33,7 @@ function fillDraft(d) {
   } else if (fresh) location.hash = '#/' + S.play;
 }
 async function readLobby() {
+  if (!LOBBY_TEST) return;
   let wait = 5000;
   if (S.lobby && M && isTester()) {
     const d = (await ask('lobby').catch(() => null))?.data,

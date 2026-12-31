@@ -99,6 +99,7 @@ async fn live(live: State<'_, Live>) -> Result<Option<String>, String> {
 }
 
 /// Where the League client is installed, from the file its launcher keeps. Falls back to the usual folder.
+#[cfg(feature = "lobby-test")]
 fn league_folder(settings: Option<String>) -> String {
     settings
         .as_deref()
@@ -109,6 +110,7 @@ fn league_folder(settings: Option<String>) -> String {
 }
 
 /// The port and password the running client writes down for programs on this computer.
+#[cfg(feature = "lobby-test")]
 fn client_login(lockfile: &str) -> Option<(u16, String)> {
     let mut parts = lockfile.trim().split(':').skip(2);
     let port = parts.next()?.parse().ok()?;
@@ -116,10 +118,13 @@ fn client_login(lockfile: &str) -> Option<(u16, String)> {
     (parts.next() == Some("https") && !password.is_empty()).then(|| (port, password.to_string()))
 }
 
-/// Work in progress: reading champion select is a test that runs on the developer's own account only.
+/// Reading champion select is switched off for everyone until Riot has said whether Feather may do it. The code below is only
+/// built with the lobby-test feature, which no release uses, and even then it runs on this one account.
+#[cfg(feature = "lobby-test")]
 const TESTER: (&str, &str) = ("kraugel irl", "11111");
 
 /// Whether the client's answer about who is signed in names the tester.
+#[cfg(feature = "lobby-test")]
 fn is_tester(summoner: &str) -> bool {
     let Ok(who) = serde_json::from_str::<serde_json::Value>(summoner) else {
         return false;
@@ -129,11 +134,13 @@ fn is_tester(summoner: &str) -> bool {
 }
 
 /// The client login that was checked last, and whether it belongs to the tester.
+#[cfg(feature = "lobby-test")]
 #[derive(Default)]
 struct Checked(Mutex<Option<(String, bool)>>);
 
 /// Champion select as the League client on this computer shows it. Feather only reads: who is signed in, to keep the test to
 /// one account, and then the champion select. None when the client is closed or no champion select is open.
+#[cfg(feature = "lobby-test")]
 #[tauri::command]
 async fn lobby(live: State<'_, Live>, checked: State<'_, Checked>) -> Result<Option<String>, String> {
     let folder = league_folder(
@@ -172,6 +179,13 @@ async fn lobby(live: State<'_, Live>, checked: State<'_, Checked>) -> Result<Opt
         return Ok(None);
     }
     Ok(ask("/lol-champ-select/v1/session").await)
+}
+
+/// In every release: nothing is read and the League client is never contacted.
+#[cfg(not(feature = "lobby-test"))]
+#[tauri::command]
+fn lobby() -> Option<String> {
+    None
 }
 
 /// The last answer of a game, and when it came in milliseconds.
@@ -353,7 +367,10 @@ fn main() {
         .build()
         .expect("live game client");
 
-    tauri::Builder::default()
+    let app = tauri::Builder::default();
+    #[cfg(feature = "lobby-test")]
+    let app = app.manage(Checked::default());
+    app
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             if let Some(w) = app.get_webview_window("main") {
                 open(&w);
@@ -380,7 +397,6 @@ fn main() {
         .manage(Riot(api))
         .manage(Live(game))
         .manage(Watch::default())
-        .manage(Checked::default())
         .setup(|app| {
             watch_games(app.handle().clone());
             Ok(())
@@ -420,6 +436,7 @@ mod tests {
         }
     }
 
+    #[cfg(feature = "lobby-test")]
     #[test]
     fn finds_the_client() {
         let yaml = "patchline: live\nproduct_install_full_path: \"D:/Games/League of Legends\"\nproduct_install_root: \"D:/Games\"\n";
@@ -431,6 +448,7 @@ mod tests {
         }
     }
 
+    #[cfg(feature = "lobby-test")]
     #[test]
     fn the_test_runs_on_one_account() {
         assert!(is_tester(r#"{"gameName":"kraugel irl","tagLine":"11111"}"#));

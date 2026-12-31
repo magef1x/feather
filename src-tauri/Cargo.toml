@@ -1,6 +1,6 @@
 [package]
 name = "feather"
-version = "2.15.0"
+version = "2.15.1"
 description = "A lightweight League of Legends draft helper"
 authors = ["magef1x"]
 license = "MIT"
@@ -9,6 +9,10 @@ edition = "2021"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
+
+[features]
+# Reading champion select, for testing. Not part of any release
+lobby-test = []
 
 [dependencies]
 tauri = { version = "2", features = [] }

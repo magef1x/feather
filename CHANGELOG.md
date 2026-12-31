@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.15.1
+
+- Reading champion select is switched off for everyone, the developer's account included. The code stays in the project for later, but releases are built without it and never contact the League client
+
 ## 2.15.0
 
 - Test, work in progress: filling the draft from champion select. It is limited in code to the developer's own account until Riot has answered whether Feather may do this, and does nothing for anyone else
