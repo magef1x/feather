@@ -1,9 +1,10 @@
 // Training: three short games for the time between two matches. Nothing here touches League.
 // Everything is measured in League's own units, with the speeds, ranges, widths and attack times of the live game
 // (League of Legends Wiki, December 2026), so the timing carries over.
-const TR_W = 1900, // units across, close to what a full screen shows around a champion
-  TR_H = 1180,
-  TILT = 0.78, // the camera looks down at an angle, so distances up the screen look shorter
+let TR_W = 1900, // units across and down what is on screen, set for each round
+  TR_H = 1180;
+const TILT = 0.78, // the camera looks down at an angle, so distances up the screen look shorter
+  SCREEN_H = 1980, // units a full screen shows from top to bottom, close to the game with the camera zoomed out
   BODY = 65; // radius of a champion
 // cast time, speed, width, range
 const SHOTS = [
@@ -54,13 +55,13 @@ const GAMES = () => ({
   smite: [
     'Smite',
     X(
-      'Keep the cursor on the monster and Smite when its health is under your damage, before the enemy jungler does. Ten monsters',
-      'İmleci canavarda tut, canı Smite hasarının altına inince rakip ormancıdan önce bas. On canavar',
+      'Keep the cursor on the monster and Smite when its health is under your damage. The enemy jungler always needs the time shown: be faster and it is yours. Ten monsters',
+      'İmleci canavarda tut, canı Smite hasarının altına inince bas. Rakip ormancının süresi ekranda yazıyor, ondan hızlıysan senin. On canavar',
     ),
     '/10',
   ],
 });
-const trainSet = () => (S.train = { game: 'dodge', ping: 30, flash: 'd', champ: 'Vayne', as: 1.2, log: {}, ...S.train });
+const trainSet = () => (S.train = { game: 'dodge', ping: 30, ms: 400, flash: 'd', champ: 'Vayne', as: 1.2, log: {}, ...S.train });
 const pics = new Map();
 const pic = i => {
   if (!pics.has(i)) {
@@ -90,12 +91,39 @@ function walk(u, to, dt, stop = 0) {
   return d - stop - go < 0.01;
 }
 
+const SEEN = 0.7; // you see an enemy for this long before it casts
+/**
+ * Shots that can be dodged from here: far enough away to see the cast, react and step out of the way.
+ * From closer up even a perfect player is hit, in the game as well, so there is nothing to learn from those.
+ */
+function fairShots(g, react) {
+  const m = g.me,
+    out = [];
+  for (const s of SHOTS) {
+    const reach = s[3] / 2 + BODY,
+      need = (react + reach / m.ms + S.train.ping / 1000 - s[1]) * s[2] + reach,
+      lo = Math.max(600, need),
+      hi = s[4] + 40;
+    if (lo > hi) continue;
+    for (let k = 0; k < 12; k++) {
+      const from = { x: between(50, TR_W - 50), y: between(130, TR_H - 50) },
+        d = dist(from, m);
+      if (d < lo || d > hi) continue;
+      // From the dark there is no cast to see, only the shot itself, so it has to come from further away
+      out.push({ s, from, dark: d > need + s[1] * s[2] });
+      break;
+    }
+  }
+  return out;
+}
+
+const CAST = 0.6; // how long a big spell at the monster can be seen coming
 const PLAY = {
   dodge: {
     start(g) {
       const mine = S.pool.map(id => M.champs[id]?.i).find(Boolean) || 'Ezreal';
       Object.assign(g, {
-        me: { i: mine, x: TR_W / 2, y: TR_H / 2, ms: 375 },
+        me: { i: mine, x: TR_W / 2, y: TR_H / 2, ms: S.train.ms },
         lives: 3,
         shots: [],
         next: 0.8,
@@ -109,36 +137,42 @@ const PLAY = {
       if (m.to && walk(m, m.to, dt)) m.to = null;
       g.safe -= dt;
       if ((g.next -= dt) <= 0) {
-        // From one shot every 1.5 seconds to two a second and more
-        g.next = within(1.5 - g.t * 0.016, 0.4, 1.5) * between(0.75, 1.25);
-        const s = SHOTS[Math.floor(Math.random() * SHOTS.length)],
-          far = between(650, s[4] * 0.92);
-        let a, from;
-        for (let k = 0; k < 20; k++) {
-          a = Math.random() * 6.283;
-          from = { x: m.x + Math.cos(a) * far, y: m.y + Math.sin(a) * far };
-          if (from.x > 40 && from.x < TR_W - 40 && from.y > 110 && from.y < TR_H - 40) break;
+        // From one shot every two seconds to two a second
+        g.next = within(2 - g.t * 0.02, 0.5, 2) * between(0.8, 1.2);
+        const L = fairShots(g, within(0.42 - g.t * 0.003, 0.27, 0.42));
+        if (L.length) {
+          const D = g.t > 15 && Math.random() < 0.3 ? L.filter(x => x.dark) : [],
+            dark = D.length > 0,
+            { s, from } = (dark ? D : L)[Math.floor(Math.random() * (dark ? D : L).length)],
+            // Half of them aim where you stand, the others where you are walking to
+            wait = s[1] + dist(from, m) / s[2];
+          g.shots.push({
+            s,
+            x0: from.x,
+            y0: from.y,
+            x: from.x,
+            y: from.y,
+            seen: SEEN,
+            dark,
+            cast: s[1],
+            gone: 0,
+            lead: Math.random() < 0.5 && wait,
+          });
         }
-        from.x = within(from.x, 40, TR_W - 40);
-        from.y = within(from.y, 110, TR_H - 40);
-        // Half of them aim where you stand, the others where you are walking to
-        const wait = s[1] + dist(from, m) / s[2],
-          lead = m.to && Math.random() < 0.5 ? Math.min(wait * m.ms, dist(m, m.to)) / (dist(m, m.to) || 1) : 0,
-          at = lead ? { x: m.x + (m.to.x - m.x) * lead, y: m.y + (m.to.y - m.y) * lead } : { x: m.x, y: m.y },
-          d = dist(from, at) || 1;
-        g.shots.push({
-          s,
-          x0: from.x,
-          y0: from.y,
-          x: from.x,
-          y: from.y,
-          dx: (at.x - from.x) / d,
-          dy: (at.y - from.y) / d,
-          cast: s[1],
-          gone: 0,
-        });
       }
       for (const p of g.shots) {
+        if (p.seen > 0) {
+          p.seen -= dt;
+          continue;
+        }
+        if (!p.dx && !p.dy) {
+          // Aimed the moment the cast begins, and never corrected after that
+          const go = p.lead && m.to ? Math.min(p.lead * m.ms, dist(m, m.to)) / (dist(m, m.to) || 1) : 0,
+            at = { x: m.x + ((m.to?.x ?? m.x) - m.x) * go, y: m.y + ((m.to?.y ?? m.y) - m.y) * go },
+            d = dist(p, at) || 1;
+          p.dx = (at.x - p.x) / d;
+          p.dy = (at.y - p.y) / d;
+        }
         if (p.cast > 0) {
           p.cast -= dt;
           continue;
@@ -148,6 +182,7 @@ const PLAY = {
         p.y = p.y0 + p.dy * p.gone;
         if (g.safe <= 0 && dist(p, m) < p.s[3] / 2 + BODY) {
           p.hit = true;
+          g.marks.push({ x: m.x, y: m.y - 210, t: 1.2, size: 16, say: Object.values(M.champs).find(c => c.i == p.s[0])?.n || p.s[0] });
           g.lives--;
           g.safe = 1;
           g.flashRed = 0.25;
@@ -178,7 +213,15 @@ const PLAY = {
     },
     draw(g, D) {
       for (const p of g.shots) {
-        if (p.gone < 260) D.unit({ i: p.s[0], x: p.x0, y: p.y0 }, 'foe', null, p.cast > 0 ? 1 : 1 - p.gone / 260);
+        if (p.gone < 260 && !p.dark)
+          D.unit(
+            { i: p.s[0], x: p.x0, y: p.y0 },
+            'foe',
+            null,
+            p.seen > 0 ? 1 - (p.seen / SEEN) * 0.6 : 1 - p.gone / 260,
+            0,
+            p.seen > 0 ? 0 : 1 - p.cast / p.s[1],
+          );
         if (p.cast <= 0) D.shot(p);
       }
       D.unit(g.me, g.safe > 0 ? 'hurt' : 'me', g.lives / 3, 1, 3);
@@ -194,8 +237,8 @@ const PLAY = {
     start(g) {
       const c = SHOOTERS[S.train.champ];
       Object.assign(g, {
-        me: { i: S.train.champ, x: 900, y: 620, ms: c[1] + 45, free: true, range: c[0], wind: c[2] / S.train.as, fly: c[3] },
-        foe: { i: 'Darius', x: 1500, y: 620, ms: 240, free: true, cd: 0.6 },
+        me: { i: S.train.champ, x: 0, y: 0, ms: c[1] + 45, free: true, range: c[0], wind: c[2] / S.train.as, fly: c[3] },
+        foe: { i: 'Darius', x: 650, y: 0, ms: 240, free: true, cd: 0.6 },
         // The camera is locked on you, as in the game, so there is no wall to run into
         follow: true,
         lives: 5,
@@ -326,8 +369,9 @@ const PLAY = {
 
   smite: {
     start(g) {
+      const mine = S.pool.map(id => M.champs[id]?.i).find(Boolean) || 'LeeSin';
       Object.assign(g, {
-        me: { i: S.pool.map(id => M.champs[id]?.i).find(Boolean) || 'LeeSin', x: 640, y: 700, ms: 0 },
+        me: { i: mine, x: TR_W / 2 - 330, y: TR_H / 2 + 330, ms: 0 },
         n: 0,
         won: 0,
         times: [],
@@ -335,21 +379,39 @@ const PLAY = {
       this.next(g);
     },
     next(g) {
-      const p = PRIZES[g.n < 3 ? 0 : g.n < 5 ? 1 : g.n < 7 ? 2 : 3];
+      const p = PRIZES[g.n < 3 ? 0 : g.n < 5 ? 1 : g.n < 7 ? 2 : 3],
+        spot = { x: TR_W / 2, y: TR_H / 2 + 60 },
+        some = (L, n) =>
+          [...L]
+            .filter(i => i != g.me.i)
+            .sort(() => Math.random() - 0.5)
+            .slice(0, n),
+        stand = (i, side, x, y) => ({ i, side, x: spot.x + x, y: spot.y + y, hit: between(0.1, 0.9), spell: between(0.8, 3), cast: 0 });
+      const [a, b, c, d] = some(['Jinx', 'Lux', 'Ahri', 'Orianna', 'Caitlyn', 'Syndra', 'Ezreal', 'Viktor'], 4),
+        [rival] = some(['Viego', 'JarvanIV', 'Khazix', 'Graves', 'Nidalee', 'Kindred'], 1);
       Object.assign(g, {
         prize: p,
-        hp: Math.min(p[1], p[2] + between(1800, 3800)),
-        spot: { x: 960, y: 560 },
-        tick: 0.8,
+        hp: Math.min(p[1], p[2] + between(2400, 4200)),
+        spot,
         open: 0,
         over: 0,
-        // The enemy jungler gets quicker with every monster
-        rival: within(0.42 - g.n * 0.026, 0.16, 0.42) * between(0.8, 1.25),
+        calm: 0,
+        balls: [],
+        team: [
+          stand(a, 'me', -560, 60),
+          stand(b, 'me', -430, -250),
+          stand(c, 'foe', 560, 60),
+          stand(d, 'foe', 430, -250),
+          { ...stand(rival, 'foe', 330, 290), jungler: true },
+        ],
+        // The enemy jungler always needs this long. It is on screen, and it gets shorter with every monster
+        rival: 0.48 - g.n * 0.022,
+        verdict: null,
       });
-      g.verdict = null;
     },
     step(g, dt) {
-      const dmg = g.prize[2];
+      const dmg = g.prize[2],
+        scale = dmg / 1000;
       if (g.over > 0) {
         if ((g.over -= dt) <= 0) {
           g.n++;
@@ -361,23 +423,65 @@ const PLAY = {
         }
         return;
       }
-      if ((g.tick -= dt) <= 0) {
-        // Attacks all the time, and now and then a spell that takes a big piece at once
-        const big = Math.random() < 0.13;
-        g.hp -= big ? between(280, 620) * (dmg / 1000) : between(35, 120) * (dmg / 1000);
-        g.tick = between(0.05, 0.16);
-        g.bump = big ? 0.12 : 0.04;
+      // Everyone attacks about once a second and casts now and then. A spell is announced by its cast
+      g.calm -= dt;
+      for (const u of g.team) {
+        if (u.cast > 0) {
+          if ((u.cast -= dt) <= 0) g.balls.push({ x: u.x, y: u.y, side: u.side, big: true, d: u.next });
+          continue;
+        }
+        // One big spell at a time, so two of them can never end it before anyone could react
+        if ((u.spell -= dt) <= 0 && g.calm <= 0) {
+          g.calm = 1.15;
+          u.cast = CAST;
+          u.next = Math.round(between(420, 620) * scale);
+          u.spell = between(3, 5);
+        } else if ((u.hit -= dt) <= 0) {
+          g.balls.push({ x: u.x, y: u.y, side: u.side, d: Math.round(between(65, 110) * scale) });
+          u.hit = between(0.85, 1.1);
+        }
       }
+      for (const b of g.balls) {
+        const d = dist(b, g.spot),
+          go = 1800 * dt;
+        if (d > go + 60) {
+          b.x += ((g.spot.x - b.x) / d) * go;
+          b.y += ((g.spot.y - b.y) / d) * go;
+          continue;
+        }
+        b.done = true;
+        g.hp = Math.max(1, g.hp - b.d);
+        g.bump = b.big ? 0.12 : 0.04;
+        g.marks.push({
+          x: g.spot.x + (b.side == 'me' ? -1 : 1) * between(90, 190),
+          y: g.spot.y - between(60, 190),
+          t: b.big ? 0.8 : 0.45,
+          say: String(b.d),
+          size: b.big ? 22 : 13,
+          c: b.side == 'me' ? '#7fe3bd' : '#ff8f86',
+        });
+      }
+      g.balls = g.balls.filter(b => !b.done);
       g.bump -= dt;
       if (g.hp <= dmg) {
         g.open += dt;
-        if (g.hp <= 0) this.done(g, false, X('Killed before anyone smited', 'Kimse Smite atamadan öldü'));
-        else if (g.open >= g.rival)
-          this.done(g, false, X(`Stolen after ${Math.round(g.open * 1000)} ms`, `${Math.round(g.open * 1000)} ms sonra çalındı`));
+        if (g.open >= g.rival) {
+          g.beam = 0.25;
+          g.beamFoe = true;
+          this.done(
+            g,
+            false,
+            X(
+              `Stolen. You had ${Math.round(g.rival * 1000)} ms from ${kn(dmg)} health`,
+              `Çalındı. ${kn(dmg)} candan sonra ${Math.round(g.rival * 1000)} ms’n vardı`,
+            ),
+          );
+        }
       }
     },
     done(g, won, text) {
-      g.over = 1.3;
+      g.over = won ? 1.2 : 1.9;
+      g.balls = [];
       g.verdict = [won, text];
       if (won) g.won++;
       else g.flashRed = 0.2;
@@ -393,35 +497,56 @@ const PLAY = {
       }
       const left = g.hp - g.prize[2];
       g.beam = 0.25;
+      g.beamFoe = false;
       if (left <= 0) {
         g.times.push(g.open);
         g.hp = 0;
-        this.done(g, true, X(`Secured in ${Math.round(g.open * 1000)} ms`, `${Math.round(g.open * 1000)} ms’de aldın`));
+        this.done(
+          g,
+          true,
+          X(
+            `Secured in ${Math.round(g.open * 1000)} ms, the enemy needed ${Math.round(g.rival * 1000)}`,
+            `${Math.round(g.open * 1000)} ms’de aldın, rakip ${Math.round(g.rival * 1000)} ms’de basacaktı`,
+          ),
+        );
       } else {
         g.hp = left;
         this.done(g, false, X(`Too early, ${kn(Math.ceil(left))} health left`, `Erken, ${kn(Math.ceil(left))} can kaldı`));
       }
     },
     draw(g, D) {
+      const back = g.team.filter(u => u.y <= g.spot.y),
+        put = u => {
+          D.unit(u, u.side, null, 1, 0, u.cast > 0 ? 1 - u.cast / CAST : 0);
+          if (u.cast > 0) D.over(u, String(u.next), '#fff', 17);
+          else if (u.jungler) D.over(u, X('enemy jungler', 'rakip ormancı'), '#ff8f86', 12);
+        };
+      back.forEach(put);
       D.monster(g);
-      D.unit(g.me, 'me', 1);
+      g.team.filter(u => !back.includes(u)).forEach(put);
+      D.unit(g.me, 'me', null);
+      D.over(g.me, X('you', 'sen'), '#7fe3bd', 12);
+      for (const b of g.balls) D.ball(b);
     },
     info: g => [
       [g.won, X('secured', 'aldın')],
       [`${Math.min(10, g.n + 1)}/10`, X('monster', 'canavar')],
       [kn(g.prize[2]), X('Smite damage', 'Smite hasarı')],
+      [Math.round(g.rival * 1000) + ' ms', X('enemy needs', 'rakibin süresi')],
     ],
   },
 };
 
 function finish(g, score, text, title = '') {
   g.on = false;
+  g.held = false;
   const L = (S.train.log[g.name] ||= []),
     best = Math.max(0, ...L.map(x => x.s));
   L.push({ s: score, t: Date.now() });
   S.train.log[g.name] = L.slice(-30);
   save();
   const unit = GAMES()[g.name][2];
+  newRound(false);
   cover(
     `${title || (score > best && L.length > 1 ? X('New best', 'Yeni rekor') : X('Round over', 'Tur bitti'))}`,
     `<b class="big">${trainNum(score, unit)}</b><p>${esc(text)}</p>`,
@@ -602,10 +727,15 @@ function trainLoop(g) {
     },
     ball(b) {
       const [a, c] = this.at(b.x, b.y);
-      x.fillStyle = '#dff3ff';
+      x.fillStyle = b.side == 'me' ? '#7fe3bd' : b.side == 'foe' ? '#ff8f86' : '#dff3ff';
       x.beginPath();
-      x.arc(a, c - 22 * g.dpr, 5 * g.dpr, 0, 7);
+      x.arc(a, c - 22 * g.dpr, (b.big ? 13 : 5) * g.dpr, 0, 7);
       x.fill();
+    },
+    /** A short text over a champion's head */
+    over(u, t, col, size) {
+      const [a, b] = this.at(u.x, u.y);
+      this.say(t, a, b - 30 * (g.k / 0.65) * 1.95 - 9 * g.dpr, size, col);
     },
     /** A big monster of our own: a dark shape with horns and glowing eyes, not one of the game's models */
     monster(g) {
@@ -645,7 +775,7 @@ function trainLoop(g) {
       }
       x.globalAlpha = 1;
       if (g.beam > 0) {
-        x.strokeStyle = '#ffe9a8';
+        x.strokeStyle = g.beamFoe ? '#ff8f86' : '#ffe9a8';
         x.lineWidth = 14 * g.dpr * (g.beam / 0.25);
         x.beginPath();
         x.moveTo(a, 0);
@@ -718,11 +848,11 @@ function trainLoop(g) {
     x.fillRect(0, 0, W, H);
     for (const m of g.marks) {
       m.t -= real;
-      if (m.say) D.say(m.say, ...D.at(m.x, m.y - (0.6 - m.t) * 60), 14, '#ffb0a8');
-      else D.ring(m, 10 + m.t * 130, m.c || '#7fe3bd', 2.5);
+      if (!m.say) D.ring(m, 10 + m.t * 130, m.c || '#7fe3bd', 2.5);
     }
     g.marks = g.marks.filter(m => m.t > 0);
     g.play.draw(g, D);
+    for (const m of g.marks) if (m.say) D.say(m.say, ...D.at(m.x, m.y - (0.6 - m.t) * 60), m.size || 14, m.c || '#ffb0a8');
     if (g.flashRed > 0) {
       x.fillStyle = `rgba(255,80,70,${g.flashRed})`;
       x.fillRect(0, 0, cv.width, cv.height);
@@ -737,9 +867,22 @@ function newRound(on) {
     set = trainSet();
   if (!cv) return;
   const dpr = Math.min(2, devicePixelRatio || 1),
-    w = cv.clientWidth;
+    box = cv.parentNode;
+  // A round fills the window, so champions and ranges have about the size they have in the game
+  box.classList.toggle('full', on);
+  // The top layer of the window, so nothing on the page can hold it back or cover it
+  if (on) {
+    box.popover = 'manual';
+    box.showPopover();
+  } else box.removeAttribute('popover');
+  const w = cv.clientWidth,
+    h = on ? innerHeight : Math.round(w * 0.4844);
+  cv.style.height = h + 'px';
   cv.width = Math.round(w * dpr);
-  cv.height = Math.round((w * TR_H * TILT * dpr) / TR_W);
+  cv.height = Math.round(h * dpr);
+  // The page may be zoomed by the size setting, the screen is not
+  TR_H = SCREEN_H * within((innerHeight * (S.size || 1)) / screen.height, 0.55, 1) * (h / innerHeight);
+  TR_W = (TR_H * TILT * w) / h;
   tg = {
     name: set.game,
     play: PLAY[set.game],
@@ -802,14 +945,20 @@ function trainView() {
           [0.8, 1, 1.2, 1.5, 2, 2.5].map(v => [v, f(v, 1)]),
           X('Attack speed', 'Saldırı hızı'),
         )
-      : pick('flash', keys, X('Keys', 'Tuşlar'))
+      : (set.game == 'dodge'
+          ? pick(
+              'ms',
+              [345, 375, 400, 430].map(v => [v, v]),
+              X('Move speed', 'Yürüme hızı'),
+            )
+          : '') + pick('flash', keys, X('Keys', 'Tuşlar'))
   }${pick(
     'ping',
     [0, 15, 30, 45, 60, 90].map(v => [v, v + ' ms']),
     'Ping',
   )}</div></div>
   <div class="tbox"><canvas id="tcv" tabindex="0" aria-label="${G[set.game][0]}"></canvas><div id="tinfo"></div><div id="tcover"></div></div><div id="tstat"></div>
-  <p class="note">${X('Speeds, ranges and attack times are the ones of the live game. The ground and the monsters are our own. S stops, Esc ends the round. Your mouse feels as in League when Mouse Speed is at its default of 50 there.', 'Hızlar, menziller ve saldırı süreleri oyundakiyle aynı. Saha ve canavarlar bize ait. S durdurur, Esc turu bitirir. LoL’de fare hızı varsayılan 50 ise burada da aynı hissi verir.')}</p>`;
+  <p class="note">${X('A short warm-up: a few rounds are enough. Speeds, ranges and attack times are the ones of the live game, but this is not League itself. S stops, Esc ends the round. Your mouse feels as in League when Mouse Speed is at its default of 50 there.', 'Kısa bir ısınma: birkaç tur yeter. Hızlar, menziller ve saldırı süreleri oyundakiyle aynı ama bu LoL’ün kendisi değil. S durdurur, Esc turu bitirir. LoL’de fare hızı varsayılan 50 ise burada da aynı hissi verir.')}</p>`;
   newRound(false);
   cover(G[set.game][0], `<p>${G[set.game][1]}</p>`, X('Start', 'Başla'));
   trainStats();
@@ -894,7 +1043,7 @@ app.addEventListener('click', e => {
 app.addEventListener('change', e => {
   const k = e.target.dataset.tr;
   if (!k) return;
-  trainSet()[k] = k == 'ping' || k == 'as' ? +e.target.value : e.target.value;
+  trainSet()[k] = ['ping', 'as', 'ms'].includes(k) ? +e.target.value : e.target.value;
   save();
   trainView();
 });

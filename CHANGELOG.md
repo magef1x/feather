@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.21.1
+
+- Training, Dodge: every shot can now be dodged. Enemies show up before they cast, shots come from a distance that leaves time to react, and the round starts slower. After a while some come from the dark, without their caster in sight. You can choose your move speed
+- Training, Dodge: the champion that hit you is named
+- Training, Smite is about skill now, not luck. Both teams stand around the monster, you see who hits it for how much and when a big spell is coming, and the enemy jungler always needs the time shown on screen
+- Training rounds fill the window, so champions and ranges are about as big as in the game
+
 ## 2.21.0
 
 - New: Training, three short games to warm up with while you wait. Dodge skillshots, kite a chasing enemy, and Smite before the other jungler does. Speeds, ranges, attack times and Smite damage are the ones of the live game, and you can set your ping. It runs inside Feather only and never touches League

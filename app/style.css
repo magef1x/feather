@@ -4249,7 +4249,6 @@ img[src*='flags'][src$='svg'] {
 #tcv {
   display: block;
   width: 100%;
-  aspect-ratio: 1900 / 920.4;
   background: #1d2a25;
   outline: none;
   touch-action: none;
@@ -4331,4 +4330,22 @@ img[src*='flags'][src$='svg'] {
   position: static;
   width: 100%;
   height: 34px;
+}
+
+/* A round fills the window */
+.tbox.full {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--t);
+}
+body:has(.tbox.full) {
+  overflow: hidden;
 }
