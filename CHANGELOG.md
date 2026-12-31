@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.20.0
+
+- Champion pages show items, runes and charts right away, each in a panel of its own, instead of behind More items and charts
+- Items show how often they are bought and in how many games
+- New: win rate, pick rate and games of every rune
+- New charts. Point at one to see the win rate and the games behind it. Game length shows at a glance when a champion is stronger or weaker than usual
+- Recent changes is open from the start
+- Riot's own lane icons
+
 ## 2.19.2
 
 - The line under a champion's name is evenly aligned

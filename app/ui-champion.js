@@ -20,15 +20,139 @@ function runeTree(s) {
   };
   return `<div class="runes"><div class="tree">${T(s.pri)}</div><div class="tree">${T(s.sec, 1)}<div></div>${MR.map((z, i) => `<div>${z.map(m => im(CI + 'perk-images/StatMods/StatMods' + MOD[m][0] + 'Icon.png', MOD[m][1], 24, s.mod[i] == m ? '' : 'off')).join('')}</div>`).join('')}</div></div>`;
 }
-function line(d, y, lab, fm) {
-  const a = y.map(Number),
-    lo = Math.min(...a),
-    hi = Math.max(...a),
-    p = (hi - lo) * 0.15 || 1,
-    X = i => 42 + (i * 548) / (a.length - 1 || 1),
-    Y = v => 122 - ((v - lo + p) / (hi - lo + 2 * p)) * 112;
-  return `<svg viewBox="0 0 600 150" role="img" aria-label="${lab}"><g stroke="var(--up)"><path d="M42 ${Y(lo)}H590M42 ${Y(hi)}H590"/></g><text x="0" y="${Y(hi) + 4}">${f(hi)}</text><text x="0" y="${Y(lo) + 4}">${f(lo)}</text><polyline fill="none" stroke="var(--t)" stroke-width="2" stroke-linejoin="round" points="${a.map((v, i) => X(i) + ',' + Y(v)).join(' ')}"/>${a.map((v, i) => `<circle cx="${X(i)}" cy="${Y(v)}" r="7" fill="transparent"><title>${esc(d[i])}: ${pc(v, 2)}</title></circle>`).join('')}${fm(X)}</svg>`;
+const share = (pick, n) => `${pc(pick)}<i>${kn(n)} ${X(n == 1 ? 'game' : 'games', 'maç')}</i>`;
+/** Boots and items by the order they were bought in */
+const itemPanel = (D, min) =>
+  `<section class="stats"><h2>${X('Items', 'Eşyalar')}</h2><p class="note">${X('Win rate, how often it is bought at that point, and games', 'Kazanma oranı, o sırada alınma oranı ve maç sayısı')}</p><div class="opt">${[
+    [X('Boots', 'Ayakkabı'), D.boots],
+    ...D.items.map((x, i) => [X('Item ' + (i + 1), i + 1 + '. eşya'), x]),
+  ]
+    .map(
+      ([t, a]) =>
+        `<div><p class="lab">${t}</p>${
+          (a || [])
+            .filter(x => M.items[x[0]] && x[3] >= min)
+            .slice(0, 6)
+            .map(x => `<div>${item(x[0], 34)}<span><b>${pc(x[1])}</b><small>${share(x[2], x[3])}</small></span></div>`)
+            .join('') || `<p class="m">${X('Not enough games.', 'Yeterli maç yok.')}</p>`
+        }</div>`,
+    )
+    .join('')}</div></section>`;
+/** Every rune of every tree. A rune has one row of numbers as part of the main tree and one as part of the second; here they count together */
+function runePanel(D, set, min) {
+  if (!D.runes) return '';
+  const now = [...set.pri, ...set.sec],
+    of = id => {
+      const L = (D.runes[id] || []).filter(x => x[2] > 0),
+        n = L.reduce((a, x) => a + x[2], 0);
+      return { n, pick: L.reduce((a, x) => a + x[0], 0), wr: n ? L.reduce((a, x) => a + x[1] * x[2], 0) / n : 0 };
+    },
+    cell = (id, pic, on) => {
+      const x = of(id),
+        few = x.n < min;
+      return `<div class="rs ${on ? 'on' : ''} ${few ? 'few' : ''}">${pic}${few ? '' : `<b>${f(x.wr)}</b><small>${pc(x.pick)}<i>${kn(x.n)}</i></small>`}</div>`;
+    };
+  return `<section class="stats"><h2>${X('Runes', 'Rünler')}</h2><p class="note">${X('Win rate, how often it is taken, and games. The build above is marked', 'Kazanma oranı, alınma oranı ve maç sayısı. Yukarıdaki dizilim işaretli')}</p><div class="rts">${M.runes
+    .map(
+      t =>
+        `<div><p class="lab">${im(CI + t.i, t.n, 18)}${esc(t.n)}</p>${t.slots
+          .map(z => `<div>${z.map(x => cell(x.id, tipped(im(CI + x.i, x.n, 30), 'r', x.id), now.includes(x.id))).join('')}</div>`)
+          .join('')}</div>`,
+    )
+    .join('')}<div><p class="lab">${X('Shards', 'Parçalar')}</p>${[
+    [5008, 5005, 5007],
+    [5010, 5001],
+    [5011, 5013],
+  ]
+    .map(
+      z =>
+        `<div>${z.map(m => cell(m, im(CI + 'perk-images/StatMods/StatMods' + MOD[m][0] + 'Icon.png', MOD[m][1], 30), set.mod.includes(m))).join('')}</div>`,
+    )
+    .join('')}</div></div></section>`;
 }
+/**
+ * A chart that names the nearest point under the mouse. P has one [left, top, value, two lines of detail] per point,
+ * in percent of the plot
+ */
+const plot = (cls, label, P, inside, axes) =>
+  `<div class="cht ${cls}" role="img" aria-label="${label}"><div class="pl0" data-pts="${esc(JSON.stringify(P))}">${inside}<i class="cur" hidden></i><div class="tip" hidden></div>${axes}</div></div>`;
+/** Win rate day by day, with the average as a dashed line */
+function dayChart(D, key) {
+  const V = D.graph.wr[key].map(Number),
+    N = D.graph.n?.[key] || [],
+    day = x => new Date(x + 'T12:00').toLocaleDateString(TR ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'short' }),
+    mean = N.length ? V.reduce((a, v, i) => a + v * N[i], 0) / N.reduce((a, n) => a + n, 0) : V.reduce((a, v) => a + v, 0) / V.length,
+    lo = Math.floor(Math.min(...V) - 0.3),
+    hi = Math.ceil(Math.max(...V) + 0.3),
+    step = Math.ceil((hi - lo) / 5),
+    x = i => (i / (V.length - 1)) * 100,
+    y = v => (1 - (v - lo) / (hi - lo)) * 100,
+    path = V.map((v, i) => `${x(i).toFixed(2)},${y(v).toFixed(2)}`).join('L'),
+    ticks = [],
+    marks = [0, 1, 2, 3].map(k => Math.round((k * (V.length - 1)) / 3));
+  for (let v = lo; v <= hi; v += step) ticks.push(v);
+  return plot(
+    'days',
+    `${X('Daily win rate, average', 'Günlük kazanma oranı, ortalama')} ${pc(mean)}`,
+    V.map((v, i) => [x(i), y(v), pc(v), day(D.graph.dates[i]), N[i] ? `${kn(N[i])} ${X('games', 'maç')}` : '']),
+    `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${ticks.map(v => `<path class="gr" d="M0 ${y(v)}H100"/>`).join('')}<path class="fill" d="M0,100L${path}L100,100Z"/><path class="avg" d="M0 ${y(mean)}H100"/><path class="ln1" d="M${path}"/></svg>`,
+    `${ticks.map(v => `<em class="ay" style="top:${y(v)}%">${v}%</em>`).join('')}${marks.map((i, k) => `<em class="ax ${k ? (k == 3 ? 'last' : '') : 'first'}" style="left:${x(i)}%">${day(D.graph.dates[i])}</em>`).join('')}`,
+  );
+}
+/** How much better or worse than usual each game length goes: bars up and down from the champion's own average */
+function lengthChart(time) {
+  const K = ['0–15', '15–20', '20–25', '25–30', '30–35', '35–40', '40+'],
+    all = [1, 2, 3, 4, 5, 6, 7],
+    n = all.reduce((a, k) => a + (time.n[k] || 0), 0),
+    base = (all.reduce((a, k) => a + (time.w[k] || 0), 0) / n) * 100,
+    L = all.filter(k => time.n[k] >= 30).map(k => ({ t: K[k - 1], n: time.n[k], wr: (time.w[k] / time.n[k]) * 100 }));
+  if (L.length < 3) return '';
+  const most = Math.max(1, ...L.map(x => Math.abs(x.wr - base))),
+    w = 100 / L.length,
+    h = x => (Math.abs(x.wr - base) / most) * 38;
+  return plot(
+    'mins',
+    `${X('Win rate by game length, average', 'Maç süresine göre kazanma oranı, ortalama')} ${pc(base)}`,
+    L.map((x, i) => [
+      (i + 0.5) * w,
+      x.wr >= base ? 50 - h(x) : 50,
+      pc(x.wr),
+      `${x.t} ${X('minutes', 'dakika')}, ${Math.abs(x.wr - base) < 0.05 ? X('average', 'ortalama') : sg(x.wr - base)}`,
+      `${kn(x.n)} ${X('games', 'maç')}`,
+    ]),
+    `<i class="zero"></i>${L.map((x, i) => {
+      const up = x.wr >= base;
+      return `<i class="bar1 ${up ? 'up' : 'dn'}" style="left:${(i + 0.5) * w}%;top:${up ? 50 - h(x) : 50}%;height:${h(x)}%"></i><b style="left:${(i + 0.5) * w}%;top:${up ? 50 - h(x) : 50 + h(x)}%" class="${up ? 'up' : 'dn'}">${f(x.wr)}</b>`;
+    }).join('')}`,
+    L.map((x, i) => `<em class="ax" style="left:${(i + 0.5) * w}%">${x.t}</em>`).join(''),
+  );
+}
+document.addEventListener('pointermove', e => {
+  const c = e.target.closest?.('.cht')?.querySelector('.pl0');
+  for (const o of document.querySelectorAll('.cht .tip:not([hidden])'))
+    if (o.parentNode != c) {
+      o.hidden = o.previousElementSibling.hidden = true;
+      o.parentNode.querySelector('.bar1.on')?.classList.remove('on');
+    }
+  if (!c) return;
+  const r = c.getBoundingClientRect(),
+    P = JSON.parse(c.dataset.pts),
+    px = ((e.clientX - r.left) / r.width) * 100,
+    k = P.reduce((a, b, i) => (Math.abs(b[0] - px) < Math.abs(P[a][0] - px) ? i : a), 0),
+    [x, y, value, when, games] = P[k],
+    tip = c.querySelector('.tip'),
+    cur = c.querySelector('.cur');
+  tip.hidden = cur.hidden = false;
+  cur.style.left = x + '%';
+  cur.style.setProperty('--y', y + '%');
+  tip.innerHTML = `<b>${esc(value)}</b><small>${esc(when)}</small>${games ? `<small>${esc(games)}</small>` : ''}`;
+  // Beside the point, on the side with room, so it never covers it
+  const left = x > 60;
+  tip.style.left = x + '%';
+  tip.style.top = Math.min(62, Math.max(0, y - 14)) + '%';
+  tip.classList.toggle('left', left);
+  c.querySelectorAll('.bar1').forEach((b, i) => b.classList.toggle('on', i == k));
+});
 
 /** Every opponent of a champion in a lane, from all regions, since matchup pages have no other */
 const matchupRows = (id, lane) =>
@@ -149,23 +273,10 @@ async function champView(my, slug, vs, lane) {
  )}</div>
  <div class="it">${[4, 5, 6].map(n => g(X('Item ' + n, n + '. eşya'), (I['item' + n] || []).map(one).join(''))).join('')}</div><div><p class="lab">${X('Skill order', 'Yetenek sırası')}</p><p style="font-size:20px">${esc([...(B.skillpriority?.id || '')].join(' › '))} <span class="m" style="font-size:15px;margin-left:14px;letter-spacing:.28em">${esc(letters(B))}</span></p></div></div></div>
  ${vid ? '' : `<section><div class="row wrap" style="gap:26px"><h2>${X('Matchups', 'Rakipler')}</h2><div id="ml"></div></div><div id="mu"></div></section>`}
- ${vid ? '' : `<details class="more" id="hd"><summary>${X('Recent changes', 'Son değişiklikler')}</summary><div id="hist">${loader()}</div></details>`}
- <details class="more"><summary>${X('More items and charts', 'Diğer eşyalar ve grafikler')}</summary><div class="opt">${[
-   [X('Boots', 'Ayakkabı'), D.boots],
-   ...D.items.map((x, i) => [X('Item ' + (i + 1), i + 1 + '. eşya'), x]),
- ]
-   .map(
-     ([t, a]) =>
-       `<div><p class="lab">${t}</p>${(a || [])
-         .filter(x => M.items[x[0]] && x[3] >= (vid ? 20 : 100))
-         .slice(0, 6)
-         .map(
-           x =>
-             `<div data-more="${X('Picked', 'Seçilme')} ${pc(x[2])}, ${kn(x[3])} ${X('games', 'maç')}">${item(x[0], 34)}<span>${f(x[1])}</span></div>`,
-         )
-         .join('')}</div>`,
-   )
-   .join('')}</div><div class="half" id="gr" style="margin-top:30px"></div></details>${sorry(r)}`;
+ ${itemPanel(D, vid ? 20 : 100)}
+ ${runePanel(D, B.runes.set, vid ? 20 : 100)}
+ <section id="gr" hidden></section>
+ ${vid ? '' : `<details class="more" id="hd" open><summary>${X('Recent changes', 'Son değişiklikler')}</summary><div id="hist">${loader()}</div></details>`}${sorry(r)}`;
   if (!vid) {
     let ol = L;
     const mu = () => {
@@ -189,27 +300,28 @@ async function champView(my, slug, vs, lane) {
     };
   }
   let h = '';
-  const tk = S.tier.replace('_plus', ''),
-    W = D.graph?.wr || {},
-    gk = tk in W ? tk : S.tier in W ? S.tier : 'all';
-  if (!vid && W[gk]?.length > 2) {
-    const d = D.graph.dates,
-      q = x => esc(x.slice(5).split('-').reverse().join('.'));
-    h += `<div><p class="lab">${X('Daily win rate,', 'Günlük kazanma oranı,')} ${TIER[gk]}</p>${line(d, W[gk], X('Daily win rate', 'Günlük kazanma oranı'), () => `<text x="42" y="146">${q(d[0])}</text><text x="590" y="146" text-anchor="end">${q(d.at(-1))}</text>`)}</div>`;
+  const W = D.graph?.wr || {},
+    gk = [S.tier, S.tier.replace('_plus', ''), 'all'].find(k => W[k]?.length > 2);
+  if (!vid && gk) h += `<div><p class="lab">${X('Daily win rate,', 'Günlük kazanma oranı,')} ${TIER[gk]}</p>${dayChart(D, gk)}</div>`;
+  const len = D.time?.n && lengthChart(D.time);
+  if (len)
+    h += `<div><p class="lab">${X('Win rate by game length in minutes, against the average', 'Dakika olarak maç süresine göre kazanma oranı, ortalamaya göre')}</p>${len}</div>`;
+  if (h) {
+    $('#gr').innerHTML = `<h2>${X('Charts', 'Grafikler')}</h2><div class="half">${h}</div>`;
+    $('#gr').hidden = false;
   }
-  if (D.time?.n) {
-    const K = ['0–15', '15–20', '20–25', '25–30', '30–35', '35–40', '40+'],
-      i = [1, 2, 3, 4, 5, 6, 7].filter(k => D.time.n[k] >= 30);
-    if (i.length > 2)
-      h += `<div><p class="lab">${X('Win rate by game length, minutes', 'Maç süresine göre kazanma oranı, dakika')}</p>${line(
-        i.map(k => K[k - 1]),
-        i.map(k => (D.time.w[k] / D.time.n[k]) * 100),
-        X('Win rate by game length', 'Maç süresine göre kazanma'),
-        X => i.map((k, j) => `<text x="${X(j)}" y="146" text-anchor="${j == i.length - 1 ? 'end' : 'middle'}">${K[k - 1]}</text>`).join(''),
-      )}</div>`;
+  // The history is a page of its own, so it is only fetched once you come near it
+  if (!vid) {
+    const near = new IntersectionObserver(
+      e => {
+        if (!e.some(x => x.isIntersecting)) return;
+        near.disconnect();
+        champHistory(id);
+      },
+      { rootMargin: '300px' },
+    );
+    near.observe($('#hist'));
   }
-  $('#gr').innerHTML = h;
-  $('#hd')?.addEventListener('toggle', () => champHistory(id), { once: true });
 }
 app.addEventListener('change', e => {
   if (!('vs' in e.target.dataset)) return;

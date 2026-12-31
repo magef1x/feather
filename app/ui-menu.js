@@ -35,15 +35,22 @@ const emblem = (t, w = 28) => {
   return RC[k.toUpperCase()] ? `<img src="/ranks/${k}.png" width="${w}" height="${w}" alt="">` : `<i style="width:${w}px"></i>`;
 };
 const ALL_RANKS = '<svg class="ar" viewBox="0 0 32 32" aria-hidden="true"><path d="m6 12 10-7 10 7M6 19l10-7 10 7M6 26l10-7 10 7"/></svg>';
+// Riot's own position icons. A lane has the rest of the map as a faint second shape
 const LANE_ICON = {
-  top: 'M3 3h14l-4 4H7v6l-4 4z',
-  jungle: 'M10 18C9 12 6 8 2 6c1 6 4 10 8 12zm0 0c0-7 2-12 8-15-1 8-3 12-8 15z',
-  middle: 'M3 13 13 3h4v4L7 17H3z',
-  bottom: 'M17 17H3l4-4h6V7l4-4z',
-  support: 'M10 6 7 3h6zM2 6h5l3 4 3-4h5l-3 4h-3l-1 7h-2l-1-7H5z',
+  top: ['M4 4 4.003 28.045 9 23V9h14l5.045-4.997z', 'M21,14H14v7h7V14Zm5-3V26L11.014,26l-4,4H30V7.016Z'],
+  jungle: [
+    'M25,3c-2.128,3.3-5.147,6.851-6.966,11.469A42.373,42.373,0,0,1,20,20a27.7,27.7,0,0,1,1-3C21,12.023,22.856,8.277,25,3ZM13,20c-1.488-4.487-4.76-6.966-9-9,3.868,3.136,4.422,7.52,5,12l3.743,3.312C14.215,27.917,16.527,30.451,17,31c4.555-9.445-3.366-20.8-8-28C11.67,9.573,13.717,13.342,13,20Zm8,5a15.271,15.271,0,0,1,0,2l4-4c0.578-4.48,1.132-8.864,5-12C24.712,13.537,22.134,18.854,21,25Z',
+  ],
+  middle: ['M25 4 4 25v5h5L30 9V4z', 'M30,12.968l-4.008,4L26,26H17l-4,4H30ZM16.979,8L21,4H4V20.977L8,17,8,8h8.981Z'],
+  bottom: ['M29.997 5.955 25 11v14H11l-5.045 4.997L30 30z', 'M13,20h7V13H13v7ZM4,4V26.984l3.955-4L8,8,22.986,8l4-4H4Z'],
+  support: [
+    'M26,13c3.535,0,8-4,8-4H23l-3,3,2,7,5-2-3-4h2ZM22,5L20.827,3H13.062L12,5l5,6Zm-5,9-1-1L13,28l4,3,4-3L18,13ZM11,9H0s4.465,4,8,4h2L7,17l5,2,2-7Z',
+  ],
 };
 const laneIcon = l =>
-  LANE_ICON[l] ? `<svg class="li" viewBox="0 0 20 20"><path d="${LANE_ICON[l]}"/></svg>` : '<i style="width:20px"></i>';
+  LANE_ICON[l]
+    ? `<svg class="li" viewBox="0 0 34 34" aria-hidden="true">${LANE_ICON[l].map((d, i) => `<path d="${d}" ${i ? 'opacity=".35"' : ''}/>`).join('')}</svg>`
+    : '<i style="width:20px"></i>';
 const isRegion = s => 'preg' in s.dataset || s.dataset.f == 'region';
 function closeMenu() {
   const had = menu.contains(document.activeElement);

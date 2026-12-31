@@ -113,7 +113,7 @@ export async function champion(slug, vs, q) {
     spells: cut(b.spells, 5),
     order: cut(b.skillOrder, 3),
     items: [1, 2, 3, 4, 5].map(i => cut(b['item' + i], 25)),
-    graph: b.graph && { dates: b.graph.dates, wr: b.graph.wr },
+    graph: b.graph && { dates: b.graph.dates, wr: b.graph.wr, n: b.graph.n },
     time: b.sidebar?.time && { n: b.sidebar.time.time, w: b.sidebar.time.timeWin },
   };
 }

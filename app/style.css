@@ -4001,3 +4001,225 @@ img[src*='flags'][src$='svg'] {
   margin: 0;
   line-height: 24px;
 }
+
+/* Items and runes in numbers */
+.stats h2 {
+  margin-bottom: 2px;
+}
+.stats .note {
+  margin: 0 0 14px;
+}
+.stats small {
+  display: block;
+  color: var(--m);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 15px;
+}
+.stats small i {
+  font-style: normal;
+}
+.stats .opt {
+  margin-top: 0;
+}
+.stats .opt small i {
+  margin-left: 6px;
+}
+.stats .opt b {
+  display: block;
+  line-height: 18px;
+}
+#gr h2 {
+  margin-bottom: 12px;
+}
+.rts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(184px, 1fr));
+  gap: 18px 10px;
+}
+.rts .lab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rts > div > div {
+  display: flex;
+  margin-bottom: 6px;
+}
+.rs {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 86px;
+  padding: 5px 0;
+  border-radius: 9px;
+  text-align: center;
+  font-size: 13px;
+}
+.rs img {
+  margin: 0 auto 2px;
+  border-radius: 50%;
+}
+.rs small {
+  font-size: 11px;
+  line-height: 13px;
+}
+.rs small i {
+  display: block;
+}
+.rs.on {
+  background: var(--s2);
+}
+.rs.few img {
+  opacity: 0.25;
+  filter: grayscale(1);
+}
+
+/* Charts on champion pages */
+.cht {
+  position: relative;
+  height: 170px;
+  padding: 6px 0 24px;
+}
+.cht.days {
+  padding-left: 42px;
+}
+.pl0 {
+  position: relative;
+  height: 140px;
+}
+.pl0 svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.pl0 path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+.pl0 .gr {
+  stroke: var(--ln);
+}
+.pl0 .fill {
+  fill: #7fb6ff1f;
+}
+.pl0 .avg {
+  stroke: var(--m);
+  stroke-dasharray: 4 4;
+  opacity: 0.6;
+}
+.pl0 .ln1 {
+  stroke: #7fb6ff;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.cht em {
+  position: absolute;
+  color: var(--m);
+  font-size: 12px;
+  font-style: normal;
+  line-height: 14px;
+  white-space: nowrap;
+}
+.cht .cur {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: #ffffff40;
+  pointer-events: none;
+}
+.days .cur:after {
+  content: '';
+  position: absolute;
+  top: var(--y);
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #7fb6ff;
+  box-shadow: 0 0 0 2px #1f1e25;
+  transform: translate(-50%, -50%);
+}
+.mins .cur {
+  display: none;
+}
+.cht .tip {
+  position: absolute;
+  z-index: 2;
+  padding: 6px 11px 7px;
+  border-radius: 9px;
+  background: var(--t);
+  color: #17161c;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(14px);
+}
+.cht .tip.left {
+  transform: translateX(calc(-100% - 14px));
+}
+.cht .tip b {
+  font-size: 15px;
+}
+.cht .tip small {
+  display: block;
+  color: #4b4857;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 15px;
+}
+.mins .tip {
+  transform: translateX(30px);
+}
+.mins .tip.left {
+  transform: translateX(calc(-100% - 30px));
+}
+.zero {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: #ffffff33;
+}
+.bar1 {
+  position: absolute;
+  width: 34px;
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: var(--good);
+  transform: translateX(-50%);
+}
+.bar1.dn {
+  border-radius: 0 0 4px 4px;
+  background: var(--bad);
+}
+.bar1.on {
+  filter: brightness(1.2);
+}
+.pl0 > b {
+  position: absolute;
+  font-size: 13px;
+  line-height: 16px;
+  transform: translate(-50%, calc(-100% - 2px));
+}
+.pl0 > b.dn {
+  transform: translate(-50%, 2px);
+}
+[hidden].tip,
+[hidden].cur {
+  display: none;
+}
+.cht .ay {
+  right: calc(100% + 8px);
+  transform: translateY(-50%);
+}
+.cht .ax {
+  top: calc(100% + 8px);
+  transform: translateX(-50%);
+}
+.cht .ax.first {
+  transform: none;
+}
+.cht .ax.last {
+  transform: translateX(-100%);
+}
