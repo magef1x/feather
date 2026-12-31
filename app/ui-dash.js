@@ -192,8 +192,10 @@ const miniGame = (g, lp) => {
 
 // ---------- home with an account ----------
 function dashboard(me, D) {
-  const G = playable(D),
-    P = lpPoints(me, D),
+  const G = playable(D);
+  // What is on screen now, so a newer game can be told apart later
+  if (G[0]) newest.set(pk(me), +new Date(G[0].created_at));
+  const P = lpPoints(me, D),
     lp = lpByGame(me, D, G),
     C = (D.most_champions?.champion_stats || []).filter(c => M.champs[c.id]),
     solo = (D.league_stats || []).find(x => /SOLO/.test(x.game_type)),

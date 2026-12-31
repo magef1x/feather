@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.16.0
+
+- Home and your own profile look for new games on their own every five minutes, so there is no need to press Refresh. A new game waits until you are back at the top of the page, so nothing jumps while you read
+
 ## 2.15.2
 
 - The leaderboard and the home page show how many days are left in the ranked season

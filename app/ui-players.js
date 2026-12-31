@@ -271,6 +271,7 @@ async function myDay() {
     if (S.main !== me || !box.isConnected) return;
     trackLP(me, D);
     box.innerHTML = dashboard(me, D);
+    askedAt = Date.now();
     ladderBox();
   } catch (e) {
     if (box.isConnected)
@@ -357,6 +358,7 @@ async function playerView(my, region, name, tag, fresh) {
       (a, g) => ({ kill: a.kill + g.p.stats.kill, death: a.death + g.p.stats.death, assist: a.assist + g.p.stats.assist }),
       { kill: 0, death: 0, assist: 0 },
     );
+  if (ownOnPage()) askedAt = Date.now();
   const lpg = lpByGame(me, D, all),
     noted = justPlayed(me, all),
     said = noted.length ? '' : refreshNote(me, D, all, fresh);

@@ -54,24 +54,30 @@ const ownOnPage = () => {
   return x && ((S.main && pk(x) == pk(S.main)) || S.log.some(o => o.who == ownKey(x))) ? x : null;
 };
 const undisturbed = () => scrollY < 80 && !$('.det') && !/INPUT|SELECT/.test(document.activeElement.tagName);
-let askedAt = 0;
+let askedAt = 0,
+  newFor = ''; // the account a new game has arrived for, until it is on screen
 async function keepUp() {
   const list = (await ask('played').catch(() => null))?.data || [],
-    added = list.filter(keepGame).length;
-  const who = ownOnPage();
+    added = list.filter(keepGame).length,
+    who = ownOnPage();
   if (!who) return;
-  if (added) return undisturbed() && render();
-  // With a Riot key new games are there within minutes, so look every two. Without one, only while a noted game waits
-  const live = backend.hasRiotKey(),
-    waits = S.log.filter(o => o.who == ownKey(who));
-  if (document.hidden || Date.now() - askedAt < (live ? 12e4 : 18e4) || !(live || waits.length)) return;
-  askedAt = Date.now();
-  const { region, name, tag } = who,
-    seen = newest.get(pk(who)) || 0,
-    r = await ask('player', { region, name, tag, fresh: 1 }).catch(() => null),
-    G = r ? playable(r.data) : [];
-  if (ownOnPage() != who || !undisturbed()) return;
-  if (waits.some(o => G.some(g => sameGame(g, o))) || (live && seen && G.some(g => +new Date(g.created_at) > seen))) render();
+  if (added) newFor = pk(who);
+  // Every five minutes, more often when a noted game waits or a Riot key makes games arrive sooner
+  const waits = S.log.filter(o => o.who == ownKey(who)),
+    every = backend.hasRiotKey() ? 12e4 : waits.length ? 18e4 : 3e5;
+  if (!document.hidden && Date.now() - askedAt >= every) {
+    askedAt = Date.now();
+    const { region, name, tag } = who,
+      seen = newest.get(pk(who)) || 0,
+      r = await ask('player', { region, name, tag, fresh: 1 }).catch(() => null),
+      G = r ? playable(r.data) : [];
+    if (waits.some(o => G.some(g => sameGame(g, o))) || (seen && G.some(g => +new Date(g.created_at) > seen))) newFor = pk(who);
+  }
+  // Nothing moves while you scroll, read a game or type. It shows as soon as you are back at the top
+  if (newFor && ownOnPage() == who && newFor == pk(who) && undisturbed()) {
+    newFor = '';
+    render();
+  }
 }
 // ---------- Riot API key ----------
 // Stored on its own, so it never travels with the other settings
