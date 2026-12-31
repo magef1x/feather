@@ -37,6 +37,8 @@ async function watchGames() {
 }
 
 export const native = {
+  // The file named in LOBBY stands in for the League client
+  lobby: () => (process.env.LOBBY ? fs.readFile(process.env.LOBBY, 'utf8').catch(() => null) : null),
   watch: on => {
     watching = !!on;
     return null;

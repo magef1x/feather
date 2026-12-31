@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decode, parseReply, pageLists, parseLadder, addHistory, pro, playedGame } from '../app/sources.js';
+import { decode, parseReply, pageLists, parseLadder, addHistory, pro, playedGame, parseLobby } from '../app/sources.js';
 
 test('decode follows base-36 references, shared objects and cycles', () => {
   const objs = [{ row: '1', cid: '2', self: '0' }, { wr: '3', tags: '4' }, 103, 52.9, ['5', '5'], 'S+'];
@@ -120,4 +120,44 @@ test('playedGame notes your own game, and nothing from practice or bots', () => 
   assert.equal(playedGame(JSON.stringify({ ...data, gameData: { gameMode: 'PRACTICETOOL', gameTime: 900 } }), 1), null);
   assert.equal(playedGame(JSON.stringify({ ...data, allPlayers: [...data.allPlayers, one('Bot', 'CHAOS', 0, { isBot: true })] }), 1), null);
   assert.equal(playedGame('not json', 1), null);
+});
+
+test('parseLobby keeps champions, lanes and bans, and nothing about people', () => {
+  const p = (cellId, championId, assignedPosition) => ({
+      cellId,
+      championId,
+      assignedPosition,
+      summonerId: 99,
+      gameName: 'Secret',
+      puuid: 'x',
+    }),
+    pick = (actorCellId, championId, completed) => ({ type: 'pick', actorCellId, championId, completed }),
+    ban = (championId, completed = true) => ({ type: 'ban', actorCellId: 0, championId, completed }),
+    data = {
+      gameId: 7,
+      localPlayerCellId: 2,
+      myTeam: [p(0, 119, 'bottom'), p(1, 910, 'middle'), p(2, 876, 'jungle'), p(3, 40, 'utility'), p(4, 0, 'top')],
+      theirTeam: [p(5, 53, ''), p(6, 161, ''), p(7, 0, '')],
+      actions: [
+        [ban(24), ban(0), ban(157, false), ban(24)],
+        [pick(0, 119, true), pick(5, 53, true)],
+        [pick(6, 161, true), pick(1, 910, true), pick(2, 876, true), pick(3, 40, false)],
+      ],
+    };
+  const d = parseLobby(JSON.stringify(data));
+  assert.deepEqual(d, {
+    id: '7',
+    lane: 'jungle',
+    mine: 876,
+    allies: [
+      { id: 119, lane: 'bottom' },
+      { id: 910, lane: 'middle' },
+    ],
+    enemies: [53, 161],
+    bans: [24],
+  });
+  assert.ok(!JSON.stringify(d).includes('Secret'));
+  assert.equal(parseLobby(JSON.stringify({ ...data, benchEnabled: true })), null);
+  assert.equal(parseLobby(JSON.stringify({ ...data, isSpectating: true })), null);
+  assert.equal(parseLobby(null), null);
 });

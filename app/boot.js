@@ -9,6 +9,7 @@ if (tauri) {
     version: await call('version'),
     http: (url, body, key) => call('http', { url, body, key }),
     live: () => call('live'),
+    lobby: () => call('lobby'),
     watch: on => call('watch', { on }),
     played: () => call('played'),
     checkUpdate: () => call('check_update'),
@@ -32,6 +33,7 @@ if (tauri) {
     version: await post('/native/version'),
     http: (url, body, key) => post('/native/http', { url, body, key }),
     live: () => post('/native/live'),
+    lobby: () => post('/native/lobby'),
     watch: on => post('/native/watch', on),
     played: () => post('/native/played'),
     checkUpdate: async () => {

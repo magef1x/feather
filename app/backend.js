@@ -11,6 +11,7 @@ import {
   game,
   live,
   playedGame,
+  lobby,
   meta,
   esports,
   wiki,
@@ -129,6 +130,7 @@ async function route(path, p) {
   if (what === 'tft') return cached('tft:' + lang, TTL, () => tft(lang));
   if (what === 'patch' && /^\d\d\.\d\d$/.test(slug)) return cached('patch:' + slug, 6 * HOUR, () => wiki('V' + slug));
   if (what === 'history' && /^[\w'. &]{2,30}$/.test(slug)) return cached('history:' + slug, 24 * HOUR, () => wiki(slug + '/Patch history'));
+  if (what === 'lobby') return { data: await lobby() };
   if (what === 'riottest') return { data: await riot.test() };
   if (what === 'live') return { data: await live() };
   if (what === 'played') return { data: (await native.played()).map(x => playedGame(x.text, x.at)).filter(Boolean) };

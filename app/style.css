@@ -3809,3 +3809,60 @@ div.game {
   border: 1px solid var(--ln);
   border-radius: 11px;
 }
+
+/* Champion select is being read */
+.onair {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: center;
+  margin-right: 8px;
+  color: var(--good);
+  font-size: 13px;
+  font-weight: 600;
+}
+.onair:before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--good);
+}
+
+/* The menu never breaks into two lines. The name next to the logo makes room first */
+#nav a {
+  white-space: nowrap;
+}
+@media (max-width: 1340px) {
+  .native .logo {
+    font-size: 0;
+    gap: 0;
+  }
+}
+/* Below this width the menu and the window buttons do not fit side by side, whatever the menu shows */
+@media (max-width: 1420px) {
+  .native #bar {
+    position: sticky;
+    justify-content: flex-end;
+    background: var(--bg);
+  }
+  .native header {
+    padding-right: 28px;
+  }
+}
+@media (min-width: 1051px) and (max-width: 1420px) {
+  .native header {
+    position: sticky;
+    top: 32px;
+    padding-top: 2px;
+  }
+  .native.scrolled header {
+    background: var(--bg);
+    box-shadow: 0 1px 0 var(--ln);
+  }
+}
+@media (max-width: 1050px) {
+  .native header {
+    padding-right: 16px;
+  }
+}

@@ -1,6 +1,6 @@
 {
   "name": "feather-lol",
-  "version": "2.14.2",
+  "version": "2.15.0",
   "description": "A lightweight League of Legends draft helper that runs on your own computer",
   "type": "module",
   "private": true,

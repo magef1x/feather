@@ -168,7 +168,7 @@ async function draftView(my) {
   };
   sides.forEach(slots);
   $('#fx').innerHTML =
-    `<button class="btn ${S.poolOnly ? 'on' : ''}" data-pool aria-pressed="${S.poolOnly}">${S.poolOnly ? X('★ My pool', '★ Havuzum') : X('☆ My pool', '☆ Havuzum')}</button>${S.poolOnly ? `<a class="btn" href="#/settings/lists">${X('Edit pool', 'Havuzu düzenle')}</a>` : ''}${comp && (S.allies.length || S.enemies.length) ? `<button class="btn" data-nextgame title="${X('Close these picks for the rest of the series', 'Bu pickleri serinin kalanı için kapat')}">${X('Next game', 'Sonraki maç')}</button>` : ''}${keys.some(k => S[k].length) ? `<button class="btn" data-clear>${comp && S.used.length ? X('New series', 'Yeni seri') : X('New draft', 'Yeni draft')}</button>` : ''}`;
+    `${lobbyOn ? `<span class="onair" title="${X('Picks and bans come from the League client', 'Pickler ve banlar LoL istemcisinden geliyor')}">${X('Reading champion select', 'Şampiyon seçimi okunuyor')}${comp || !S.bans.length ? '' : `, ${S.bans.length} ${S.bans.length == 1 ? 'ban' : X('bans', 'ban')}`}</span>` : ''}<button class="btn ${S.poolOnly ? 'on' : ''}" data-pool aria-pressed="${S.poolOnly}">${S.poolOnly ? X('★ My pool', '★ Havuzum') : X('☆ My pool', '☆ Havuzum')}</button>${S.poolOnly ? `<a class="btn" href="#/settings/lists">${X('Edit pool', 'Havuzu düzenle')}</a>` : ''}${comp && (S.allies.length || S.enemies.length) ? `<button class="btn" data-nextgame title="${X('Close these picks for the rest of the series', 'Bu pickleri serinin kalanı için kapat')}">${X('Next game', 'Sonraki maç')}</button>` : ''}${keys.some(k => S[k].length) ? `<button class="btn" data-clear>${comp && S.used.length ? X('New series', 'Yeni seri') : X('New draft', 'Yeni draft')}</button>` : ''}`;
   try {
     t = await api('tierlist', { lane });
   } catch (e) {
@@ -236,7 +236,7 @@ async function draftView(my) {
     const bad = sides.flatMap(s => s.ids.filter((_, i) => s.base[i]?.error || s.miss?.[i])),
       out = taken();
     let L = t.data.rows
-      .filter(r => r.share >= 5 && !out.includes(r.id) && (!S.poolOnly || S.pool.includes(r.id)))
+      .filter(r => (r.share >= 5 || r.id == sel) && !out.includes(r.id) && (!S.poolOnly || S.pool.includes(r.id)))
       .map(r => {
         const v = en.ids.map((_, i) => rate(en, i, r.id)),
           a = al.ids.map((_, i) => rate(al, i, r.id));

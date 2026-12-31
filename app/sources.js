@@ -538,6 +538,37 @@ export async function live() {
   return { on: true, mode: d.gameData?.gameMode || '', time: d.gameData?.gameTime || 0, players: list };
 }
 
+/**
+ * Champion select, reduced to what a draft needs: champions, lanes and bans. Everything about the people in it is left out,
+ * and so are picks that are only hovered.
+ */
+export function parseLobby(text) {
+  let d;
+  try {
+    d = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (!d?.myTeam?.length || d.isSpectating || d.benchEnabled) return null;
+  const LANE = { top: 'top', jungle: 'jungle', middle: 'middle', bottom: 'bottom', utility: 'support' },
+    lane = p => LANE[(p.assignedPosition || '').toLowerCase()] || '',
+    acts = (d.actions || []).flat(),
+    done = p => {
+      const mine = acts.filter(a => a.type === 'pick' && a.actorCellId === p.cellId);
+      return p.championId > 0 && (!mine.length || mine.some(a => a.completed));
+    },
+    me = d.myTeam.find(p => p.cellId === d.localPlayerCellId);
+  return {
+    id: String(d.gameId || ''),
+    lane: me ? lane(me) : '',
+    mine: me && done(me) ? me.championId : 0,
+    allies: d.myTeam.filter(p => p !== me && done(p)).map(p => ({ id: p.championId, lane: lane(p) })),
+    enemies: (d.theirTeam || []).filter(done).map(p => p.championId),
+    bans: [...new Set(acts.filter(a => a.type === 'ban' && a.completed && a.championId > 0).map(a => a.championId))],
+  };
+}
+export const lobby = async () => parseLobby(await native.lobby());
+
 /** One of your own games, from the last thing the game said before it closed. Null for practice and games against bots. */
 export function playedGame(text, at) {
   let d;

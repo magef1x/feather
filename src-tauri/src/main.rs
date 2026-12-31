@@ -98,6 +98,82 @@ async fn live(live: State<'_, Live>) -> Result<Option<String>, String> {
     }
 }
 
+/// Where the League client is installed, from the file its launcher keeps. Falls back to the usual folder.
+fn league_folder(settings: Option<String>) -> String {
+    settings
+        .as_deref()
+        .and_then(|t| t.lines().find_map(|l| l.trim().strip_prefix("product_install_full_path:")))
+        .map(|v| v.trim().trim_matches('"').trim_end_matches(['/', '\\']).to_string())
+        .filter(|v| !v.is_empty())
+        .unwrap_or_else(|| "C:/Riot Games/League of Legends".into())
+}
+
+/// The port and password the running client writes down for programs on this computer.
+fn client_login(lockfile: &str) -> Option<(u16, String)> {
+    let mut parts = lockfile.trim().split(':').skip(2);
+    let port = parts.next()?.parse().ok()?;
+    let password = parts.next()?;
+    (parts.next() == Some("https") && !password.is_empty()).then(|| (port, password.to_string()))
+}
+
+/// Work in progress: reading champion select is a test that runs on the developer's own account only.
+const TESTER: (&str, &str) = ("kraugel irl", "11111");
+
+/// Whether the client's answer about who is signed in names the tester.
+fn is_tester(summoner: &str) -> bool {
+    let Ok(who) = serde_json::from_str::<serde_json::Value>(summoner) else {
+        return false;
+    };
+    let is = |field: &str, want: &str| who[field].as_str().is_some_and(|v| v.trim().to_lowercase() == want);
+    is("gameName", TESTER.0) && is("tagLine", TESTER.1)
+}
+
+/// The client login that was checked last, and whether it belongs to the tester.
+#[derive(Default)]
+struct Checked(Mutex<Option<(String, bool)>>);
+
+/// Champion select as the League client on this computer shows it. Feather only reads: who is signed in, to keep the test to
+/// one account, and then the champion select. None when the client is closed or no champion select is open.
+#[tauri::command]
+async fn lobby(live: State<'_, Live>, checked: State<'_, Checked>) -> Result<Option<String>, String> {
+    let folder = league_folder(
+        std::fs::read_to_string(
+            "C:/ProgramData/Riot Games/Metadata/league_of_legends.live/league_of_legends.live.product_settings.yaml",
+        )
+        .ok(),
+    );
+    let Some((port, password)) = std::fs::read_to_string(folder + "/lockfile").ok().as_deref().and_then(client_login) else {
+        return Ok(None);
+    };
+    let ask = async |path: &str| -> Option<String> {
+        let request = live.0.get(format!("https://127.0.0.1:{port}{path}")).basic_auth("riot", Some(&password));
+        match request.send().await {
+            Ok(r) if r.status().is_success() => r.text().await.ok(),
+            _ => None,
+        }
+    };
+    let login = format!("{port}:{password}");
+    let known = checked.0.lock().ok().and_then(|c| c.as_ref().filter(|c| c.0 == login).map(|c| c.1));
+    let tester = match known {
+        Some(answer) => answer,
+        None => {
+            // Not signed in yet: ask again next time
+            let Some(who) = ask("/lol-summoner/v1/current-summoner").await else {
+                return Ok(None);
+            };
+            let answer = is_tester(&who);
+            if let Ok(mut c) = checked.0.lock() {
+                *c = Some((login, answer));
+            }
+            answer
+        }
+    };
+    if !tester {
+        return Ok(None);
+    }
+    Ok(ask("/lol-champ-select/v1/session").await)
+}
+
 /// The last answer of a game, and when it came in milliseconds.
 #[derive(Clone, serde::Serialize)]
 struct Played {
@@ -304,12 +380,13 @@ fn main() {
         .manage(Riot(api))
         .manage(Live(game))
         .manage(Watch::default())
+        .manage(Checked::default())
         .setup(|app| {
             watch_games(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            http, live, watch, played, version, check_update, install_update, on_top, hotkey, zoom, window_button
+            http, live, lobby, watch, played, version, check_update, install_update, on_top, hotkey, zoom, window_button
         ])
         // The window starts hidden so nobody sees it empty
         .on_page_load(|view, load| {
@@ -340,6 +417,34 @@ mod tests {
             "file:///C:/Windows/win.ini",
         ] {
             assert!(!ok(bad), "{bad}");
+        }
+    }
+
+    #[test]
+    fn finds_the_client() {
+        let yaml = "patchline: live\nproduct_install_full_path: \"D:/Games/League of Legends\"\nproduct_install_root: \"D:/Games\"\n";
+        assert_eq!(league_folder(Some(yaml.into())), "D:/Games/League of Legends");
+        assert_eq!(league_folder(None), "C:/Riot Games/League of Legends");
+        assert_eq!(client_login("LeagueClient:1234:54321:s3cret:https"), Some((54321, "s3cret".into())));
+        for bad in ["", "LeagueClient:1234", "LeagueClient:1:notaport:x:https", "LeagueClient:1:54321::https", "a:1:54321:x:http"] {
+            assert_eq!(client_login(bad), None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn the_test_runs_on_one_account() {
+        assert!(is_tester(r#"{"gameName":"kraugel irl","tagLine":"11111"}"#));
+        assert!(is_tester(r#"{"gameName":"Kraugel IRL","tagLine":"11111"}"#));
+        for other in [
+            r#"{"gameName":"kraugel irl","tagLine":"EUW"}"#,
+            r#"{"gameName":"kraugel","tagLine":"11111"}"#,
+            r#"{"gameName":"","tagLine":""}"#,
+            r#"{"tagLine":"11111"}"#,
+            "{}",
+            "not json",
+            "",
+        ] {
+            assert!(!is_tester(other), "{other}");
         }
     }
 

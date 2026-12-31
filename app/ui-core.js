@@ -127,6 +127,7 @@ const S = Object.assign(
     mix: 1,
     own: false,
     rec: false,
+    lobby: false,
     log: [],
   },
   (() => {

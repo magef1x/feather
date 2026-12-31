@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.15.0
+
+- Test, work in progress: filling the draft from champion select. It is limited in code to the developer's own account until Riot has answered whether Feather may do this, and does nothing for anyone else
+- Fixed: in windows narrower than 1420 pixels the menu could break into two lines or touch the window buttons
+
 ## 2.14.2
 
 - Type champions the way players call them: bc, mf, tf, j4, gp, ww, lb and many more. Small typos and left out letters work too

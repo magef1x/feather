@@ -278,6 +278,7 @@ async function start() {
   backend.riotKey(riotKey.read());
   render();
   startNotes();
+  readLobby();
   if (S.auto)
     checkUpd().then(
       () => {

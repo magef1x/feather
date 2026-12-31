@@ -43,6 +43,7 @@ function settingsView() {
    ]),
  )}
  ${riotRow()}
+ ${isTester() ? line('lobby', X('Read champion select (test, WIP)', 'Şampiyon seçimini oku (test, WIP)'), X('Fills in your lane, picks and bans from the League client. Only reads, never clicks. Works on kraugel irl#11111 only', 'Koridorunu, pickleri ve banları LoL istemcisinden doldurur. Sadece okur, tıklamaz. Yalnızca kraugel irl#11111 hesabında çalışır'), `<input type="checkbox" id="s-lobby" data-s="lobby" ${S.lobby ? 'checked' : ''}>`) : ''}
  ${line('rec', X('Note my games', 'Maçlarımı not et'), X('Shows a game the moment it ends, before OP.GG has it. Feather has to be open while you play', 'Maç biter bitmez gösterir, OP.GG’yi beklemez. Oynarken Feather açık olmalı'), `<input type="checkbox" id="s-rec" data-s="rec" ${S.rec ? 'checked' : ''}>`)}
  ${line('own', X('My champions in suggestions', 'Önerilerde benim şampiyonlarım'), X('Marks your pool and shows your own win rate. Never changes the order', 'Havuzunu işaretler, kendi kazanma oranını gösterir. Sıralamayı değiştirmez'), `<input type="checkbox" id="s-own" data-s="own" ${S.own ? 'checked' : ''}>`)}
  ${line(
