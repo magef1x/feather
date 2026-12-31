@@ -4354,3 +4354,11 @@ body:has(.tbox.full) {
 .comp[data-p='solo'] .bans {
   grid-column: 1 / -1;
 }
+
+/* Starts the champions no team picked, inside the long list */
+.rest > p {
+  grid-column: 1 / -1;
+  flex-basis: 100%;
+  margin: 10px 0 0;
+  font-size: 13px;
+}

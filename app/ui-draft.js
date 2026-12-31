@@ -241,13 +241,13 @@ async function draftView(my) {
       for (const r of tiers[l].rows) {
         if (r.share < 5 || out.includes(r.id) || !M.champs[r.id]) continue;
         const vs = foe.reduce((a, m) => a - shrink(m.get(r.id)), 0),
-          sc = r.wr - tiers[l].avg + vs + proPoints(P, l, r.id);
-        if (!(best.get(r.id)?.sc >= sc)) best.set(r.id, { id: r.id, l, sc, vs, rare: isRare(r, l, P) && r.pr });
+          sc = r.wr - tiers[l].avg + vs;
+        if (!(best.get(r.id)?.sc >= sc)) best.set(r.id, { id: r.id, l, sc, vs, pro: inProPlay(P, l, r.id), rare: isRare(r, l, P) && r.pr });
       }
     }
     const top = [...best.values()]
         .filter(x => x.sc > 0)
-        .sort((a, b) => b.sc - a.sc)
+        .sort((a, b) => b.pro - a.pro || b.sc - a.sc)
         .slice(0, 40),
       at = box.querySelector('div')?.scrollLeft || 0;
     box.innerHTML =
@@ -279,7 +279,7 @@ async function draftView(my) {
         0,
       ),
       alone = r => r.sc - t.data.avg - r.sa,
-      best = L.filter(r => !r.rare).sort((a, b) => alone(b) - alone(a))[0];
+      best = L.filter(r => !r.rare && r.pro).sort((a, b) => alone(b) - alone(a))[0];
     return {
       known: al.ids.length >= 3 && en.ids.length >= 3,
       before: ours - theirs + fights,
@@ -306,7 +306,6 @@ async function draftView(my) {
         // The lane opponent counts like the others unless Settings say otherwise, scaled by how sure we are of their lane
         const se = v.reduce((q, x, i) => q + (x ? x.d * (comp ? 1 : 1 + (S.opp - 1) * en.P[i][lane]) : 0), 0),
           sa = a.reduce((q, x) => q + (x ? x.d : 0), 0);
-        const pr = proPoints(P, lane, r.id);
         const bp = banPoints(r.id);
         const mine = S.own ? own.m.get(r.id) : null;
         return {
@@ -317,13 +316,13 @@ async function draftView(my) {
           a,
           se,
           sa,
-          pr,
+          pro: inProPlay(P, lane, r.id),
           pn: proCount(P, lane, r.id),
           bp,
-          sc: r.wr + se + sa + pr + bp.d,
+          sc: r.wr + se + sa + bp.d,
         };
       });
-    L.sort((a, b) => (any ? b.sc - a.sc : P ? b.pn - a.pn || a.rank - b.rank : a.rank - b.rank));
+    L.sort((a, b) => (any ? b.pro - a.pro || b.sc - a.sc : P ? b.pn - a.pn || a.rank - b.rank : a.rank - b.rank));
     const oi = en.ids
         .map((e, i) => i)
         .filter(i => en.base[i]?.data && en.P[i][lane] > 0.3)
@@ -338,7 +337,7 @@ async function draftView(my) {
           ...(r.bp.by.length
             ? [X('Out of the game:', 'Oyunda olmayanlar:'), ...r.bp.by.slice(0, 4).map(([b, v]) => nm(b) + ' ' + sg(v))]
             : []),
-          ...(P ? [X(`Pro: ${r.pn} of ${P.n} games, ${sg(r.pr)}`, `Pro: ${P.n} maçın ${r.pn} tanesi, ${sg(r.pr)}`)] : []),
+          ...(P ? [X(`Pro: ${r.pn} of ${P.n} games`, `Pro: ${P.n} maçın ${r.pn} tanesi`)] : []),
           ...(fx && fx(r) ? ['Flex'] : []),
           ...(r.mine
             ? [
@@ -357,7 +356,6 @@ async function draftView(my) {
         en.ids.length ? [X('enemies', 'rakip'), r.se] : 0,
         al.ids.length ? [X('team', 'takım'), r.sa] : 0,
         gone.size ? [X('bans', 'ban'), r.bp.d] : 0,
-        P ? ['pro', r.pr] : 0,
       ].filter(Boolean);
     // The card shows the biggest reason only, the tooltip has all of them
     const why = r => {
@@ -378,7 +376,7 @@ async function draftView(my) {
                 : al.ids.length
                   ? `<span>${why(r)}</span>`
                   : `<span>${pc(r.wr)} ${X('win rate overall', 'genel kazanma')}</span>`;
-    const about = `<p class="m" style="margin:12px 0 0;font-size:13px">${!any ? (P ? X('Ordered by how often pros pick them in this lane.', 'Proların bu koridorda ne sıklıkla seçtiğine göre dizili.') : X('Numbers are win rates, ordered by tier.', 'Sayılar kazanma oranı, sıra tier’a göre.')) : comp ? X('The number adds up strength, matchups and synergy from high-rank solo queue, plus up to 3 points for how often pros pick it.', 'Sayı; yüksek lig solo Q’daki güç, eşleşme ve uyumun toplamı, artı proların seçme sıklığına göre en fazla 3 puan.') : X('The number is your estimated edge over an average pick.', 'Sayı, ortalama bir picke göre tahmini avantajın.') + (S.opp > 1 ? X(` Your lane opponent counts ${S.opp}×.`, ` Koridor rakibin ${f(S.opp, S.opp % 1 ? 1 : 0)} kat sayılır.`) : '')}${S.bans.length ? X(' Banned counters raise a pick, banned easy opponents lower it.', ' Counter’ı banlanan pick yükselir, rahat rakibi banlanan düşer.') : ''} ${X('Press 1–5 to choose a card.', '1–5 tuşlarıyla kart seçebilirsin.')}</p>`;
+    const about = `<p class="m" style="margin:12px 0 0;font-size:13px">${comp && any ? teamWarning() + '<br>' : ''}${!any ? (P ? X('Ordered by how often pros pick them in this lane.', 'Proların bu koridorda ne sıklıkla seçtiğine göre dizili.') : X('Numbers are win rates, ordered by tier.', 'Sayılar kazanma oranı, sıra tier’a göre.')) : comp ? X('The number adds up strength, matchups and synergy from high-rank solo queue. Champions pros pick in this lane come first.', 'Sayı; yüksek lig solo Q’daki güç, eşleşme ve uyumun toplamı. Proların bu koridorda oynadıkları önce gelir.') : X('The number is your estimated edge over an average pick.', 'Sayı, ortalama bir picke göre tahmini avantajın.') + (S.opp > 1 ? X(` Your lane opponent counts ${S.opp}×.`, ` Koridor rakibin ${f(S.opp, S.opp % 1 ? 1 : 0)} kat sayılır.`) : '')}${S.bans.length ? X(' Banned counters raise a pick, banned easy opponents lower it.', ' Counter’ı banlanan pick yükselir, rahat rakibi banlanan düşer.') : ''} ${X('Press 1–5 to choose a card.', '1–5 tuşlarıyla kart seçebilirsin.')}</p>`;
     const html =
       (L.length
         ? `${comp ? `<b class="pickt">${X('Good picks', 'İyi pickler')}</b>` : ''}<div class="cards">${L.slice(0, 5)
@@ -388,8 +386,8 @@ async function draftView(my) {
             )
             .join('')}</div><div class="strip" id="qb"></div><div id="gl"></div>${about}<div class="rest">${L.slice(5)
             .map(
-              r =>
-                `<button class="mini ${r == cur ? 'on' : ''} ${r.rare ? 'rare' : inPool(r.id) ? 'inpool' : ''}" data-sel="${r.id}" title="${esc(nm(r.id) + '\n' + tip(r))}">${face(r.id, 46)}${big(r)}</button>`,
+              (r, i, R) =>
+                `${any && !r.pro && (i ? R[i - 1].pro : true) ? `<p class="m">${X('Not picked here in recent pro games', 'Son pro maçlarda burada seçilmeyenler')}</p>` : ''}<button class="mini ${r == cur ? 'on' : ''} ${r.rare ? 'rare' : inPool(r.id) ? 'inpool' : ''}" data-sel="${r.id}" title="${esc(nm(r.id) + '\n' + tip(r))}">${face(r.id, 46)}${big(r)}</button>`,
             )
             .join('')}</div>`
         : `<p class="m" style="margin-top:30px">${S.poolOnly ? X('Nobody in your pool fits this lane. Press Edit pool above to add champions.', 'Bu koridorda havuzunda uygun kimse yok. Eklemek için yukarıdaki Havuzu düzenle’ye bas.') : X('No champions match these settings.', 'Bu ayarlarla şampiyon yok.')}</p>`) +

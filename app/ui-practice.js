@@ -62,12 +62,13 @@ function suggest(me, opp) {
         team = me.reduce((a, e) => a + shrink(pdata.team.get(e)?.[l]?.get(r.id)), 0),
         fills = gaps.filter(k => ({ front: isTank, engage: hasEngage, ap: isAP, ad: id => !isAP(id) })[k](r.id)),
         bans = banEffect(r.id, l, crowd, gone, foe, 1),
-        sc = r.wr - pdata.tier[l].avg + foes + team + bans.d + proPoints(pdata.pro, l, r.id);
+        sc = r.wr - pdata.tier[l].avg + foes + team + bans.d,
+        pro = inProPlay(pdata.pro, l, r.id);
       if (!(best.get(r.id)?.sc >= sc))
-        best.set(r.id, { id: r.id, lane: l, sc, foes, team, bans, fills, rare: isRare(r, l, pdata.pro) && r.pr });
+        best.set(r.id, { id: r.id, lane: l, sc, foes, team, bans, fills, pro, rare: isRare(r, l, pdata.pro) && r.pr });
     }
   }
-  return [...best.values()].sort((a, b) => b.sc - a.sc);
+  return [...best.values()].sort((a, b) => b.pro - a.pro || b.sc - a.sc);
 }
 async function pracLoad(my, paint) {
   const ids = ORDER.map((o, i) => (o.ban ? 0 : prac().steps[i])).filter(x => x > 0),
@@ -199,7 +200,7 @@ async function practiceView(my) {
           .join('');
     if ($('#ps .psl')) $('#ps .psl').scrollTop = top;
     $('#pu').innerHTML =
-      `${p.used.length ? `<div class="foe bans" style="margin-top:10px;min-height:0"><span class="m">${X('Used earlier', 'Önceden kullanılan')}</span>${p.used.map(id => face(id, 30)).join('')}</div>` : ''}<p class="m" style="font-size:13px;margin-top:14px">${X('Scores add lane strength, matchups, synergy, bans and how often pros pick it. Frontline and engage come from champion roles, so treat them as a hint.', 'Puan; koridor gücü, eşleşme, takım uyumu, banlar ve proların seçme sıklığının toplamı. Ön hat ve savaş başlatma şampiyon rollerine göre, ipucu olarak bak.')}</p>`;
+      `${p.used.length ? `<div class="foe bans" style="margin-top:10px;min-height:0"><span class="m">${X('Used earlier', 'Önceden kullanılan')}</span>${p.used.map(id => face(id, 30)).join('')}</div>` : ''}<p class="m" style="font-size:13px;margin-top:14px">${teamWarning()}<br>${X('Scores add lane strength, matchups, synergy and bans. Champions pros pick in that lane come first. Frontline and engage come from champion roles, so treat them as a hint.', 'Puan; koridor gücü, eşleşme, takım uyumu ve banların toplamı. Proların o koridorda oynadıkları önce gelir. Ön hat ve savaş başlatma şampiyon rollerine göre, ipucu olarak bak.')}</p>`;
   };
   paint();
   $('#pq').disabled = !now;

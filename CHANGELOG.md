@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.22.1
+
+- Competitive and the simulator no longer add or take up to 3 points for how often pros pick a champion. Over 5,044 professional games it said nothing about who won. Champions pros play in a lane now come first in the lists instead, and the numbers stay honest
+- Both pages carry a warning that solo queue numbers say little about games between organized teams
+
 ## 2.22.0
 
 - The scores were tested on 1,662 finished ranked games. The better draft won 58% of them, and one point was worth about 1.2 percentage points

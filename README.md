@@ -46,7 +46,6 @@ The big number is an estimated edge over an average pick, in percentage points:
 - the champion's win rate in that lane, compared with the average
 - plus how much better or worse than expected it does against each enemy
 - plus how well it does with each teammate
-- plus, in Competitive, how often pros pick it
 
 |                                     | Solo Q                                   | Competitive                                     |
 | ----------------------------------- | ---------------------------------------- | ----------------------------------------------- |
@@ -61,7 +60,7 @@ Matchups with few games are pulled toward zero. The parts are simply added toget
 
 **Does it work?** Tested in December 2026 on 1,662 finished ranked games from Emerald to Master that the numbers were not made from. The team with the better score won 58% of them, and one point was worth about 1.2 percentage points of win rate. Draft decides some games, most are decided by playing. The same test removed two hand-picked numbers that did not help: counting the lane opponent double, and a bonus for filling a gap such as a frontline.
 
-The number is about the average player. In Competitive, up to 3 points come from how often professional teams picked the champion in that lane in recent games, and a champion no team picked loses 3. The rest is high-rank solo queue data.
+The number is about the average player. In Competitive, champions that professional teams picked in that lane recently are listed first. That only changes the order: over 5,044 professional games, how often a champion had been picked said nothing about who won. The numbers come from high-rank solo queue and mean much less between professional teams, where one point was worth about 0.3 percentage points. Use them there to compare matchups, not to predict a result.
 
 Champions in fewer than one game in 200 carry a warning, because a handful of dedicated players lift their win rate. Professional picks do not get one.
 

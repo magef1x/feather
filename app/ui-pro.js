@@ -20,10 +20,12 @@ async function proPicks() {
   }
   return n >= 30 ? (proData = { n, lane }) : null;
 }
+// Shown next to the scores wherever teams draft
+const teamWarning = () =>
+  `<span class="warn">${X('These numbers say little about games between organized teams. Use them to compare matchups, not to predict who wins.', 'Bu sayılar organize takım maçları için çok az şey söyler. Eşleşmeleri karşılaştırmak için kullan, kazananı tahmin etmek için değil.')}</span>`;
 const proCount = (P, l, id) => P?.lane[l].get(id) || 0;
-/** Points for a pick: up to +3 when one game in ten has it in this lane, -3 when no pro game does */
-const proPoints = (P, l, id) => {
-  if (!P) return 0;
-  const k = proCount(P, l, id);
-  return k ? Math.min(3, (k / P.n) * 30) : -3;
-};
+/**
+ * Whether teams really pick a champion there. This only decides the order of a list and never adds to a score: over 5,044
+ * professional games, how often a champion was picked before said nothing about who won.
+ */
+const inProPlay = (P, l, id) => !P || proCount(P, l, id) > 0;
