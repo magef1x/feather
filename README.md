@@ -73,6 +73,10 @@ Champions in fewer than one game in 200 carry a warning, because a handful of de
 
 ![ARAM: Mayhem augments and items for a champion](docs/mayhem.jpg)
 
+## Roadmap
+
+What is planned, including League of Legends: New Dawn, is in [ROADMAP.md](ROADMAP.md).
+
 ## Data and privacy
 
 - Statistics come from [Lolalytics](https://lolalytics.com). Data is cached for three hours and requests are spaced out. Please keep it that way, and support them by visiting the site.
