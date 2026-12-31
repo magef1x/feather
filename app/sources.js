@@ -670,6 +670,15 @@ const lines = t =>
     .split('\n')
     .map(x => x.replace(/\s+/g, ' ').trim())
     .filter(x => x && x !== '\u0001\u0002');
+/** Numbers of a champion's last three skins, newest first. Colour variants name the skin they belong to and do not count */
+export const lastSkins = c =>
+  (c?.skins || [])
+    .filter(s => s.num && !s.parentSkin)
+    .map(s => s.num)
+    .sort((a, b) => b - a)
+    .slice(0, 3);
+export const skin = async (v, id) =>
+  lastSkins(JSON.parse(await get(`https://ddragon.leagueoflegends.com/cdn/${v}/data/en_US/champion/${id}.json`)).data[id]);
 export async function meta(lang) {
   const dd = 'https://ddragon.leagueoflegends.com';
   const v = JSON.parse(await get(dd + '/api/versions.json'))[0];

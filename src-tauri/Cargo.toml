@@ -1,6 +1,6 @@
 [package]
 name = "feather"
-version = "2.18.0"
+version = "2.19.0"
 description = "A lightweight League of Legends draft helper"
 authors = ["magef1x"]
 license = "MIT"

@@ -59,6 +59,16 @@ function settingsView() {
    ]),
  )}
  ${line(
+   'skin',
+   X('Champion skins', 'Şampiyon skinleri'),
+   X('How your champions look on the home page', 'Şampiyonlarının ana sayfadaki görünüşü'),
+   o('skin', [
+     ['new', X('Newest', 'En yeni')],
+     ['mix', X('Random from the last three', 'Son üçünden rastgele')],
+     ['off', X('Classic', 'Klasik')],
+   ]),
+ )}
+ ${line(
    'winter',
    X('Winter look', 'Kış modu'),
    X('Snow and cold colors. Automatic means December to February', 'Kar ve soğuk renkler. Otomatik, aralık–şubat demek'),

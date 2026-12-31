@@ -268,6 +268,12 @@ async function myDay() {
     me = S.main;
   try {
     const D = (await ask('player', { region: me.region, name: me.name, tag: me.tag })).data;
+    await learnSkins(
+      (D.most_champions?.champion_stats || [])
+        .map(c => c.id)
+        .filter(id => M.champs[id])
+        .slice(0, 3),
+    );
     if (S.main !== me || !box.isConnected) return;
     trackLP(me, D);
     box.innerHTML = dashboard(me, D);

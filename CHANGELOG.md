@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.19.0
+
+- Your champions on the home page appear in their newest skin. Champion skins in Settings can also pick one of the last three at random, or bring back the classic look
+
 ## 2.18.0
 
 - Rank and region open as a small grid instead of a long list

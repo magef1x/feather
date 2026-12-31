@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decode, parseReply, pageLists, parseLadder, addHistory, pro, playedGame, parseLobby } from '../app/sources.js';
+import { lastSkins, decode, parseReply, pageLists, parseLadder, addHistory, pro, playedGame, parseLobby } from '../app/sources.js';
 
 test('decode follows base-36 references, shared objects and cycles', () => {
   const objs = [{ row: '1', cid: '2', self: '0' }, { wr: '3', tags: '4' }, 103, 52.9, ['5', '5'], 'S+'];
@@ -60,6 +60,12 @@ test('addHistory uses a rank that is newer than the profile', () => {
   assert.equal(s.updated_at, '2026-01-02');
 });
 
+test('lastSkins skips colour variants and the classic look', () => {
+  const skins = [0, 1, 2, 9, 46].map(num => ({ num })).concat({ num: 52, parentSkin: 46 });
+  assert.deepEqual(lastSkins({ skins }), [46, 9, 2]);
+  assert.deepEqual(lastSkins({ skins: [{ num: 0 }] }), []);
+  assert.deepEqual(lastSkins(null), []);
+});
 test('pro names a player, with or without a team', () => {
   const t = { position: 'ADC', pro_team: { acronym: 'KC', name: 'Karmine Corp', image_url: 'a', image_url_dark_mode: 'b' } };
   assert.deepEqual(pro({ nickname: 'Kaori', current_pro_team: t }), {

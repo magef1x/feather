@@ -181,7 +181,7 @@ const champCards = C =>
   `<div class="cc">${C.slice(0, 3)
     .map(
       c =>
-        `<a href="${link(c.id)}">${art(c.id, 'loading')}<span><b>${esc(nm(c.id))}</b><i class="${cl(wp(c.win, c.play) - 50)}">${pc(wp(c.win, c.play), 0)}</i><small>${c.play} ${X(c.play == 1 ? 'game' : 'games', 'maç')}, ${f(kda(c))} KDA</small></span></a>`,
+        `<a href="${link(c.id)}">${art(c.id, 'loading', skinOf(c.id))}<span><b>${esc(nm(c.id))}</b><i class="${cl(wp(c.win, c.play) - 50)}">${pc(wp(c.win, c.play), 0)}</i><small>${c.play} ${X(c.play == 1 ? 'game' : 'games', 'maç')}, ${f(kda(c))} KDA</small></span></a>`,
     )
     .join('')}</div>`;
 const miniGame = (g, lp) => {

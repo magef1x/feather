@@ -110,6 +110,7 @@ const S = Object.assign(
     top: false,
     key: 'F9',
     size: 0.85,
+    skin: 'new',
     main: null,
     lp: {},
     winter: 'off',
@@ -326,9 +327,35 @@ function finder(inp, drop, go, fast) {
   inp.onblur = close;
 }
 
-const art = (id, k) =>
-  `<img src="${CI}champion/${k}/${esc(M.champs[id]?.i)}_0.jpg" alt="" data-fb="${dd()}champion/${esc(M.champs[id]?.i)}.png">`;
+const art = (id, k, skin = 0) =>
+  `<img src="${CI}champion/${k}/${esc(M.champs[id]?.i)}_${skin}.jpg" alt="" data-fb="${dd()}champion/${esc(M.champs[id]?.i)}.png">`;
 const face = (id, s) => im(dd() + 'champion/' + (M.champs[id]?.i || '') + '.png', nm(id), s, 'face');
+// Skins of the champions on the home page. Until they are known, or when one has no picture, the classic one shows.
+// A random skin is drawn once per start, so it does not change while you look at it
+const skins = {},
+  draw = Math.random();
+const skinOf = id => skins[S.skin + id] || 0;
+const learnSkins = ids =>
+  S.skin != 'off' &&
+  Promise.race([
+    new Promise(r => setTimeout(r, 1500)),
+    Promise.all(
+      ids.map(async (id, k) => {
+        const at = S.skin + id,
+          i = M.champs[id].i;
+        if (at in skins) return;
+        const L = (await ask(`skin/${M.v}/${i}`).catch(() => null))?.data;
+        if (!L) return;
+        const n = L[S.skin == 'mix' ? Math.floor(((draw * (k + 7)) % 1) * L.length) : 0] || 0,
+          p = new Image();
+        p.src = `${CI}champion/loading/${i}_${n}.jpg`;
+        await p.decode().then(
+          () => (skins[at] = n),
+          () => (skins[at] = 0),
+        );
+      }),
+    ),
+  ]);
 /** The one look for errors and empty pages: a title, a line of help and what to do next */
 const oops = (title, text = '', next = `<button class="btn main" data-retry>${X('Try again', 'Yeniden dene')}</button>`, id = 0) =>
   `<div class="panel oops">${id ? `<div class="oa">${art(id, 'splash')}</div>` : '<img src="/icon.svg" width="54" height="54" alt="">'}<div><h2>${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ''}<div class="row wrap">${next}</div></div></div>`;

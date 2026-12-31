@@ -13,6 +13,7 @@ import {
   playedGame,
   lobby,
   meta,
+  skin,
   esports,
   wiki,
   modeBuild,
@@ -137,6 +138,8 @@ async function route(path, p) {
   if (what === 'update') return { data: await native.checkUpdate() };
   if (what === 'install') return { data: await native.installUpdate() };
   if (what === 'clear') return { data: await clear() };
+  if (what === 'skin' && /^[\d.]{3,12}$/.test(slug) && /^[A-Za-z]{2,20}$/.test(vs || ''))
+    return cached(`skin:${slug}:${vs}`, WEEK, () => skin(slug, vs));
   if (what === 'meta') return cached('meta3:' + lang, 12 * HOUR, () => meta(lang));
   const q = { tier: pick(p.tier, TIERS, 'emerald_plus') };
   const region = pick(p.region, REGIONS, 'all');
